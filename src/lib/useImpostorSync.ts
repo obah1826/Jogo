@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 const localListeners = new Map<string, Set<() => void>>();
 
@@ -71,21 +77,21 @@ export function useClientStorageItem(key: string): {
   return { value, hydrated };
 }
 
-interface UseRoomSyncOptions {
-  code: string;
-  role: "host" | "player";
+interface UseSseRoomSyncOptions {
+  fetchUrl: string;
+  eventsUrl: string;
   token: string | null;
   enabled?: boolean;
   onAuthInvalid?: () => void;
 }
 
-export function useImpostorRoomSync<T>({
-  code,
-  role,
+export function useSseRoomSync<T>({
+  fetchUrl,
+  eventsUrl,
   token,
   enabled = true,
   onAuthInvalid,
-}: UseRoomSyncOptions) {
+}: UseSseRoomSyncOptions) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [hasLoadedOnce, setHasLoadedOnce] = useState<boolean>(false);
@@ -98,16 +104,13 @@ export function useImpostorRoomSync<T>({
   }, [onAuthInvalid]);
 
   const refresh = useCallback(async () => {
-    if (!enabled || !code || !token || fetchingRef.current) return;
+    if (!enabled || !fetchUrl || !token || fetchingRef.current) return;
     fetchingRef.current = true;
     try {
-      const res = await fetch(
-        `/api/impostor/rooms/${encodeURIComponent(code)}?role=${role}`,
-        {
-          headers: { "x-room-token": token },
-          cache: "no-store",
-        }
-      );
+      const res = await fetch(fetchUrl, {
+        headers: { "x-room-token": token },
+        cache: "no-store",
+      });
       if (!res.ok) {
         const payload = (await res.json().catch(() => ({}))) as {
           error?: string;
@@ -128,10 +131,10 @@ export function useImpostorRoomSync<T>({
       fetchingRef.current = false;
       setHasLoadedOnce(true);
     }
-  }, [code, enabled, role, token]);
+  }, [enabled, fetchUrl, token]);
 
   useEffect(() => {
-    if (!enabled || !code || !token) {
+    if (!enabled || !fetchUrl || !eventsUrl || !token) {
       return;
     }
 
@@ -139,9 +142,7 @@ export function useImpostorRoomSync<T>({
       refresh();
     }, 0);
 
-    const eventSource = new EventSource(
-      `/api/impostor/rooms/${encodeURIComponent(code)}/events`
-    );
+    const eventSource = new EventSource(eventsUrl);
 
     eventSource.addEventListener("ready", () => {
       setIsConnected(true);
@@ -179,9 +180,9 @@ export function useImpostorRoomSync<T>({
       clearInterval(pollId);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, [code, enabled, refresh, token]);
+  }, [enabled, eventsUrl, fetchUrl, refresh, token]);
 
-  const isLoading = Boolean(enabled && code && token) && !hasLoadedOnce;
+  const isLoading = Boolean(enabled && fetchUrl && token) && !hasLoadedOnce;
 
   return {
     data,
@@ -192,6 +193,31 @@ export function useImpostorRoomSync<T>({
     isConnected,
     refresh,
   };
+}
+
+interface UseRoomSyncOptions {
+  code: string;
+  role: "host" | "player";
+  token: string | null;
+  enabled?: boolean;
+  onAuthInvalid?: () => void;
+}
+
+export function useImpostorRoomSync<T>({
+  code,
+  role,
+  token,
+  enabled = true,
+  onAuthInvalid,
+}: UseRoomSyncOptions) {
+  const encoded = encodeURIComponent(code);
+  return useSseRoomSync<T>({
+    fetchUrl: code ? `/api/impostor/rooms/${encoded}?role=${role}` : "",
+    eventsUrl: code ? `/api/impostor/rooms/${encoded}/events` : "",
+    token,
+    enabled: enabled && Boolean(code),
+    onAuthInvalid,
+  });
 }
 
 export function useSyncedCountdown(

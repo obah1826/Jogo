@@ -54,11 +54,12 @@ const MINIGAMES: MinigameCard[] = [
   },
   {
     id: "quien-es",
-    title: "Duelo de Pistas",
+    title: "Duelo de Preguntas (1v1)",
     description:
-      "Adivina el personaje oculto con el menor número de pistas posibles pasando el dispositivo.",
-    available: false,
-    playersLabel: "2 a 4 jugadores",
+      "Cada jugador recibe un personaje secreto en su celular. Haz preguntas de Sí o No y adivina el del rival.",
+    href: "/games/duelo",
+    available: true,
+    playersLabel: "2 jugadores · Salas con celular",
     icon: HelpCircle,
   },
 ];
