@@ -7,6 +7,7 @@ import {
   ArrowUpDown,
   Clapperboard,
   Gauge,
+  Gavel,
   Grid3X3,
   HelpCircle,
   Layers,
@@ -118,6 +119,16 @@ const MINIGAMES: MinigameCard[] = [
     available: true,
     playersLabel: "1 a 12 jugadores · Solo o Salas",
     icon: ArrowUpDown,
+  },
+  {
+    id: "subasta",
+    title: "Subasta de Equipos",
+    description:
+      "Empiezan con $1000 virtuales para pujar en secreto o por turnos por personajes aleatorios hasta armar su equipo de 5.",
+    href: "/games/subasta",
+    available: true,
+    playersLabel: "2 jugadores · Draft con presupuesto",
+    icon: Gavel,
   },
   {
     id: "tier-list",

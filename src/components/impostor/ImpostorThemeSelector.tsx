@@ -22,6 +22,8 @@ interface ImpostorThemeSelectorProps {
   currentThemeLabel: string;
   wordPoolCount: number;
   includeMimicryCategory?: boolean;
+  initialCategory?: ThemeCategoryId;
+  initialSubThemes?: string[];
   onApplyPool: (themeLabel: string, items: ImpostorWordItem[]) => Promise<void>;
 }
 
@@ -35,14 +37,18 @@ export function ImpostorThemeSelector({
   currentThemeLabel,
   wordPoolCount,
   includeMimicryCategory = false,
+  initialCategory,
+  initialSubThemes,
   onApplyPool,
 }: ImpostorThemeSelectorProps) {
   const [activeCategory, setActiveCategory] = useState<SelectorTabId>(
-    includeMimicryCategory ? "mimicry" : "futbol"
+    initialCategory ?? (includeMimicryCategory ? "mimicry" : "futbol")
   );
-  const [selectedSubThemes, setSelectedSubThemes] = useState<string[]>([
-    includeMimicryCategory ? "charadas_acciones" : "futbol_todos",
-  ]);
+  const [selectedSubThemes, setSelectedSubThemes] = useState<string[]>(
+    initialSubThemes ?? [
+      includeMimicryCategory ? "charadas_acciones" : "futbol_todos",
+    ]
+  );
   const [customText, setCustomText] = useState("");
   const [isLoadingPool, setIsLoadingPool] = useState(false);
   const [poolError, setPoolError] = useState<string | null>(null);
