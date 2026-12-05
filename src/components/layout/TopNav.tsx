@@ -1,0 +1,69 @@
+"use client";
+
+import Link from "next/link";
+import { ArrowLeft, RotateCcw } from "lucide-react";
+
+interface TopNavProps {
+  title?: string;
+  showBackToLobby?: boolean;
+  onResetGame?: () => void;
+  resetLabel?: string;
+}
+
+export function TopNav({
+  title,
+  showBackToLobby = false,
+  onResetGame,
+  resetLabel = "Reiniciar",
+}: TopNavProps) {
+  return (
+    <header className="sticky top-0 z-30 h-14 border-b border-zinc-200 bg-white/95 backdrop-blur-sm">
+      <div className="mx-auto flex h-full max-w-6xl items-center justify-between px-4 sm:px-6">
+        <div className="flex items-center gap-3">
+          {showBackToLobby ? (
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-950"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Lobby</span>
+            </Link>
+          ) : null}
+
+          <Link href="/" className="flex items-center gap-2.5">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#18181B] text-xs font-bold tracking-tight text-white">
+              J
+            </span>
+            <span className="text-sm font-semibold tracking-tight text-[#09090B]">
+              Jogo
+            </span>
+          </Link>
+
+          {title ? (
+            <>
+              <span className="text-zinc-300">/</span>
+              <span className="text-sm font-medium text-[#71717A]">
+                {title}
+              </span>
+            </>
+          ) : null}
+        </div>
+
+        {onResetGame ? (
+          <button
+            type="button"
+            onClick={onResetGame}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-50 hover:text-[#09090B]"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span>{resetLabel}</span>
+          </button>
+        ) : (
+          <span className="hidden text-xs font-medium text-[#71717A] sm:inline-block">
+            Pass &amp; Play · Multijugador Local
+          </span>
+        )}
+      </div>
+    </header>
+  );
+}
