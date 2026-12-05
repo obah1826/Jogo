@@ -10,23 +10,38 @@ import {
   ThemeCategoryId,
 } from "@/services/themes";
 import { parseCustomList } from "@/services/themes/adapters/custom";
+import {
+  CHARADAS_MIMICRY_PACKS,
+  getCharadasPackById,
+} from "@/lib/charadasDatasets";
 import { ImpostorWordItem } from "@/lib/impostorTypes";
+
+type SelectorTabId = ThemeCategoryId | "mimicry";
 
 interface ImpostorThemeSelectorProps {
   currentThemeLabel: string;
   wordPoolCount: number;
+  includeMimicryCategory?: boolean;
   onApplyPool: (themeLabel: string, items: ImpostorWordItem[]) => Promise<void>;
+}
+
+function getPackLabel(id: string): string {
+  const mimicry = getCharadasPackById(id);
+  if (mimicry) return mimicry.label;
+  return getSubThemeLabel(id);
 }
 
 export function ImpostorThemeSelector({
   currentThemeLabel,
   wordPoolCount,
+  includeMimicryCategory = false,
   onApplyPool,
 }: ImpostorThemeSelectorProps) {
-  const [activeCategory, setActiveCategory] =
-    useState<ThemeCategoryId>("futbol");
+  const [activeCategory, setActiveCategory] = useState<SelectorTabId>(
+    includeMimicryCategory ? "mimicry" : "futbol"
+  );
   const [selectedSubThemes, setSelectedSubThemes] = useState<string[]>([
-    "futbol_todos",
+    includeMimicryCategory ? "charadas_acciones" : "futbol_todos",
   ]);
   const [customText, setCustomText] = useState("");
   const [isLoadingPool, setIsLoadingPool] = useState(false);
@@ -39,14 +54,11 @@ export function ImpostorThemeSelector({
   }, [onApplyPool]);
 
   const isFirstRenderRef = useRef(true);
-  const currentCat = getCategoryById(activeCategory);
 
-  // Auto-apply selected subthemes whenever selection changes (and on initial empty room)
   useEffect(() => {
     if (activeCategory === "custom") return;
 
-    const shouldSkipInitial =
-      isFirstRenderRef.current && wordPoolCount > 0;
+    const shouldSkipInitial = isFirstRenderRef.current && wordPoolCount > 0;
     isFirstRenderRef.current = false;
     if (shouldSkipInitial) return;
 
@@ -58,26 +70,63 @@ export function ImpostorThemeSelector({
       setWarnings([]);
       setIsLoadingPool(true);
       try {
-        const res = await fetchDraftPool(selectedSubThemes);
+        const mimicryIds = selectedSubThemes.filter((id) =>
+          Boolean(getCharadasPackById(id))
+        );
+        const themeIds = selectedSubThemes.filter(
+          (id) => !getCharadasPackById(id)
+        );
+
+        const combinedItems: ImpostorWordItem[] = [];
+        const nextWarnings: string[] = [];
+
+        for (const mId of mimicryIds) {
+          const pack = getCharadasPackById(mId);
+          if (pack) {
+            combinedItems.push(...pack.items);
+          }
+        }
+
+        if (themeIds.length > 0) {
+          const res = await fetchDraftPool(themeIds);
+          if (cancelled) return;
+          nextWarnings.push(...res.warnings);
+          combinedItems.push(
+            ...res.items.map((d) => ({
+              id: d.id,
+              name: d.name,
+              imageUrl: d.imageUrl,
+              franchise: d.franchise,
+            }))
+          );
+        }
+
         if (cancelled) return;
-        if (res.items.length === 0) {
+        if (combinedItems.length === 0) {
           setPoolError(
             "No se encontraron palabras en las subtemáticas elegidas."
           );
           return;
         }
-        const items: ImpostorWordItem[] = res.items.map((d) => ({
-          id: d.id,
-          name: d.name,
-          imageUrl: d.imageUrl,
-          franchise: d.franchise,
-        }));
+
+        // Deduplicate by lowercase name
+        const seen = new Set<string>();
+        const deduped: ImpostorWordItem[] = [];
+        for (const item of combinedItems) {
+          const key = item.name.trim().toLowerCase();
+          if (!seen.has(key)) {
+            seen.add(key);
+            deduped.push(item);
+          }
+        }
+
         const label =
           selectedSubThemes.length === 1
-            ? getSubThemeLabel(selectedSubThemes[0])
+            ? getPackLabel(selectedSubThemes[0])
             : `${selectedSubThemes.length} temáticas combinadas`;
-        setWarnings(res.warnings);
-        await onApplyPoolRef.current(label, items);
+
+        setWarnings(nextWarnings);
+        await onApplyPoolRef.current(label, deduped);
       } catch (err) {
         if (!cancelled) {
           setPoolError(
@@ -134,6 +183,31 @@ export function ImpostorThemeSelector({
     }
   };
 
+  const tabs: Array<{ id: SelectorTabId; label: string }> = [
+    ...(includeMimicryCategory
+      ? [{ id: "mimicry" as const, label: "Mímica y Clásicos" }]
+      : []),
+    ...THEME_CATEGORIES.map((c) => ({ id: c.id as SelectorTabId, label: c.label })),
+  ];
+
+  const subThemeCards =
+    activeCategory === "mimicry"
+      ? CHARADAS_MIMICRY_PACKS.map((p) => ({
+          id: p.id,
+          label: p.label,
+          description: p.description,
+        }))
+      : activeCategory === "custom"
+        ? []
+        : getCategoryById(activeCategory).subThemes;
+
+  const categoryDescription =
+    activeCategory === "mimicry"
+      ? "Acciones, películas, animales y profesiones ideales para actuar con mímica."
+      : activeCategory === "custom"
+        ? ""
+        : getCategoryById(activeCategory).description;
+
   return (
     <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 pb-4">
@@ -163,14 +237,14 @@ export function ImpostorThemeSelector({
 
       {/* Category tabs */}
       <div className="mt-4 flex flex-wrap gap-1.5">
-        {THEME_CATEGORIES.map((cat) => {
-          const active = cat.id === activeCategory;
+        {tabs.map((tab) => {
+          const active = tab.id === activeCategory;
           return (
             <button
-              key={cat.id}
+              key={tab.id}
               type="button"
               onClick={() => {
-                setActiveCategory(cat.id);
+                setActiveCategory(tab.id);
                 setPoolError(null);
               }}
               className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
@@ -179,13 +253,13 @@ export function ImpostorThemeSelector({
                   : "border-zinc-200 bg-white text-[#71717A] hover:border-zinc-300 hover:text-[#09090B]"
               }`}
             >
-              {cat.label}
+              {tab.label}
             </button>
           );
         })}
       </div>
 
-      {/* Selected chips across categories */}
+      {/* Selected chips */}
       {activeCategory !== "custom" && selectedSubThemes.length > 0 ? (
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           {selectedSubThemes.map((id) => (
@@ -193,7 +267,7 @@ export function ImpostorThemeSelector({
               key={id}
               className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50/70 px-2.5 py-0.5 text-[11px] font-medium text-[#2563EB]"
             >
-              <span>{getSubThemeLabel(id)}</span>
+              <span>{getPackLabel(id)}</span>
               <button
                 type="button"
                 onClick={() => handleToggleSubTheme(id)}
@@ -249,12 +323,12 @@ export function ImpostorThemeSelector({
         <div className="mt-4">
           <div className="mb-2 flex items-center justify-between">
             <span className="text-xs font-medium text-[#71717A]">
-              {currentCat.description}
+              {categoryDescription}
             </span>
           </div>
 
           <div className="minimal-scroll grid max-h-52 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
-            {currentCat.subThemes.map((sub) => {
+            {subThemeCards.map((sub) => {
               const selected = selectedSubThemes.includes(sub.id);
               return (
                 <button

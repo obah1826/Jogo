@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
+  Clapperboard,
   HelpCircle,
   Layers,
   ListOrdered,
@@ -44,15 +45,6 @@ const MINIGAMES: MinigameCard[] = [
     icon: Users,
   },
   {
-    id: "tier-list",
-    title: "Tier List Battles",
-    description:
-      "Cada jugador ordena personajes o habilidades en secreto y luego defiende su ranking frente al grupo.",
-    available: false,
-    playersLabel: "2 a 6 jugadores",
-    icon: ListOrdered,
-  },
-  {
     id: "quien-es",
     title: "Duelo de Preguntas (1v1)",
     description:
@@ -61,6 +53,25 @@ const MINIGAMES: MinigameCard[] = [
     available: true,
     playersLabel: "2 jugadores · Salas con celular",
     icon: HelpCircle,
+  },
+  {
+    id: "charadas",
+    title: "Charadas",
+    description:
+      "Actúa con mímica frente al grupo o en cámara. Adivina por voz o escribiendo en tu celular antes de que acabe el reloj.",
+    href: "/games/charadas",
+    available: true,
+    playersLabel: "2 a 12 jugadores · Online y Presencial",
+    icon: Clapperboard,
+  },
+  {
+    id: "tier-list",
+    title: "Tier List Battles",
+    description:
+      "Cada jugador ordena personajes o habilidades en secreto y luego defiende su ranking frente al grupo.",
+    available: false,
+    playersLabel: "2 a 6 jugadores",
+    icon: ListOrdered,
   },
 ];
 
