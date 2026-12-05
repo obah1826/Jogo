@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
+  ArrowUpDown,
   Clapperboard,
   Gauge,
   Grid3X3,
@@ -107,6 +108,16 @@ const MINIGAMES: MinigameCard[] = [
     available: true,
     playersLabel: "1 a 2 jugadores · Solo o 1v1",
     icon: Grid3X3,
+  },
+  {
+    id: "blind-ranking",
+    title: "Blind Ranking",
+    description:
+      "Ordena del 1 al 5 o del 1 al 10 sin saber qué viene después ni poder cambiarlo. Al final comparen el desastre.",
+    href: "/games/blind-ranking",
+    available: true,
+    playersLabel: "1 a 12 jugadores · Solo o Salas",
+    icon: ArrowUpDown,
   },
   {
     id: "tier-list",
