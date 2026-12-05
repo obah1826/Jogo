@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import {
   ArrowRight,
   Clapperboard,
+  Gauge,
   HelpCircle,
   Layers,
   ListOrdered,
@@ -63,6 +64,16 @@ const MINIGAMES: MinigameCard[] = [
     available: true,
     playersLabel: "2 a 12 jugadores · Online y Presencial",
     icon: Clapperboard,
+  },
+  {
+    id: "wavelength",
+    title: "Wavelength (El Dial)",
+    description:
+      "Da una pista conceptual entre dos extremos opuestos y logra que tu rival ubique la aguja en la zona exacta de puntos.",
+    href: "/games/wavelength",
+    available: true,
+    playersLabel: "2 jugadores · Duelo 1v1",
+    icon: Gauge,
   },
   {
     id: "tier-list",
