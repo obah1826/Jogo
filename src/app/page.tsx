@@ -9,6 +9,7 @@ import {
   HelpCircle,
   Layers,
   ListOrdered,
+  ScanEye,
   Trophy,
   Users,
 } from "lucide-react";
@@ -74,6 +75,16 @@ const MINIGAMES: MinigameCard[] = [
     available: true,
     playersLabel: "2 jugadores · Duelo 1v1",
     icon: Gauge,
+  },
+  {
+    id: "silueta",
+    title: "Silueta & Zoom Out",
+    description:
+      "Adivina el personaje desde una imagen ultra pixelada, zoom extremo o silueta. 3 intentos progresivos con puntaje decreciente.",
+    href: "/games/silueta",
+    available: true,
+    playersLabel: "1 a 12 jugadores · Solo o Salas",
+    icon: ScanEye,
   },
   {
     id: "tier-list",
