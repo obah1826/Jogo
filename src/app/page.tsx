@@ -10,6 +10,7 @@ import {
   Layers,
   ListOrdered,
   ScanEye,
+  TrendingUp,
   Trophy,
   Users,
 } from "lucide-react";
@@ -85,6 +86,16 @@ const MINIGAMES: MinigameCard[] = [
     available: true,
     playersLabel: "1 a 12 jugadores · Solo o Salas",
     icon: ScanEye,
+  },
+  {
+    id: "higher-lower",
+    title: "Higher or Lower",
+    description:
+      "Compara búsquedas en Google, ventas de juegos, taquilla, seguidores o nivel de poder y logra la racha más larga.",
+    href: "/games/higher-lower",
+    available: true,
+    playersLabel: "1 jugador o Duelo 1v1",
+    icon: TrendingUp,
   },
   {
     id: "tier-list",
