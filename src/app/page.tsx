@@ -6,6 +6,7 @@ import {
   ArrowRight,
   Clapperboard,
   Gauge,
+  Grid3X3,
   HelpCircle,
   Layers,
   ListOrdered,
@@ -96,6 +97,16 @@ const MINIGAMES: MinigameCard[] = [
     available: true,
     playersLabel: "1 jugador o Duelo 1v1",
     icon: TrendingUp,
+  },
+  {
+    id: "grid",
+    title: "Grid 3×3 Temático",
+    description:
+      "Triqui 3×3 con condiciones por fila y columna. Nombra un personaje o jugador que cumpla ambas sin repetir.",
+    href: "/games/grid",
+    available: true,
+    playersLabel: "1 a 2 jugadores · Solo o 1v1",
+    icon: Grid3X3,
   },
   {
     id: "tier-list",
