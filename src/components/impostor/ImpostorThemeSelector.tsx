@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Check, Loader2, RefreshCw, Sparkles } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, Loader2, Sparkles, X } from "lucide-react";
 import {
   fetchDraftPool,
   getCategoryById,
@@ -33,9 +33,72 @@ export function ImpostorThemeSelector({
   const [poolError, setPoolError] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
 
+  const onApplyPoolRef = useRef(onApplyPool);
+  useEffect(() => {
+    onApplyPoolRef.current = onApplyPool;
+  }, [onApplyPool]);
+
+  const isFirstRenderRef = useRef(true);
   const currentCat = getCategoryById(activeCategory);
 
+  // Auto-apply selected subthemes whenever selection changes (and on initial empty room)
+  useEffect(() => {
+    if (activeCategory === "custom") return;
+
+    const shouldSkipInitial =
+      isFirstRenderRef.current && wordPoolCount > 0;
+    isFirstRenderRef.current = false;
+    if (shouldSkipInitial) return;
+
+    if (selectedSubThemes.length === 0) return;
+
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setPoolError(null);
+      setWarnings([]);
+      setIsLoadingPool(true);
+      try {
+        const res = await fetchDraftPool(selectedSubThemes);
+        if (cancelled) return;
+        if (res.items.length === 0) {
+          setPoolError(
+            "No se encontraron palabras en las subtemáticas elegidas."
+          );
+          return;
+        }
+        const items: ImpostorWordItem[] = res.items.map((d) => ({
+          id: d.id,
+          name: d.name,
+          imageUrl: d.imageUrl,
+          franchise: d.franchise,
+        }));
+        const label =
+          selectedSubThemes.length === 1
+            ? getSubThemeLabel(selectedSubThemes[0])
+            : `${selectedSubThemes.length} temáticas combinadas`;
+        setWarnings(res.warnings);
+        await onApplyPoolRef.current(label, items);
+      } catch (err) {
+        if (!cancelled) {
+          setPoolError(
+            err instanceof Error ? err.message : "Error cargando palabras."
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoadingPool(false);
+        }
+      }
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [activeCategory, selectedSubThemes, wordPoolCount]);
+
   const handleToggleSubTheme = (subId: string) => {
+    setPoolError(null);
     setSelectedSubThemes((prev) =>
       prev.includes(subId)
         ? prev.filter((id) => id !== subId)
@@ -43,66 +106,28 @@ export function ImpostorThemeSelector({
     );
   };
 
-  const handleLoadTheme = async () => {
+  const handleApplyCustom = async () => {
     setPoolError(null);
     setWarnings([]);
-
-    if (activeCategory === "custom") {
-      const parsed = parseCustomList(customText);
-      if (parsed.length < 3) {
-        setPoolError(
-          "Escribe al menos 3 palabras o nombres separados por coma o salto de línea."
-        );
-        return;
-      }
-      setIsLoadingPool(true);
-      try {
-        const items: ImpostorWordItem[] = parsed.map((d) => ({
-          id: d.id,
-          name: d.name,
-          imageUrl: d.imageUrl,
-          franchise: "Lista Personalizada",
-        }));
-        await onApplyPool("Lista Personalizada", items);
-      } catch (err) {
-        setPoolError(
-          err instanceof Error ? err.message : "No se pudo aplicar la lista."
-        );
-      } finally {
-        setIsLoadingPool(false);
-      }
+    const parsed = parseCustomList(customText);
+    if (parsed.length < 3) {
+      setPoolError(
+        "Escribe al menos 3 palabras o nombres separados por coma o salto de línea."
+      );
       return;
     }
-
-    if (selectedSubThemes.length === 0) {
-      setPoolError("Selecciona al menos una subtemática.");
-      return;
-    }
-
     setIsLoadingPool(true);
     try {
-      const res = await fetchDraftPool(selectedSubThemes);
-      if (res.items.length === 0) {
-        setPoolError(
-          "No se encontraron palabras en las subtemáticas elegidas."
-        );
-        return;
-      }
-      const items: ImpostorWordItem[] = res.items.map((d) => ({
+      const items: ImpostorWordItem[] = parsed.map((d) => ({
         id: d.id,
         name: d.name,
         imageUrl: d.imageUrl,
-        franchise: d.franchise,
+        franchise: "Lista Personalizada",
       }));
-      const label =
-        selectedSubThemes.length === 1
-          ? getSubThemeLabel(selectedSubThemes[0])
-          : `${selectedSubThemes.length} temáticas combinadas`;
-      setWarnings(res.warnings);
-      await onApplyPool(label, items);
+      await onApplyPool("Lista Personalizada", items);
     } catch (err) {
       setPoolError(
-        err instanceof Error ? err.message : "Error cargando palabras."
+        err instanceof Error ? err.message : "No se pudo aplicar la lista."
       );
     } finally {
       setIsLoadingPool(false);
@@ -117,16 +142,21 @@ export function ImpostorThemeSelector({
             Temática de Palabras
           </h2>
           <p className="mt-0.5 text-xs text-[#71717A]">
-            Elige una categoría o pega tu propia lista para la partida.
+            Marca una o varias subtemáticas y se aplicarán automáticamente a la
+            sala.
           </p>
         </div>
 
         <div className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-1.5 text-xs">
-          <Sparkles className="h-3.5 w-3.5 text-[#2563EB]" />
+          {isLoadingPool ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#2563EB]" />
+          ) : (
+            <Sparkles className="h-3.5 w-3.5 text-[#2563EB]" />
+          )}
           <span className="font-medium text-[#09090B]">
             {wordPoolCount > 0
               ? `${currentThemeLabel} (${wordPoolCount})`
-              : "Sin cargar"}
+              : "Cargando…"}
           </span>
         </div>
       </div>
@@ -155,6 +185,35 @@ export function ImpostorThemeSelector({
         })}
       </div>
 
+      {/* Selected chips across categories */}
+      {activeCategory !== "custom" && selectedSubThemes.length > 0 ? (
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          {selectedSubThemes.map((id) => (
+            <span
+              key={id}
+              className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50/70 px-2.5 py-0.5 text-[11px] font-medium text-[#2563EB]"
+            >
+              <span>{getSubThemeLabel(id)}</span>
+              <button
+                type="button"
+                onClick={() => handleToggleSubTheme(id)}
+                className="rounded-full p-0.5 hover:bg-blue-100"
+                title="Quitar"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          ))}
+          <button
+            type="button"
+            onClick={() => setSelectedSubThemes([])}
+            className="px-1.5 text-[11px] font-medium text-[#71717A] hover:text-[#09090B]"
+          >
+            Limpiar
+          </button>
+        </div>
+      ) : null}
+
       {/* Subthemes or Custom input */}
       {activeCategory === "custom" ? (
         <div className="mt-4">
@@ -168,6 +227,23 @@ export function ImpostorThemeSelector({
             placeholder="Ej: Bandeja Paisa, Ajiaco, Sancocho, Empanada, Arepa de Huevo..."
             className="mt-1.5 w-full rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2 text-xs text-[#09090B] placeholder:text-zinc-400 focus:border-[#2563EB] focus:bg-white focus:outline-none"
           />
+          <div className="mt-3 flex justify-end">
+            <button
+              type="button"
+              onClick={handleApplyCustom}
+              disabled={isLoadingPool}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#18181B] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 disabled:opacity-50"
+            >
+              {isLoadingPool ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span>Aplicando…</span>
+                </>
+              ) : (
+                <span>Aplicar lista personalizada</span>
+              )}
+            </button>
+          </div>
         </div>
       ) : (
         <div className="mt-4">
@@ -175,15 +251,6 @@ export function ImpostorThemeSelector({
             <span className="text-xs font-medium text-[#71717A]">
               {currentCat.description}
             </span>
-            {selectedSubThemes.length > 0 ? (
-              <button
-                type="button"
-                onClick={() => setSelectedSubThemes([])}
-                className="text-xs font-medium text-[#71717A] hover:text-[#09090B]"
-              >
-                Limpiar selección ({selectedSubThemes.length})
-              </button>
-            ) : null}
           </div>
 
           <div className="minimal-scroll grid max-h-52 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
@@ -223,6 +290,13 @@ export function ImpostorThemeSelector({
               );
             })}
           </div>
+
+          {selectedSubThemes.length === 0 ? (
+            <p className="mt-3 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2 text-xs text-[#71717A]">
+              Marca una o más subtemáticas arriba para cambiar las palabras de
+              la sala.
+            </p>
+          ) : null}
         </div>
       )}
 
@@ -237,33 +311,6 @@ export function ImpostorThemeSelector({
           {warnings.join(" ")}
         </p>
       ) : null}
-
-      <div className="mt-4 flex items-center justify-between border-t border-zinc-100 pt-3">
-        <span className="text-xs text-[#71717A]">
-          {activeCategory === "custom"
-            ? "Modo lista propia"
-            : `${selectedSubThemes.length} subtemática(s) seleccionada(s)`}
-        </span>
-
-        <button
-          type="button"
-          onClick={handleLoadTheme}
-          disabled={isLoadingPool}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#18181B] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {isLoadingPool ? (
-            <>
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              <span>Cargando palabras…</span>
-            </>
-          ) : (
-            <>
-              <RefreshCw className="h-3.5 w-3.5" />
-              <span>Cargar en la Sala</span>
-            </>
-          )}
-        </button>
-      </div>
     </div>
   );
 }

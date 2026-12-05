@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import QRCode from "qrcode";
@@ -23,12 +23,10 @@ import {
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
 import { ImpostorThemeSelector } from "@/components/impostor/ImpostorThemeSelector";
-import { fetchDraftPool } from "@/services/themes";
 import {
   HostActionPayload,
   HostRoomView,
   ImpostorRoomConfig,
-  ImpostorWordItem,
 } from "@/lib/impostorTypes";
 import {
   formatSecondsClock,
@@ -66,7 +64,6 @@ function ImpostorHostContent() {
   const [copiedLink, setCopiedLink] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [isActing, setIsActing] = useState(false);
-  const defaultPoolLoadedRef = useRef(false);
 
   const { data: room, setData, error, isLoading, isConnected } =
     useImpostorRoomSync<HostRoomView>({
@@ -126,38 +123,6 @@ function ImpostorHostContent() {
     },
     [code, hostToken, setData]
   );
-
-  // Preload a quick local default theme so the host can start immediately
-  useEffect(() => {
-    if (
-      !room ||
-      room.phase !== "lobby" ||
-      room.wordPoolCount > 0 ||
-      defaultPoolLoadedRef.current
-    ) {
-      return;
-    }
-    defaultPoolLoadedRef.current = true;
-    fetchDraftPool(["poderes_iconicos"])
-      .then((res) => {
-        if (res.items.length > 0) {
-          const items: ImpostorWordItem[] = res.items.map((d) => ({
-            id: d.id,
-            name: d.name,
-            imageUrl: d.imageUrl,
-            franchise: d.franchise,
-          }));
-          return sendAction({
-            type: "update_config",
-            themeLabel: "Poderes Icónicos",
-            wordPool: items,
-          });
-        }
-      })
-      .catch(() => {
-        // Ignore silent preload failures; user can pick manually
-      });
-  }, [room, sendAction]);
 
   const countdown = useSyncedCountdown(
     room?.debateEndsAt ?? null,
