@@ -10,6 +10,7 @@ import {
   Smartphone,
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
+import { PartyGameBanner } from "@/components/party/PartyGameBanner";
 import {
   setClientStorageItem,
   useClientStorageItem,
@@ -99,6 +100,7 @@ export default function SiluetaHubPage() {
       <TopNav title="Silueta & Zoom Out" showBackToLobby />
 
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center px-4 py-10 sm:px-6">
+        <PartyGameBanner gameId="silueta" />
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-[#71717A] shadow-sm">
             <ScanEye className="h-3.5 w-3.5 text-[#2563EB]" />

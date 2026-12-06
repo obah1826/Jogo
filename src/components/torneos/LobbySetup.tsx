@@ -38,6 +38,7 @@ import {
   TableCardCount,
 } from "@/lib/torneosEngine";
 import { useTorneosStore } from "@/store/torneosStore";
+import { useParty } from "@/components/party/PartyProvider";
 
 const POOL_SIZES: PoolSize[] = [8, 16, 32];
 const PLAYER_COUNTS: PlayerCount[] = [2, 3, 4];
@@ -83,6 +84,7 @@ export function LobbySetup() {
     startGame,
     clearError,
   } = useTorneosStore();
+  const { party } = useParty();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [kindFilter, setKindFilter] = useState<"all" | SubThemeKind>("all");
@@ -912,6 +914,26 @@ export function LobbySetup() {
                     />
                   ))}
                 </div>
+
+                {party && party.members.length >= 2 ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const count = Math.min(4, Math.max(2, party.members.length)) as PlayerCount;
+                      setPlayerCount(count);
+                      party.members.slice(0, count).forEach((m, idx) => {
+                        setPlayerName(idx, m.name);
+                      });
+                    }}
+                    className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50/70 px-3 py-1.5 text-xs font-semibold text-[#2563EB] hover:bg-blue-100/70"
+                  >
+                    <Users className="h-3.5 w-3.5" />
+                    <span>
+                      Importar de la Party ({Math.min(4, party.members.length)}{" "}
+                      jugadores)
+                    </span>
+                  </button>
+                ) : null}
 
                 {/* Opciones por turno */}
                 <div className="mt-4">

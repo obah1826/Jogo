@@ -1,0 +1,968 @@
+"use client";
+
+import {
+  createContext,
+  FormEvent,
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { useRouter } from "next/navigation";
+import QRCode from "qrcode";
+import {
+  AlertTriangle,
+  ArrowRight,
+  Check,
+  Copy,
+  Crown,
+  Gamepad2,
+  Loader2,
+  LogOut,
+  Plus,
+  RefreshCw,
+  Trash2,
+  UserMinus,
+  Users,
+  X,
+} from "lucide-react";
+import {
+  getPartyGameMeta,
+  PARTY_GAMES,
+  PartyActionPayload,
+  PartyGameId,
+  PartyView,
+} from "@/lib/partyTypes";
+import {
+  setClientStorageItem,
+  useClientStorageItem,
+} from "@/lib/useImpostorSync";
+
+const PARTY_SESSION_KEY = "jogo-party-session";
+
+interface StoredPartySession {
+  code: string;
+  memberToken: string;
+}
+
+interface PartyContextValue {
+  party: PartyView | null;
+  isConnected: boolean;
+  isActing: boolean;
+  isDrawerOpen: boolean;
+  openDrawer: (initialTab?: "members" | "games", joinCodePrefill?: string) => void;
+  closeDrawer: () => void;
+  launchGameWithParty: (gameId: PartyGameId) => Promise<void>;
+  sendPartyAction: (action: PartyActionPayload) => Promise<PartyView | null>;
+}
+
+const PartyContext = createContext<PartyContextValue | null>(null);
+
+export function useParty(): PartyContextValue {
+  const ctx = useContext(PartyContext);
+  if (!ctx) {
+    throw new Error("useParty must be used within PartyProvider");
+  }
+  return ctx;
+}
+
+function parseStoredSession(raw: string | null): StoredPartySession | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as StoredPartySession;
+    if (parsed?.code && parsed?.memberToken) return parsed;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function PartyProvider({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const { value: sessionRaw, hydrated } =
+    useClientStorageItem(PARTY_SESSION_KEY);
+  const session = useMemo(() => parseStoredSession(sessionRaw), [sessionRaw]);
+
+  const [party, setParty] = useState<PartyView | null>(null);
+  const [isConnected, setIsConnected] = useState(false);
+  const [isActing, setIsActing] = useState(false);
+  const [globalNotice, setGlobalNotice] = useState<string | null>(null);
+
+  // Drawer & modals
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [drawerTab, setDrawerTab] = useState<"members" | "games">("members");
+  const [createName, setCreateName] = useState("");
+  const [joinCode, setJoinCode] = useState("");
+  const [joinName, setJoinName] = useState("");
+  const [drawerError, setDrawerError] = useState<string | null>(null);
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [copiedInvite, setCopiedInvite] = useState(false);
+
+  // Subset selector modal when party size > game maxPlayers (e.g. 1v1 games)
+  const [pendingSubsetGame, setPendingSubsetGame] =
+    useState<PartyGameId | null>(null);
+  const [selectedParticipantIds, setSelectedParticipantIds] = useState<
+    string[]
+  >([]);
+
+  const fetchingRef = useRef(false);
+  const lastHandledLaunchRef = useRef<string | null>(null);
+
+  const clearLocalParty = useCallback((toastMsg?: string) => {
+    setClientStorageItem(PARTY_SESSION_KEY, null);
+    setParty(null);
+    setIsConnected(false);
+    if (toastMsg) setGlobalNotice(toastMsg);
+  }, []);
+
+  const applyAssignmentIfNew = useCallback(
+    (view: PartyView) => {
+      if (!view.activeLaunch || !view.myAssignment) return;
+      const launchKey = `jogo-party-handled-${view.code}`;
+      let storedHandled: string | null = null;
+      try {
+        storedHandled = sessionStorage.getItem(launchKey);
+      } catch {
+        storedHandled = null;
+      }
+      if (
+        lastHandledLaunchRef.current === view.activeLaunch.launchId ||
+        storedHandled === view.activeLaunch.launchId
+      ) {
+        return;
+      }
+
+      lastHandledLaunchRef.current = view.activeLaunch.launchId;
+      try {
+        sessionStorage.setItem(launchKey, view.activeLaunch.launchId);
+      } catch {
+        // Ignore
+      }
+
+      const a = view.myAssignment;
+      setClientStorageItem(a.storageKey, a.token);
+      if (a.lastSessionKey && a.lastSessionLabel) {
+        setClientStorageItem(a.lastSessionKey, a.lastSessionLabel);
+      }
+      setIsDrawerOpen(false);
+      router.push(a.route);
+    },
+    [router]
+  );
+
+  const refreshParty = useCallback(async () => {
+    if (!session || fetchingRef.current) return;
+    fetchingRef.current = true;
+    try {
+      const res = await fetch(
+        `/api/party/${encodeURIComponent(session.code)}`,
+        {
+          headers: { "x-party-token": session.memberToken },
+          cache: "no-store",
+        }
+      );
+      if (res.status === 403 || res.status === 404 || res.status === 410) {
+        clearLocalParty("La party ya no está disponible. Todos quedaron sueltos.");
+        return;
+      }
+      if (!res.ok) return;
+      const view = (await res.json()) as PartyView;
+      if (view.disbanded) {
+        clearLocalParty("La party fue eliminada. Todos quedaron sueltos.");
+        return;
+      }
+      setParty(view);
+      applyAssignmentIfNew(view);
+    } catch {
+      // Network hiccup, keep current state
+    } finally {
+      fetchingRef.current = false;
+    }
+  }, [applyAssignmentIfNew, clearLocalParty, session]);
+
+  // SSE subscription for Party
+  useEffect(() => {
+    if (!hydrated || !session) return;
+
+    const timer = setTimeout(() => {
+      refreshParty();
+    }, 0);
+
+    const es = new EventSource(
+      `/api/party/${encodeURIComponent(session.code)}/events`
+    );
+
+    es.addEventListener("ready", () => {
+      setIsConnected(true);
+    });
+
+    es.addEventListener("update", () => {
+      refreshParty();
+    });
+
+    es.addEventListener("disbanded", () => {
+      clearLocalParty("El líder eliminó la party. Todos quedaron sueltos.");
+    });
+
+    es.addEventListener("party_error", () => {
+      setIsConnected(false);
+      refreshParty();
+    });
+
+    es.onerror = () => {
+      setIsConnected(false);
+    };
+
+    const pollId = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        refreshParty();
+      }
+    }, 5000);
+
+    return () => {
+      clearTimeout(timer);
+      es.close();
+      clearInterval(pollId);
+    };
+  }, [clearLocalParty, hydrated, refreshParty, session]);
+
+  // Check ?party=CODE query param on mount so QR scans auto-open join drawer
+  useEffect(() => {
+    if (typeof window === "undefined" || session) return;
+    const params = new URLSearchParams(window.location.search);
+    const partyParam = params.get("party");
+    if (partyParam && partyParam.trim().length >= 4) {
+      const clean = partyParam
+        .trim()
+        .toUpperCase()
+        .replace(/[^A-Z0-9]/g, "")
+        .slice(0, 4);
+      if (clean.length === 4) {
+        const t = setTimeout(() => {
+          setJoinCode(clean);
+          setIsDrawerOpen(true);
+        }, 0);
+        return () => clearTimeout(t);
+      }
+    }
+  }, [session]);
+
+  const inviteUrl = useMemo(() => {
+    if (typeof window === "undefined" || !party) return "";
+    return `${window.location.origin}/?party=${party.code}`;
+  }, [party]);
+
+  useEffect(() => {
+    if (!inviteUrl) return;
+    QRCode.toDataURL(inviteUrl, {
+      width: 220,
+      margin: 1,
+      color: { dark: "#09090B", light: "#FFFFFF" },
+    })
+      .then(setQrDataUrl)
+      .catch(() => setQrDataUrl(null));
+  }, [inviteUrl]);
+
+  const openDrawer = useCallback(
+    (initialTab: "members" | "games" = "members", joinCodePrefill?: string) => {
+      setDrawerError(null);
+      setDrawerTab(initialTab);
+      if (joinCodePrefill) setJoinCode(joinCodePrefill);
+      setIsDrawerOpen(true);
+    },
+    []
+  );
+
+  const closeDrawer = useCallback(() => {
+    setIsDrawerOpen(false);
+  }, []);
+
+  const sendPartyAction = useCallback(
+    async (action: PartyActionPayload): Promise<PartyView | null> => {
+      if (!session) return null;
+      setDrawerError(null);
+      setIsActing(true);
+      try {
+        const res = await fetch(
+          `/api/party/${encodeURIComponent(session.code)}/action`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-party-token": session.memberToken,
+            },
+            body: JSON.stringify({ action }),
+          }
+        );
+        const payload = (await res.json()) as PartyView & { error?: string };
+        if (!res.ok) {
+          throw new Error(payload.error || "No se pudo completar la acción.");
+        }
+        if (payload.disbanded) {
+          clearLocalParty(
+            action.type === "disband_party"
+              ? "Eliminaste la party. Todos quedaron sueltos."
+              : "Saliste de la party."
+          );
+          setIsDrawerOpen(false);
+          return null;
+        }
+        setParty(payload);
+        applyAssignmentIfNew(payload);
+        return payload;
+      } catch (err) {
+        const msg =
+          err instanceof Error ? err.message : "Error de conexión con la party.";
+        setDrawerError(msg);
+        setGlobalNotice(msg);
+        return null;
+      } finally {
+        setIsActing(false);
+      }
+    },
+    [applyAssignmentIfNew, clearLocalParty, session]
+  );
+
+  const launchGameWithParty = useCallback(
+    async (gameId: PartyGameId) => {
+      if (!party) return;
+      if (!party.me.isLeader) {
+        setGlobalNotice(
+          `Solo ${party.leaderName} (líder de la party) puede abrir un nuevo juego.`
+        );
+        return;
+      }
+
+      const meta = getPartyGameMeta(gameId);
+      if (party.members.length < meta.minPlayers) {
+        setDrawerError(
+          `${meta.title} requiere al menos ${meta.minPlayers} jugadores en la party (tienen ${party.members.length}).`
+        );
+        setIsDrawerOpen(true);
+        return;
+      }
+
+      if (party.members.length > meta.maxPlayers) {
+        setSelectedParticipantIds(
+          party.members.slice(0, meta.maxPlayers).map((m) => m.id)
+        );
+        setPendingSubsetGame(gameId);
+        return;
+      }
+
+      await sendPartyAction({ type: "launch_game", gameId });
+    },
+    [party, sendPartyAction]
+  );
+
+  const handleCreateParty = async (e: FormEvent) => {
+    e.preventDefault();
+    setDrawerError(null);
+    if (createName.trim().length < 2) {
+      setDrawerError("Escribe tu nombre (mínimo 2 caracteres).");
+      return;
+    }
+    setIsActing(true);
+    try {
+      const res = await fetch("/api/party", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: createName }),
+      });
+      const data = (await res.json()) as {
+        code?: string;
+        memberToken?: string;
+        view?: PartyView;
+        error?: string;
+      };
+      if (!res.ok || !data.code || !data.memberToken || !data.view) {
+        throw new Error(data.error || "No se pudo crear la party.");
+      }
+
+      setClientStorageItem(
+        PARTY_SESSION_KEY,
+        JSON.stringify({ code: data.code, memberToken: data.memberToken })
+      );
+      setParty(data.view);
+      setCreateName("");
+      setGlobalNotice(null);
+    } catch (err) {
+      setDrawerError(
+        err instanceof Error ? err.message : "Error creando la party."
+      );
+    } finally {
+      setIsActing(false);
+    }
+  };
+
+  const handleJoinParty = async (e: FormEvent) => {
+    e.preventDefault();
+    setDrawerError(null);
+    const clean = joinCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (clean.length !== 4) {
+      setDrawerError("El código de party debe tener 4 caracteres.");
+      return;
+    }
+    if (joinName.trim().length < 2) {
+      setDrawerError("Escribe tu nombre (mínimo 2 caracteres).");
+      return;
+    }
+    setIsActing(true);
+    try {
+      const res = await fetch(`/api/party/${encodeURIComponent(clean)}/join`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: joinName }),
+      });
+      const data = (await res.json()) as {
+        memberToken?: string;
+        view?: PartyView;
+        error?: string;
+      };
+      if (!res.ok || !data.memberToken || !data.view) {
+        throw new Error(data.error || "No se pudo unir a la party.");
+      }
+
+      setClientStorageItem(
+        PARTY_SESSION_KEY,
+        JSON.stringify({ code: clean, memberToken: data.memberToken })
+      );
+      setParty(data.view);
+      setJoinName("");
+      setGlobalNotice(null);
+      applyAssignmentIfNew(data.view);
+    } catch (err) {
+      setDrawerError(
+        err instanceof Error ? err.message : "Error uniéndose a la party."
+      );
+    } finally {
+      setIsActing(false);
+    }
+  };
+
+  const handleCopyInvite = async () => {
+    if (!inviteUrl) return;
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+      setCopiedInvite(true);
+      setTimeout(() => setCopiedInvite(false), 2000);
+    } catch {
+      // Ignore
+    }
+  };
+
+  const subsetMeta = pendingSubsetGame
+    ? getPartyGameMeta(pendingSubsetGame)
+    : null;
+
+  return (
+    <PartyContext.Provider
+      value={{
+        party,
+        isConnected,
+        isActing,
+        isDrawerOpen,
+        openDrawer,
+        closeDrawer,
+        launchGameWithParty,
+        sendPartyAction,
+      }}
+    >
+      {/* Reconfiguration banner when leader left and a new leader was promoted */}
+      {party?.reconfigRequired ? (
+        <div className="border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-950">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" />
+              <span className="font-medium">
+                {party.notice ||
+                  `${party.leaderName} es ahora el nuevo líder de la party (${party.members.length} jugadores).`}
+              </span>
+            </div>
+            {party.me.isLeader ? (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => openDrawer("games")}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#18181B] px-3 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  <span>
+                    Configurar nueva sala ({party.members.length})
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => sendPartyAction({ type: "clear_reconfig" })}
+                  className="rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs font-medium text-amber-900"
+                >
+                  Descartar
+                </button>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Toast notice (e.g. disbanded party or errors) */}
+      {globalNotice ? (
+        <div className="border-b border-zinc-200 bg-white px-4 py-2 text-xs text-[#09090B]">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-2">
+            <span className="font-medium">{globalNotice}</span>
+            <button
+              type="button"
+              onClick={() => setGlobalNotice(null)}
+              className="rounded p-1 text-zinc-400 hover:text-zinc-700"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {children}
+
+      {/* Subset Picker Modal (when party size > game maxPlayers, e.g. 1v1 games) */}
+      {pendingSubsetGame && subsetMeta && party ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-bold text-[#09090B]">
+                  Elegir participantes · {subsetMeta.title}
+                </h3>
+                <p className="mt-1 text-xs text-[#71717A]">
+                  Tu party tiene {party.members.length} personas, pero este
+                  juego admite máximo {subsetMeta.maxPlayers}. Los demás siguen
+                  en la party para el próximo juego.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPendingSubsetGame(null)}
+                className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-2">
+              {party.members.map((m) => {
+                const selected = selectedParticipantIds.includes(m.id);
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedParticipantIds((prev) => {
+                        if (prev.includes(m.id)) {
+                          return prev.filter((id) => id !== m.id);
+                        }
+                        if (prev.length >= subsetMeta.maxPlayers) {
+                          return [...prev.slice(1), m.id];
+                        }
+                        return [...prev, m.id];
+                      });
+                    }}
+                    className={`flex w-full items-center justify-between rounded-lg border px-3.5 py-2.5 text-left text-xs font-semibold ${
+                      selected
+                        ? "border-[#2563EB] bg-blue-50/50 text-[#09090B]"
+                        : "border-zinc-200 bg-[#F8FAFC] text-[#71717A]"
+                    }`}
+                  >
+                    <span>
+                      {m.name} {m.isLeader ? "(Líder)" : ""}
+                    </span>
+                    <span
+                      className={`flex h-4 w-4 items-center justify-center rounded border ${
+                        selected
+                          ? "border-[#2563EB] bg-[#2563EB] text-white"
+                          : "border-zinc-300 bg-white"
+                      }`}
+                    >
+                      {selected ? <Check className="h-3 w-3" /> : null}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-5 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingSubsetGame(null)}
+                className="flex-1 rounded-lg border border-zinc-200 bg-white px-4 py-2.5 text-xs font-semibold text-[#09090B]"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={
+                  isActing ||
+                  selectedParticipantIds.length < subsetMeta.minPlayers
+                }
+                onClick={async () => {
+                  const target = pendingSubsetGame;
+                  setPendingSubsetGame(null);
+                  await sendPartyAction({
+                    type: "launch_game",
+                    gameId: target,
+                    participantIds: selectedParticipantIds,
+                  });
+                }}
+                className="flex-1 rounded-lg bg-[#18181B] px-4 py-2.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
+              >
+                Abrir Sala ({selectedParticipantIds.length}/
+                {subsetMeta.maxPlayers})
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Persistent Slide-Over Party Drawer */}
+      {isDrawerOpen ? (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/35">
+          <div className="flex h-full w-full max-w-md flex-col border-l border-zinc-200 bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-4">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#18181B] text-white">
+                  <Users className="h-4 w-4" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-bold text-[#09090B]">
+                    {party ? `Party ${party.code}` : "Armar o Unirse a Party"}
+                  </h2>
+                  <p className="text-[11px] text-[#71717A]">
+                    {party
+                      ? `${party.members.length} conectado(s) · Líder: ${party.leaderName}`
+                      : "Jueguen varios minijuegos seguidos sin volver a crear salas"}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={closeDrawer}
+                className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="minimal-scroll flex-1 overflow-y-auto p-5">
+              {drawerError ? (
+                <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
+                  {drawerError}
+                </div>
+              ) : null}
+
+              {!party ? (
+                <div className="space-y-5">
+                  <form
+                    onSubmit={handleCreateParty}
+                    className="rounded-xl border border-zinc-200 bg-[#F8FAFC] p-4"
+                  >
+                    <h3 className="text-xs font-bold text-[#09090B]">
+                      Crear una Party nueva
+                    </h3>
+                    <p className="mt-1 text-[11px] text-[#71717A]">
+                      Serás el líder y podrás cambiar entre todos los juegos con
+                      el mismo grupo.
+                    </p>
+                    <input
+                      type="text"
+                      maxLength={20}
+                      value={createName}
+                      onChange={(e) => setCreateName(e.target.value)}
+                      placeholder="Tu nombre (ej: Tobias)"
+                      className="mt-3 w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs text-[#09090B] focus:border-[#2563EB] focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      disabled={isActing || createName.trim().length < 2}
+                      className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#18181B] px-3 py-2.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:bg-zinc-200 disabled:text-zinc-500"
+                    >
+                      {isActing ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Plus className="h-3.5 w-3.5" />
+                      )}
+                      <span>Crear Party</span>
+                    </button>
+                  </form>
+
+                  <form
+                    onSubmit={handleJoinParty}
+                    className="rounded-xl border border-zinc-200 bg-white p-4"
+                  >
+                    <h3 className="text-xs font-bold text-[#09090B]">
+                      Unirse a una Party existente
+                    </h3>
+                    <div className="mt-3 grid grid-cols-3 gap-2">
+                      <input
+                        type="text"
+                        maxLength={4}
+                        value={joinCode}
+                        onChange={(e) =>
+                          setJoinCode(
+                            e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "")
+                          )
+                        }
+                        placeholder="Código"
+                        className="rounded-lg border border-zinc-200 bg-[#F8FAFC] px-2.5 py-2 text-center font-mono text-xs font-bold uppercase tracking-widest text-[#09090B] focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                      />
+                      <input
+                        type="text"
+                        maxLength={20}
+                        value={joinName}
+                        onChange={(e) => setJoinName(e.target.value)}
+                        placeholder="Tu nombre"
+                        className="col-span-2 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2 text-xs text-[#09090B] focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={
+                        isActing ||
+                        joinCode.trim().length !== 4 ||
+                        joinName.trim().length < 2
+                      }
+                      className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-2.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:bg-zinc-200 disabled:text-zinc-500"
+                    >
+                      <span>Unirme a la Party</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </form>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {/* Tabs: Members vs Switch Game */}
+                  <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-zinc-200 bg-[#F8FAFC] p-1">
+                    <button
+                      type="button"
+                      onClick={() => setDrawerTab("members")}
+                      className={`rounded-md py-1.5 text-xs font-semibold ${
+                        drawerTab === "members"
+                          ? "bg-white text-[#09090B] shadow-sm"
+                          : "text-[#71717A]"
+                      }`}
+                    >
+                      Grupo ({party.members.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDrawerTab("games")}
+                      className={`rounded-md py-1.5 text-xs font-semibold ${
+                        drawerTab === "games"
+                          ? "bg-white text-[#09090B] shadow-sm"
+                          : "text-[#71717A]"
+                      }`}
+                    >
+                      Cambiar de Juego
+                    </button>
+                  </div>
+
+                  {drawerTab === "members" ? (
+                    <div className="space-y-4">
+                      {/* Active Launch Quick Jump */}
+                      {party.activeLaunch && party.myAssignment ? (
+                        <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-3.5">
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#2563EB]">
+                            Sala actual de la party
+                          </p>
+                          <div className="mt-1 flex items-center justify-between gap-2">
+                            <p className="text-xs font-bold text-[#09090B]">
+                              {party.activeLaunch.gameTitle} ·{" "}
+                              <span className="font-mono">
+                                {party.activeLaunch.roomCode}
+                              </span>
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const a = party.myAssignment!;
+                                setClientStorageItem(a.storageKey, a.token);
+                                closeDrawer();
+                                router.push(a.route);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#2563EB] px-2.5 py-1 text-[11px] font-semibold text-white"
+                            >
+                              <span>Entrar</span>
+                              <ArrowRight className="h-3 w-3" />
+                            </button>
+                          </div>
+                        </div>
+                      ) : null}
+
+                      {/* Invite QR */}
+                      <div className="rounded-xl border border-zinc-200 bg-[#F8FAFC] p-3.5">
+                        <p className="text-[11px] font-medium text-[#71717A]">
+                          Invita una sola vez con este QR o código:
+                        </p>
+                        <div className="mt-2.5 flex items-center gap-3">
+                          {qrDataUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={qrDataUrl}
+                              alt={`QR Party ${party.code}`}
+                              className="h-20 w-20 rounded-lg border border-zinc-200 bg-white p-1"
+                            />
+                          ) : null}
+                          <div className="flex-1 space-y-2">
+                            <p className="font-mono text-xl font-bold tracking-widest text-[#09090B]">
+                              {party.code}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={handleCopyInvite}
+                              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#09090B] hover:bg-zinc-50"
+                            >
+                              {copiedInvite ? (
+                                <>
+                                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                                  <span>Enlace copiado</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3.5 w-3.5" />
+                                  <span>Copiar enlace</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Members List */}
+                      <div className="space-y-2">
+                        {party.members.map((m) => (
+                          <div
+                            key={m.id}
+                            className="flex items-center justify-between rounded-lg border border-zinc-200 bg-white px-3 py-2.5"
+                          >
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-semibold text-[#09090B]">
+                                {m.name} {m.id === party.me.id ? "(Tú)" : ""}
+                              </span>
+                              {m.isLeader ? (
+                                <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 ring-1 ring-amber-200">
+                                  <Crown className="h-2.5 w-2.5" />
+                                  <span>Líder</span>
+                                </span>
+                              ) : null}
+                            </div>
+
+                            {party.me.isLeader && !m.isLeader ? (
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  disabled={isActing}
+                                  onClick={() =>
+                                    sendPartyAction({
+                                      type: "transfer_leader",
+                                      memberId: m.id,
+                                    })
+                                  }
+                                  title="Nombrar líder"
+                                  className="rounded p-1.5 text-zinc-400 hover:bg-amber-50 hover:text-amber-700"
+                                >
+                                  <Crown className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isActing}
+                                  onClick={() =>
+                                    sendPartyAction({
+                                      type: "kick_member",
+                                      memberId: m.id,
+                                    })
+                                  }
+                                  title="Sacar de la party"
+                                  className="rounded p-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-600"
+                                >
+                                  <UserMinus className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            ) : null}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    /* Games Launcher Tab */
+                    <div className="space-y-2.5">
+                      {!party.me.isLeader ? (
+                        <p className="rounded-xl border border-zinc-200 bg-[#F8FAFC] p-3.5 text-xs text-[#71717A]">
+                          Solo <strong className="text-[#09090B]">{party.leaderName}</strong>{" "}
+                          (líder) puede lanzar un nuevo juego para toda la party.
+                        </p>
+                      ) : null}
+
+                      {PARTY_GAMES.map((g) => (
+                        <button
+                          key={g.id}
+                          type="button"
+                          disabled={!party.me.isLeader || isActing}
+                          onClick={() => launchGameWithParty(g.id)}
+                          className="flex w-full items-center justify-between rounded-xl border border-zinc-200 bg-white p-3 text-left transition-colors hover:border-[#2563EB] hover:bg-blue-50/40 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          <div>
+                            <p className="text-xs font-bold text-[#09090B]">
+                              {g.title}
+                            </p>
+                            <p className="text-[11px] text-[#71717A]">
+                              {g.playersHint}
+                            </p>
+                          </div>
+                          <span className="inline-flex items-center gap-1 rounded-lg bg-[#18181B] px-2.5 py-1 text-[11px] font-semibold text-white">
+                            <Gamepad2 className="h-3 w-3" />
+                            <span>Abrir</span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {party ? (
+              <div className="border-t border-zinc-200 bg-[#F8FAFC] px-5 py-3.5">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={isActing}
+                    onClick={() => sendPartyAction({ type: "leave_party" })}
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-[#09090B] hover:bg-zinc-50"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    <span>
+                      {party.me.isLeader && party.members.length > 1
+                        ? "Salir (nombrar nuevo líder)"
+                        : "Salir de la party"}
+                    </span>
+                  </button>
+
+                  {party.me.isLeader ? (
+                    <button
+                      type="button"
+                      disabled={isActing}
+                      onClick={() => sendPartyAction({ type: "disband_party" })}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>Eliminar Party</span>
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+    </PartyContext.Provider>
+  );
+}

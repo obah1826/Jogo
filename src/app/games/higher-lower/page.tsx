@@ -14,6 +14,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
+import { PartyGameBanner } from "@/components/party/PartyGameBanner";
 import { HigherLowerBoard } from "@/components/higher-lower/HigherLowerBoard";
 import {
   getCategoryMeta,
@@ -260,6 +261,7 @@ export default function HigherLowerHubPage() {
       <TopNav title="Higher or Lower" showBackToLobby />
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
+        <PartyGameBanner gameId="higher_lower" />
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-[#71717A] shadow-sm">
             <TrendingUp className="h-3.5 w-3.5 text-[#2563EB]" />

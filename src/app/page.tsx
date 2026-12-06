@@ -6,6 +6,7 @@ import {
   ArrowRight,
   ArrowUpDown,
   Clapperboard,
+  Crown,
   Gauge,
   Gavel,
   Grid3X3,
@@ -19,9 +20,12 @@ import {
   Zap,
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
+import { useParty } from "@/components/party/PartyProvider";
+import { PartyGameId } from "@/lib/partyTypes";
 
 interface MinigameCard {
   id: string;
+  partyGameId?: PartyGameId;
   title: string;
   description: string;
   href?: string;
@@ -43,6 +47,7 @@ const MINIGAMES: MinigameCard[] = [
   },
   {
     id: "impostor",
+    partyGameId: "impostor",
     title: "Impostor",
     description:
       "Pantalla principal para la mesa y cada jugador en su celular con palabra secreta y votación en vivo.",
@@ -53,6 +58,7 @@ const MINIGAMES: MinigameCard[] = [
   },
   {
     id: "quien-es",
+    partyGameId: "duelo",
     title: "Duelo de Preguntas (1v1)",
     description:
       "Cada jugador recibe un personaje secreto en su celular. Haz preguntas de Sí o No y adivina el del rival.",
@@ -63,6 +69,7 @@ const MINIGAMES: MinigameCard[] = [
   },
   {
     id: "charadas",
+    partyGameId: "charadas",
     title: "Charadas",
     description:
       "Actúa con mímica frente al grupo o en cámara. Adivina por voz o escribiendo en tu celular antes de que acabe el reloj.",
@@ -73,6 +80,7 @@ const MINIGAMES: MinigameCard[] = [
   },
   {
     id: "wavelength",
+    partyGameId: "wavelength",
     title: "Wavelength (El Dial)",
     description:
       "Da una pista conceptual entre dos extremos opuestos y logra que tu rival ubique la aguja en la zona exacta de puntos.",
@@ -83,6 +91,7 @@ const MINIGAMES: MinigameCard[] = [
   },
   {
     id: "silueta",
+    partyGameId: "silueta",
     title: "Silueta & Zoom Out",
     description:
       "Adivina el personaje desde una imagen ultra pixelada, zoom extremo o silueta. 3 intentos progresivos con puntaje decreciente.",
@@ -93,6 +102,7 @@ const MINIGAMES: MinigameCard[] = [
   },
   {
     id: "higher-lower",
+    partyGameId: "higher_lower",
     title: "Higher or Lower",
     description:
       "Compara búsquedas en Google, ventas de juegos, taquilla, seguidores o nivel de poder y logra la racha más larga.",
@@ -103,6 +113,7 @@ const MINIGAMES: MinigameCard[] = [
   },
   {
     id: "grid",
+    partyGameId: "grid",
     title: "Grid 3×3 Temático",
     description:
       "Triqui 3×3 con condiciones por fila y columna. Nombra un personaje o jugador que cumpla ambas sin repetir.",
@@ -113,6 +124,7 @@ const MINIGAMES: MinigameCard[] = [
   },
   {
     id: "blind-ranking",
+    partyGameId: "blind_ranking",
     title: "Blind Ranking",
     description:
       "Ordena del 1 al 5 o del 1 al 10 sin saber qué viene después ni poder cambiarlo. Al final comparen el desastre.",
@@ -123,6 +135,7 @@ const MINIGAMES: MinigameCard[] = [
   },
   {
     id: "subasta",
+    partyGameId: "subasta",
     title: "Subasta de Equipos",
     description:
       "Empiezan con $1000 virtuales para pujar en secreto o por turnos por personajes aleatorios hasta armar su equipo de 5.",
@@ -133,6 +146,7 @@ const MINIGAMES: MinigameCard[] = [
   },
   {
     id: "sincronia",
+    partyGameId: "sincronia",
     title: "Sincronía Mental",
     description:
       "Conecten dos palabras en silencio mientras sus créditos se drenan o compitan por puntos hasta 4 parejas contrarreloj.",
@@ -153,6 +167,8 @@ const MINIGAMES: MinigameCard[] = [
 ];
 
 export default function HomePage() {
+  const { party, isActing, openDrawer, launchGameWithParty } = useParty();
+
   return (
     <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
       <TopNav />
@@ -179,11 +195,80 @@ export default function HomePage() {
           </p>
         </motion.section>
 
-        <section className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2">
+        {/* Persistent Party Bar on Home */}
+        <section className="mt-7 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm sm:px-5">
+          {party ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
+                  <Users className="h-5 w-5" />
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-sm font-bold text-[#09090B]">
+                      Party <span className="font-mono">{party.code}</span> ·{" "}
+                      {party.members.length} jugador(es)
+                    </p>
+                    <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                      <Crown className="h-3 w-3" />
+                      <span>Líder: {party.leaderName}</span>
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#71717A]">
+                    {party.me.isLeader
+                      ? "Haz clic en cualquier juego para abrir la sala con toda tu party sin volver a invitar."
+                      : `Esperando a que ${party.leaderName} elija el próximo juego para el grupo.`}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => openDrawer("members")}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3.5 py-2 text-xs font-semibold text-[#09090B] hover:bg-zinc-100"
+              >
+                <Users className="h-3.5 w-3.5 text-[#2563EB]" />
+                <span>Gestionar Party</span>
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-[#F8FAFC] text-[#09090B]">
+                  <Users className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-[#09090B]">
+                    ¿Van a jugar varios minijuegos seguidos?
+                  </p>
+                  <p className="text-xs text-[#71717A]">
+                    Armen una sola Party y cambien de juego sin volver a crear
+                    salas ni escanear códigos.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => openDrawer("members")}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#18181B] px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800"
+              >
+                <Users className="h-3.5 w-3.5" />
+                <span>Armar o Unirse a Party</span>
+              </button>
+            </div>
+          )}
+        </section>
+
+        <section className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2">
           {MINIGAMES.map((game, index) => {
             const Icon = game.icon;
 
             if (game.available && game.href) {
+              const canPartyLaunch = Boolean(
+                party?.me.isLeader && game.partyGameId
+              );
+
               return (
                 <motion.div
                   key={game.id}
@@ -195,39 +280,77 @@ export default function HomePage() {
                     ease: "easeOut",
                   }}
                 >
-                  <Link
-                    href={game.href}
-                    className="group flex h-full flex-col justify-between rounded-xl border border-zinc-200 bg-white p-6 shadow-sm transition-all duration-150 hover:border-zinc-400 hover:shadow"
-                  >
-                    <div>
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-zinc-200 bg-[#F8FAFC] text-[#09090B] transition-colors group-hover:border-[#2563EB]/30 group-hover:bg-blue-50/60 group-hover:text-[#2563EB]">
-                          <Icon className="h-5 w-5" />
+                  {canPartyLaunch && game.partyGameId ? (
+                    <button
+                      type="button"
+                      disabled={isActing}
+                      onClick={() => launchGameWithParty(game.partyGameId!)}
+                      className="group flex h-full w-full flex-col justify-between rounded-xl border border-zinc-200 bg-white p-6 text-left shadow-sm transition-all duration-150 hover:border-[#2563EB] hover:shadow disabled:opacity-60"
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-zinc-200 bg-[#F8FAFC] text-[#09090B] transition-colors group-hover:border-[#2563EB]/30 group-hover:bg-blue-50/60 group-hover:text-[#2563EB]">
+                            <Icon className="h-5 w-5" />
+                          </div>
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-[#2563EB]">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
+                            Party lista ({party?.members.length})
+                          </span>
                         </div>
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-[#2563EB]">
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
-                          Disponible
-                        </span>
+
+                        <h2 className="mt-5 text-lg font-semibold tracking-tight text-[#09090B]">
+                          {game.title}
+                        </h2>
+                        <p className="mt-2 text-sm leading-relaxed text-[#71717A]">
+                          {game.description}
+                        </p>
                       </div>
 
-                      <h2 className="mt-5 text-lg font-semibold tracking-tight text-[#09090B]">
-                        {game.title}
-                      </h2>
-                      <p className="mt-2 text-sm leading-relaxed text-[#71717A]">
-                        {game.description}
-                      </p>
-                    </div>
+                      <div className="mt-6 flex items-center justify-between border-t border-zinc-100 pt-4">
+                        <span className="text-xs font-medium text-[#71717A]">
+                          {game.playersLabel}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2563EB] transition-transform duration-150 group-hover:translate-x-0.5">
+                          <span>Abrir con Party</span>
+                          <ArrowRight className="h-4 w-4" />
+                        </span>
+                      </div>
+                    </button>
+                  ) : (
+                    <Link
+                      href={game.href}
+                      className="group flex h-full flex-col justify-between rounded-xl border border-zinc-200 bg-white p-6 shadow-sm transition-all duration-150 hover:border-zinc-400 hover:shadow"
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-zinc-200 bg-[#F8FAFC] text-[#09090B] transition-colors group-hover:border-[#2563EB]/30 group-hover:bg-blue-50/60 group-hover:text-[#2563EB]">
+                            <Icon className="h-5 w-5" />
+                          </div>
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-[#2563EB]">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
+                            Disponible
+                          </span>
+                        </div>
 
-                    <div className="mt-6 flex items-center justify-between border-t border-zinc-100 pt-4">
-                      <span className="text-xs font-medium text-[#71717A]">
-                        {game.playersLabel}
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#18181B] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[#2563EB]">
-                        <span>Entrar</span>
-                        <ArrowRight className="h-4 w-4" />
-                      </span>
-                    </div>
-                  </Link>
+                        <h2 className="mt-5 text-lg font-semibold tracking-tight text-[#09090B]">
+                          {game.title}
+                        </h2>
+                        <p className="mt-2 text-sm leading-relaxed text-[#71717A]">
+                          {game.description}
+                        </p>
+                      </div>
+
+                      <div className="mt-6 flex items-center justify-between border-t border-zinc-100 pt-4">
+                        <span className="text-xs font-medium text-[#71717A]">
+                          {game.playersLabel}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#18181B] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[#2563EB]">
+                          <span>Entrar</span>
+                          <ArrowRight className="h-4 w-4" />
+                        </span>
+                      </div>
+                    </Link>
+                  )}
                 </motion.div>
               );
             }

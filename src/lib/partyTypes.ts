@@ -1,0 +1,153 @@
+export type PartyGameId =
+  | "impostor"
+  | "duelo"
+  | "charadas"
+  | "wavelength"
+  | "silueta"
+  | "higher_lower"
+  | "grid"
+  | "blind_ranking"
+  | "subasta"
+  | "sincronia";
+
+export interface PartyGameMeta {
+  id: PartyGameId;
+  title: string;
+  minPlayers: number;
+  maxPlayers: number;
+  playersHint: string;
+}
+
+export const PARTY_GAMES: PartyGameMeta[] = [
+  {
+    id: "impostor",
+    title: "Impostor",
+    minPlayers: 1,
+    maxPlayers: 12,
+    playersHint: "Mesa + hasta 12 celulares",
+  },
+  {
+    id: "charadas",
+    title: "Charadas",
+    minPlayers: 2,
+    maxPlayers: 12,
+    playersHint: "2 a 12 jugadores",
+  },
+  {
+    id: "silueta",
+    title: "Silueta & Zoom Out",
+    minPlayers: 1,
+    maxPlayers: 12,
+    playersHint: "1 a 12 jugadores",
+  },
+  {
+    id: "blind_ranking",
+    title: "Blind Ranking",
+    minPlayers: 1,
+    maxPlayers: 12,
+    playersHint: "1 a 12 jugadores",
+  },
+  {
+    id: "sincronia",
+    title: "Sincronía Mental",
+    minPlayers: 2,
+    maxPlayers: 4,
+    playersHint: "2 jugadores o hasta 4 parejas",
+  },
+  {
+    id: "duelo",
+    title: "Duelo de Preguntas (1v1)",
+    minPlayers: 2,
+    maxPlayers: 2,
+    playersHint: "2 jugadores (1v1)",
+  },
+  {
+    id: "wavelength",
+    title: "Wavelength (El Dial)",
+    minPlayers: 2,
+    maxPlayers: 2,
+    playersHint: "2 jugadores (1v1)",
+  },
+  {
+    id: "grid",
+    title: "Grid 3×3 Temático",
+    minPlayers: 2,
+    maxPlayers: 2,
+    playersHint: "2 jugadores (1v1)",
+  },
+  {
+    id: "subasta",
+    title: "Subasta de Equipos",
+    minPlayers: 2,
+    maxPlayers: 2,
+    playersHint: "2 jugadores (1v1)",
+  },
+  {
+    id: "higher_lower",
+    title: "Higher or Lower",
+    minPlayers: 1,
+    maxPlayers: 2,
+    playersHint: "1 a 2 jugadores",
+  },
+];
+
+export function getPartyGameMeta(gameId: PartyGameId): PartyGameMeta {
+  return PARTY_GAMES.find((g) => g.id === gameId) ?? PARTY_GAMES[0];
+}
+
+export interface PartyMemberPublic {
+  id: string;
+  name: string;
+  isLeader: boolean;
+  joinedAt: number;
+}
+
+export interface PartyLaunchAssignment {
+  gameId: PartyGameId;
+  gameTitle: string;
+  roomCode: string;
+  route: string;
+  storageKey: string;
+  token: string;
+  lastSessionKey?: string;
+  lastSessionLabel?: string;
+}
+
+export interface PartyLaunchInfo {
+  launchId: string;
+  gameId: PartyGameId;
+  gameTitle: string;
+  roomCode: string;
+  launchedAt: number;
+  participantIds: string[];
+}
+
+export interface PartyView {
+  code: string;
+  disbanded: boolean;
+  leaderId: string;
+  leaderName: string;
+  members: PartyMemberPublic[];
+  me: {
+    id: string;
+    name: string;
+    isLeader: boolean;
+  };
+  activeLaunch: PartyLaunchInfo | null;
+  myAssignment: PartyLaunchAssignment | null;
+  reconfigRequired: boolean;
+  notice: string | null;
+  updatedAt: number;
+}
+
+export type PartyActionPayload =
+  | {
+      type: "launch_game";
+      gameId: PartyGameId;
+      participantIds?: string[];
+    }
+  | { type: "clear_reconfig" }
+  | { type: "transfer_leader"; memberId: string }
+  | { type: "kick_member"; memberId: string }
+  | { type: "leave_party" }
+  | { type: "disband_party" };

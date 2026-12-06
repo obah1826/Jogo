@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, RotateCcw } from "lucide-react";
+import { ArrowLeft, Crown, RotateCcw, Users } from "lucide-react";
+import { useParty } from "@/components/party/PartyProvider";
 
 interface TopNavProps {
   title?: string;
@@ -16,6 +17,8 @@ export function TopNav({
   onResetGame,
   resetLabel = "Reiniciar",
 }: TopNavProps) {
+  const { party, openDrawer } = useParty();
+
   return (
     <header className="sticky top-0 z-30 h-14 border-b border-zinc-200 bg-white/95 backdrop-blur-sm">
       <div className="mx-auto flex h-full max-w-6xl items-center justify-between px-4 sm:px-6">
@@ -49,20 +52,43 @@ export function TopNav({
           ) : null}
         </div>
 
-        {onResetGame ? (
-          <button
-            type="button"
-            onClick={onResetGame}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-50 hover:text-[#09090B]"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>{resetLabel}</span>
-          </button>
-        ) : (
-          <span className="hidden text-xs font-medium text-[#71717A] sm:inline-block">
-            Pass &amp; Play · Multijugador Local
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {party ? (
+            <button
+              type="button"
+              onClick={() => openDrawer("members")}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50/70 px-2.5 py-1.5 text-xs font-semibold text-[#09090B] transition-colors hover:bg-blue-100/70"
+            >
+              <Users className="h-3.5 w-3.5 text-[#2563EB]" />
+              <span className="font-mono">{party.code}</span>
+              <span className="text-[#71717A]">· {party.members.length}</span>
+              {party.me.isLeader ? (
+                <Crown className="h-3 w-3 text-amber-600" />
+              ) : null}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => openDrawer("members")}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-[#09090B] transition-colors hover:bg-zinc-50"
+            >
+              <Users className="h-3.5 w-3.5 text-[#2563EB]" />
+              <span className="hidden sm:inline">Armar Party</span>
+              <span className="sm:hidden">Party</span>
+            </button>
+          )}
+
+          {onResetGame ? (
+            <button
+              type="button"
+              onClick={onResetGame}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-50 hover:text-[#09090B]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>{resetLabel}</span>
+            </button>
+          ) : null}
+        </div>
       </div>
     </header>
   );
