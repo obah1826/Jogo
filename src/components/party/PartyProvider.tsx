@@ -123,6 +123,7 @@ export function PartyProvider({ children }: { children: ReactNode }) {
   const [joinName, setJoinName] = useState("");
   const [invitedPartyCode, setInvitedPartyCode] = useState<string | null>(null);
   const [drawerError, setDrawerError] = useState<string | null>(null);
+  const [blockedGameId, setBlockedGameId] = useState<PartyGameId | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [copiedInvite, setCopiedInvite] = useState(false);
 
@@ -135,11 +136,15 @@ export function PartyProvider({ children }: { children: ReactNode }) {
 
   const fetchingRef = useRef(false);
   const lastHandledLaunchRef = useRef<string | null>(null);
+  const prevMemberCountRef = useRef<number | null>(null);
 
   const clearLocalParty = useCallback((toastMsg?: string) => {
     setClientStorageItem(PARTY_SESSION_KEY, null);
     clearGameSessionCaches();
     lastHandledLaunchRef.current = null;
+    prevMemberCountRef.current = null;
+    setBlockedGameId(null);
+    setDrawerError(null);
     setParty(null);
     setIsConnected(false);
     if (toastMsg) setGlobalNotice(toastMsg);
@@ -177,35 +182,48 @@ export function PartyProvider({ children }: { children: ReactNode }) {
     [router]
   );
 
-  const refreshParty = useCallback(async () => {
-    if (!session || fetchingRef.current) return;
-    fetchingRef.current = true;
-    try {
-      const res = await fetch(
-        `/api/party/${encodeURIComponent(session.code)}`,
-        {
-          headers: { "x-party-token": session.memberToken },
-          cache: "no-store",
+  const refreshParty = useCallback(
+    async (force = false): Promise<PartyView | null> => {
+      if (!session || (fetchingRef.current && !force)) return null;
+      fetchingRef.current = true;
+      try {
+        const res = await fetch(
+          `/api/party/${encodeURIComponent(session.code)}`,
+          {
+            headers: { "x-party-token": session.memberToken },
+            cache: "no-store",
+          }
+        );
+        if (res.status === 403 || res.status === 404 || res.status === 410) {
+          clearLocalParty(
+            "La party ya no está disponible. Todos quedaron sueltos."
+          );
+          return null;
         }
-      );
-      if (res.status === 403 || res.status === 404 || res.status === 410) {
-        clearLocalParty("La party ya no está disponible. Todos quedaron sueltos.");
-        return;
+        if (!res.ok) return null;
+        const view = (await res.json()) as PartyView;
+        if (view.disbanded) {
+          clearLocalParty("La party fue eliminada. Todos quedaron sueltos.");
+          return null;
+        }
+        if (
+          prevMemberCountRef.current !== null &&
+          view.members.length > prevMemberCountRef.current
+        ) {
+          setDrawerError(null);
+        }
+        prevMemberCountRef.current = view.members.length;
+        setParty(view);
+        applyAssignmentIfNew(view);
+        return view;
+      } catch {
+        return null;
+      } finally {
+        fetchingRef.current = false;
       }
-      if (!res.ok) return;
-      const view = (await res.json()) as PartyView;
-      if (view.disbanded) {
-        clearLocalParty("La party fue eliminada. Todos quedaron sueltos.");
-        return;
-      }
-      setParty(view);
-      applyAssignmentIfNew(view);
-    } catch {
-      // Network hiccup, keep current state
-    } finally {
-      fetchingRef.current = false;
-    }
-  }, [applyAssignmentIfNew, clearLocalParty, session]);
+    },
+    [applyAssignmentIfNew, clearLocalParty, session]
+  );
 
   // SSE subscription for Party
   useEffect(() => {
@@ -312,6 +330,8 @@ export function PartyProvider({ children }: { children: ReactNode }) {
   );
 
   const closeDrawer = useCallback(() => {
+    setDrawerError(null);
+    setBlockedGameId(null);
     setIsDrawerOpen(false);
   }, []);
 
@@ -371,18 +391,28 @@ export function PartyProvider({ children }: { children: ReactNode }) {
         return;
       }
 
+      setDrawerError(null);
       const meta = getPartyGameMeta(gameId);
-      if (party.members.length < meta.minPlayers) {
+      let currentParty = party;
+      if (currentParty.members.length < meta.minPlayers) {
+        const fresh = await refreshParty(true);
+        if (fresh) currentParty = fresh;
+      }
+
+      if (currentParty.members.length < meta.minPlayers) {
+        setBlockedGameId(gameId);
         setDrawerError(
-          `${meta.title} requiere al menos ${meta.minPlayers} jugadores en la party (tienen ${party.members.length}).`
+          `${meta.title} requiere al menos ${meta.minPlayers} jugadores en la party (tienen ${currentParty.members.length}).`
         );
+        setDrawerTab("members");
         setIsDrawerOpen(true);
         return;
       }
 
-      if (party.members.length > meta.maxPlayers) {
+      setBlockedGameId(null);
+      if (currentParty.members.length > meta.maxPlayers) {
         setSelectedParticipantIds(
-          party.members.slice(0, meta.maxPlayers).map((m) => m.id)
+          currentParty.members.slice(0, meta.maxPlayers).map((m) => m.id)
         );
         setPendingSubsetGame(gameId);
         return;
@@ -390,7 +420,7 @@ export function PartyProvider({ children }: { children: ReactNode }) {
 
       await sendPartyAction({ type: "launch_game", gameId });
     },
-    [party, sendPartyAction]
+    [party, refreshParty, sendPartyAction]
   );
 
   const handleCreateParty = async (e: FormEvent) => {
@@ -873,7 +903,10 @@ export function PartyProvider({ children }: { children: ReactNode }) {
                   <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-zinc-200 bg-[#F8FAFC] p-1">
                     <button
                       type="button"
-                      onClick={() => setDrawerTab("members")}
+                      onClick={() => {
+                        setDrawerError(null);
+                        setDrawerTab("members");
+                      }}
                       className={`rounded-md py-1.5 text-xs font-semibold ${
                         drawerTab === "members"
                           ? "bg-white text-[#09090B] shadow-sm"
@@ -884,7 +917,10 @@ export function PartyProvider({ children }: { children: ReactNode }) {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setDrawerTab("games")}
+                      onClick={() => {
+                        setDrawerError(null);
+                        setDrawerTab("games");
+                      }}
                       className={`rounded-md py-1.5 text-xs font-semibold ${
                         drawerTab === "games"
                           ? "bg-white text-[#09090B] shadow-sm"
@@ -894,6 +930,32 @@ export function PartyProvider({ children }: { children: ReactNode }) {
                       Cambiar de Juego
                     </button>
                   </div>
+
+                  {blockedGameId &&
+                  party.me.isLeader &&
+                  party.members.length >=
+                    getPartyGameMeta(blockedGameId).minPlayers ? (
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/70 p-3.5">
+                      <div>
+                        <p className="text-xs font-bold text-[#09090B]">
+                          ¡Listo! Ya son {party.members.length} en la party
+                        </p>
+                        <p className="text-[11px] text-[#71717A]">
+                          Ya pueden entrar a{" "}
+                          {getPartyGameMeta(blockedGameId).title}.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={isActing}
+                        onClick={() => launchGameWithParty(blockedGameId)}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#18181B] px-3 py-2 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-60"
+                      >
+                        <span>Abrir</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ) : null}
 
                   {drawerTab === "members" ? (
                     <div className="space-y-4">
