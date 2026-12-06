@@ -441,6 +441,7 @@ function BlindRankingRoomContent() {
                   currentThemeLabel={room.themeLabel}
                   wordPoolCount={room.wordPoolCount}
                   includeMimicryCategory
+                  mimicryDescription="Categorías variadas para ordenar del 1 al 5 o del 1 al 10 a ciegas, sin saber qué viene después."
                   onApplyPool={async (themeLabel, items) => {
                     await sendAction({
                       type: "update_config",

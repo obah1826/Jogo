@@ -1,4 +1,8 @@
-import { HigherLowerCategoryId, HigherLowerItem } from "./higherLowerTypes";
+import {
+  HigherLowerCategoryId,
+  HigherLowerItem,
+  HigherLowerPair,
+} from "./higherLowerTypes";
 
 export interface HigherLowerCategoryMeta {
   id: HigherLowerCategoryId;
@@ -8,6 +12,13 @@ export interface HigherLowerCategoryMeta {
 }
 
 export const HIGHER_LOWER_CATEGORIES: HigherLowerCategoryMeta[] = [
+  {
+    id: "mixto",
+    label: "Mixto (Todas por Pares)",
+    description:
+      "Cada ronda enfrenta 2 tarjetas de la misma categoría elegida al azar.",
+    unitLabel: "variado",
+  },
   {
     id: "google_searches",
     label: "Búsquedas en Google",
@@ -264,7 +275,51 @@ export const HIGHER_LOWER_ITEMS: HigherLowerItem[] = [
 export function getItemsForCategory(
   categoryId: HigherLowerCategoryId
 ): HigherLowerItem[] {
+  if (categoryId === "mixto") {
+    return [...HIGHER_LOWER_ITEMS];
+  }
   return HIGHER_LOWER_ITEMS.filter((i) => i.categoryId === categoryId);
+}
+
+export function buildMixedMatchPairs(count = 24): HigherLowerPair[] {
+  const baseCats = HIGHER_LOWER_CATEGORIES.filter((c) => c.id !== "mixto").map(
+    (c) => c.id
+  );
+  const pools = new Map<HigherLowerCategoryId, HigherLowerItem[]>();
+  for (const catId of baseCats) {
+    pools.set(
+      catId,
+      HIGHER_LOWER_ITEMS.filter((i) => i.categoryId === catId)
+    );
+  }
+
+  const pairs: HigherLowerPair[] = [];
+  const usedKeys = new Set<string>();
+
+  for (let round = 0; round < count; round++) {
+    const catId = baseCats[Math.floor(Math.random() * baseCats.length)];
+    const catItems = pools.get(catId) ?? [];
+    if (catItems.length < 2) continue;
+
+    let chosenA = catItems[0];
+    let chosenB = catItems[1];
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const idxA = Math.floor(Math.random() * catItems.length);
+      let idxB = Math.floor(Math.random() * catItems.length);
+      if (idxB === idxA) idxB = (idxA + 1) % catItems.length;
+      const a = catItems[idxA];
+      const b = catItems[idxB];
+      const key = `${a.id}|${b.id}`;
+      if (!usedKeys.has(key)) {
+        chosenA = a;
+        chosenB = b;
+        usedKeys.add(key);
+        break;
+      }
+    }
+    pairs.push({ a: chosenA, b: chosenB });
+  }
+  return pairs;
 }
 
 export function getCategoryMeta(

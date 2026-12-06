@@ -20,6 +20,8 @@ import {
   joinSincroniaRoom,
 } from "./sincroniaServer";
 import { createSubastaRoom, joinSubastaRoom } from "./subastaServer";
+import { createTierListRoom, joinTierListRoom } from "./tierListServer";
+import { createBombaRoom, joinBombaRoom } from "./bombaServer";
 import { createWavelengthRoom, joinWavelengthRoom } from "./wavelengthServer";
 
 interface ServerPartyMember {
@@ -640,6 +642,54 @@ function createRoomWithPartyMembers(
           code: created.code,
           label: `${member.name} · Sala ${created.code}`,
         }),
+      });
+    }
+    return { roomCode: created.code, assignments };
+  }
+
+  if (gameId === "tier_list") {
+    const created = createTierListRoom(first.name);
+    assignments.set(first.id, {
+      gameId,
+      gameTitle: meta.title,
+      roomCode: created.code,
+      route: `/games/tier-list/${created.code}`,
+      storageKey: `jogo-tier-list-player-${created.code}`,
+      token: created.playerToken,
+    });
+    for (const member of rest) {
+      const joined = joinTierListRoom(created.code, member.name);
+      assignments.set(member.id, {
+        gameId,
+        gameTitle: meta.title,
+        roomCode: created.code,
+        route: `/games/tier-list/${created.code}`,
+        storageKey: `jogo-tier-list-player-${created.code}`,
+        token: joined.playerToken,
+      });
+    }
+    return { roomCode: created.code, assignments };
+  }
+
+  if (gameId === "bomba") {
+    const created = createBombaRoom(first.name);
+    assignments.set(first.id, {
+      gameId,
+      gameTitle: meta.title,
+      roomCode: created.code,
+      route: `/games/bomba/${created.code}`,
+      storageKey: `jogo-bomba-player-${created.code}`,
+      token: created.playerToken,
+    });
+    for (const member of rest) {
+      const joined = joinBombaRoom(created.code, member.name);
+      assignments.set(member.id, {
+        gameId,
+        gameTitle: meta.title,
+        roomCode: created.code,
+        route: `/games/bomba/${created.code}`,
+        storageKey: `jogo-bomba-player-${created.code}`,
+        token: joined.playerToken,
       });
     }
     return { roomCode: created.code, assignments };

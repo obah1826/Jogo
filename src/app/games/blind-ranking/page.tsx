@@ -331,6 +331,7 @@ export default function BlindRankingHubPage() {
               currentThemeLabel={themeLabel}
               wordPoolCount={wordPool.length}
               includeMimicryCategory
+              mimicryDescription="Categorías variadas para ordenar del 1 al 5 o del 1 al 10 a ciegas, sin saber qué viene después."
               onApplyPool={async (label, items) => {
                 setThemeLabel(label);
                 setWordPool(items);

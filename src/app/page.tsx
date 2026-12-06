@@ -1,27 +1,44 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
   ArrowUpDown,
   Clapperboard,
   Crown,
+  Flame,
   Gauge,
   Gavel,
   Grid3X3,
   HelpCircle,
   Layers,
   ListOrdered,
+  Monitor,
   ScanEye,
+  Shuffle,
+  Smartphone,
   TrendingUp,
   Trophy,
+  Tv,
   Users,
   Zap,
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
 import { useParty } from "@/components/party/PartyProvider";
+import { playGlobalSound } from "@/lib/globalAudio";
 import { PartyGameId } from "@/lib/partyTypes";
+
+type LobbyModeTag = "1 Pantalla" | "TV + Celulares" | "Online";
+type LobbyFilterId =
+  | "all"
+  | "2p"
+  | "group"
+  | "local_screen"
+  | "tv_phones"
+  | "online";
 
 interface MinigameCard {
   id: string;
@@ -31,6 +48,9 @@ interface MinigameCard {
   href?: string;
   available: boolean;
   playersLabel: string;
+  modeTags: LobbyModeTag[];
+  minPlayers: number;
+  maxPlayers: number;
   icon: typeof Trophy;
 }
 
@@ -43,6 +63,9 @@ const MINIGAMES: MinigameCard[] = [
     href: "/games/torneos",
     available: true,
     playersLabel: "2 a 4 jugadores",
+    modeTags: ["1 Pantalla"],
+    minPlayers: 2,
+    maxPlayers: 4,
     icon: Trophy,
   },
   {
@@ -54,6 +77,9 @@ const MINIGAMES: MinigameCard[] = [
     href: "/games/impostor",
     available: true,
     playersLabel: "3 a 12 jugadores · Salas con celular",
+    modeTags: ["TV + Celulares", "Online"],
+    minPlayers: 3,
+    maxPlayers: 12,
     icon: Users,
   },
   {
@@ -65,6 +91,9 @@ const MINIGAMES: MinigameCard[] = [
     href: "/games/duelo",
     available: true,
     playersLabel: "2 a 8 jugadores · FFA o Equipos",
+    modeTags: ["Online"],
+    minPlayers: 2,
+    maxPlayers: 8,
     icon: HelpCircle,
   },
   {
@@ -76,6 +105,9 @@ const MINIGAMES: MinigameCard[] = [
     href: "/games/charadas",
     available: true,
     playersLabel: "2 a 12 jugadores · Online y Presencial",
+    modeTags: ["TV + Celulares", "Online"],
+    minPlayers: 2,
+    maxPlayers: 12,
     icon: Clapperboard,
   },
   {
@@ -87,6 +119,9 @@ const MINIGAMES: MinigameCard[] = [
     href: "/games/wavelength",
     available: true,
     playersLabel: "2 a 12 jugadores · Coop, FFA y Equipos",
+    modeTags: ["Online", "TV + Celulares"],
+    minPlayers: 2,
+    maxPlayers: 12,
     icon: Gauge,
   },
   {
@@ -98,6 +133,9 @@ const MINIGAMES: MinigameCard[] = [
     href: "/games/silueta",
     available: true,
     playersLabel: "1 a 12 jugadores · Solo o Salas",
+    modeTags: ["1 Pantalla", "TV + Celulares", "Online"],
+    minPlayers: 1,
+    maxPlayers: 12,
     icon: ScanEye,
   },
   {
@@ -105,10 +143,13 @@ const MINIGAMES: MinigameCard[] = [
     partyGameId: "higher_lower",
     title: "Higher or Lower",
     description:
-      "Compara búsquedas en Google, ventas de juegos, taquilla, seguidores o nivel de poder y logra la racha más larga.",
+      "Compara búsquedas en Google, ventas de juegos, taquilla, seguidores, nivel de poder o modo Mixto y logra la racha más larga.",
     href: "/games/higher-lower",
     available: true,
     playersLabel: "1 a 12 jugadores · Solo, FFA o Equipos",
+    modeTags: ["1 Pantalla", "Online"],
+    minPlayers: 1,
+    maxPlayers: 12,
     icon: TrendingUp,
   },
   {
@@ -120,6 +161,9 @@ const MINIGAMES: MinigameCard[] = [
     href: "/games/grid",
     available: true,
     playersLabel: "1 a 8 jugadores · Solo, FFA o Equipos",
+    modeTags: ["1 Pantalla", "Online"],
+    minPlayers: 1,
+    maxPlayers: 8,
     icon: Grid3X3,
   },
   {
@@ -131,6 +175,9 @@ const MINIGAMES: MinigameCard[] = [
     href: "/games/blind-ranking",
     available: true,
     playersLabel: "1 a 12 jugadores · Solo o Salas",
+    modeTags: ["1 Pantalla", "Online"],
+    minPlayers: 1,
+    maxPlayers: 12,
     icon: ArrowUpDown,
   },
   {
@@ -138,10 +185,13 @@ const MINIGAMES: MinigameCard[] = [
     partyGameId: "subasta",
     title: "Subasta de Equipos",
     description:
-      "Empiezan con $1000 virtuales para pujar en secreto o por turnos por personajes aleatorios hasta armar su equipo de 5.",
+      "Empiezan con $1.000 virtuales para pujar en secreto o por turnos por personajes aleatorios hasta armar su equipo de 5.",
     href: "/games/subasta",
     available: true,
     playersLabel: "2 a 6 jugadores · Draft con presupuesto",
+    modeTags: ["Online"],
+    minPlayers: 2,
+    maxPlayers: 6,
     icon: Gavel,
   },
   {
@@ -153,21 +203,108 @@ const MINIGAMES: MinigameCard[] = [
     href: "/games/sincronia",
     available: true,
     playersLabel: "2 jugadores o hasta 4 parejas",
+    modeTags: ["1 Pantalla", "Online"],
+    minPlayers: 2,
+    maxPlayers: 8,
     icon: Zap,
   },
   {
     id: "tier-list",
+    partyGameId: "tier_list",
     title: "Tier List Battles",
     description:
-      "Cada jugador ordena personajes o habilidades en secreto y luego defiende su ranking frente al grupo.",
-    available: false,
-    playersLabel: "2 a 6 jugadores",
+      "Cada jugador clasifica personajes u objetos del tier S al D en secreto, defiende su tablero y vota por el mejor.",
+    href: "/games/tier-list",
+    available: true,
+    playersLabel: "2 a 8 jugadores · Salas con votación",
+    modeTags: ["Online", "TV + Celulares"],
+    minPlayers: 2,
+    maxPlayers: 8,
     icon: ListOrdered,
+  },
+  {
+    id: "bomba",
+    partyGameId: "bomba",
+    title: "Bomba de Palabras",
+    description:
+      "Di una palabra válida de la categoría y pasa la bomba antes de que la mecha oculta estalle. El último sobreviviente gana.",
+    href: "/games/bomba",
+    available: true,
+    playersLabel: "2 a 10 jugadores · Pass & Play u Online",
+    modeTags: ["1 Pantalla", "Online"],
+    minPlayers: 2,
+    maxPlayers: 10,
+    icon: Flame,
   },
 ];
 
+const FILTER_CHIPS: Array<{ id: LobbyFilterId; label: string }> = [
+  { id: "all", label: "Todos" },
+  { id: "2p", label: "2 Jugadores" },
+  { id: "group", label: "Grupo (3–12)" },
+  { id: "local_screen", label: "1 Pantalla" },
+  { id: "tv_phones", label: "TV + Celulares" },
+  { id: "online", label: "Online" },
+];
+
+function ModeBadge({ tag }: { tag: LobbyModeTag }) {
+  const Icon =
+    tag === "1 Pantalla"
+      ? Monitor
+      : tag === "TV + Celulares"
+        ? Tv
+        : Smartphone;
+  return (
+    <span className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-medium text-[#71717A]">
+      <Icon className="h-3 w-3 text-[#71717A]" />
+      <span>{tag}</span>
+    </span>
+  );
+}
+
 export default function HomePage() {
+  const router = useRouter();
   const { party, isActing, openDrawer, launchGameWithParty } = useParty();
+  const [activeFilter, setActiveFilter] = useState<LobbyFilterId>("all");
+
+  const filteredGames = useMemo(() => {
+    return MINIGAMES.filter((game) => {
+      switch (activeFilter) {
+        case "all":
+          return true;
+        case "2p":
+          return game.minPlayers <= 2 && game.maxPlayers >= 2;
+        case "group":
+          return game.maxPlayers >= 3;
+        case "local_screen":
+          return game.modeTags.includes("1 Pantalla");
+        case "tv_phones":
+          return game.modeTags.includes("TV + Celulares");
+        case "online":
+          return game.modeTags.includes("Online");
+        default:
+          return true;
+      }
+    });
+  }, [activeFilter]);
+
+  const handleSurprisePick = () => {
+    const pool = filteredGames.filter((g) => g.available && g.href);
+    const fallback = MINIGAMES.filter((g) => g.available && g.href);
+    const candidates = pool.length > 0 ? pool : fallback;
+    if (candidates.length === 0) return;
+    const arr = new Uint32Array(1);
+    crypto.getRandomValues(arr);
+    const chosen = candidates[arr[0] % candidates.length];
+    playGlobalSound("tap");
+    if (party?.me.isLeader && chosen.partyGameId) {
+      launchGameWithParty(chosen.partyGameId);
+      return;
+    }
+    if (chosen.href) {
+      router.push(chosen.href);
+    }
+  };
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
@@ -260,8 +397,44 @@ export default function HomePage() {
           )}
         </section>
 
-        <section className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2">
-          {MINIGAMES.map((game, index) => {
+        {/* Quick Filters + Random Selector */}
+        <section className="mt-7 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {FILTER_CHIPS.map((chip) => {
+              const active = activeFilter === chip.id;
+              return (
+                <button
+                  key={chip.id}
+                  type="button"
+                  onClick={() => {
+                    playGlobalSound("tap");
+                    setActiveFilter(chip.id);
+                  }}
+                  className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                    active
+                      ? "border-[#18181B] bg-[#18181B] text-white"
+                      : "border-zinc-200 bg-white text-[#71717A] hover:text-[#09090B]"
+                  }`}
+                >
+                  {chip.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            disabled={isActing}
+            onClick={handleSurprisePick}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#09090B] shadow-sm transition-colors hover:border-[#2563EB] hover:bg-blue-50/50 disabled:opacity-60"
+          >
+            <Shuffle className="h-3.5 w-3.5 text-[#2563EB]" />
+            <span>¿Qué jugamos?</span>
+          </button>
+        </section>
+
+        <section className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
+          {filteredGames.map((game, index) => {
             const Icon = game.icon;
 
             if (game.available && game.href) {
@@ -304,6 +477,11 @@ export default function HomePage() {
                         <p className="mt-2 text-sm leading-relaxed text-[#71717A]">
                           {game.description}
                         </p>
+                        <div className="mt-3 flex flex-wrap gap-1.5">
+                          {game.modeTags.map((tag) => (
+                            <ModeBadge key={tag} tag={tag} />
+                          ))}
+                        </div>
                       </div>
 
                       <div className="mt-6 flex items-center justify-between border-t border-zinc-100 pt-4">
@@ -338,6 +516,11 @@ export default function HomePage() {
                         <p className="mt-2 text-sm leading-relaxed text-[#71717A]">
                           {game.description}
                         </p>
+                        <div className="mt-3 flex flex-wrap gap-1.5">
+                          {game.modeTags.map((tag) => (
+                            <ModeBadge key={tag} tag={tag} />
+                          ))}
+                        </div>
                       </div>
 
                       <div className="mt-6 flex items-center justify-between border-t border-zinc-100 pt-4">

@@ -22,6 +22,7 @@ interface ImpostorThemeSelectorProps {
   currentThemeLabel: string;
   wordPoolCount: number;
   includeMimicryCategory?: boolean;
+  mimicryDescription?: string;
   initialCategory?: ThemeCategoryId;
   initialSubThemes?: string[];
   onApplyPool: (themeLabel: string, items: ImpostorWordItem[]) => Promise<void>;
@@ -37,6 +38,7 @@ export function ImpostorThemeSelector({
   currentThemeLabel,
   wordPoolCount,
   includeMimicryCategory = false,
+  mimicryDescription,
   initialCategory,
   initialSubThemes,
   onApplyPool,
@@ -248,7 +250,8 @@ export function ImpostorThemeSelector({
 
   const categoryDescription =
     activeCategory === "mimicry"
-      ? "Acciones, películas, animales y profesiones ideales para actuar con mímica."
+      ? (mimicryDescription ??
+        "Acciones, películas, animales y profesiones ideales para actuar con mímica.")
       : activeCategory === "custom"
         ? ""
         : getCategoryById(activeCategory).description;

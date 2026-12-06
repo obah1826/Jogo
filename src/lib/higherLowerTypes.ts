@@ -4,7 +4,13 @@ export type HigherLowerCategoryId =
   | "followers"
   | "box_office"
   | "power_level"
-  | "population";
+  | "population"
+  | "mixto";
+
+export interface HigherLowerPair {
+  a: HigherLowerItem;
+  b: HigherLowerItem;
+}
 
 export interface HigherLowerItem {
   id: string;

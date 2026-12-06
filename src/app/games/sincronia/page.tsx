@@ -109,7 +109,7 @@ export default function SincroniaHubPage() {
                 <p className="mt-1 text-sm text-[#71717A]">
                   Mírense frente a frente, digan sus palabras al 3-2-1 y usen el
                   botón gigante de ¡COINCIDIMOS! Incluye Cooperativo
-                  (2,000 créditos), Versus 2 vs 2 y Penitencias automáticas.
+                  (2.000 cr), Versus 2 vs 2 y Penitencias automáticas.
                 </p>
               </div>
             </div>

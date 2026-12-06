@@ -8,7 +8,9 @@ export type PartyGameId =
   | "grid"
   | "blind_ranking"
   | "subasta"
-  | "sincronia";
+  | "sincronia"
+  | "tier_list"
+  | "bomba";
 
 export interface PartyGameMeta {
   id: PartyGameId;
@@ -88,6 +90,20 @@ export const PARTY_GAMES: PartyGameMeta[] = [
     minPlayers: 2,
     maxPlayers: 12,
     playersHint: "2 a 12 jugadores · FFA o Equipos",
+  },
+  {
+    id: "tier_list",
+    title: "Tier List Battles",
+    minPlayers: 2,
+    maxPlayers: 8,
+    playersHint: "2 a 8 jugadores · Secreto y votación",
+  },
+  {
+    id: "bomba",
+    title: "Bomba de Palabras",
+    minPlayers: 2,
+    maxPlayers: 10,
+    playersHint: "2 a 10 jugadores · Contrareloj",
   },
 ];
 

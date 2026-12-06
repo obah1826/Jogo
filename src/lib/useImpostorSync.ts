@@ -222,9 +222,9 @@ export function useImpostorRoomSync<T>({
 
 export function useSyncedCountdown(
   endsAt: number | null,
-  pausedRemainingMs: number | null
+  pausedRemainingMs: number | null = null
 ): number | null {
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [nowMs, setNowMs] = useState<number | null>(null);
 
   useEffect(() => {
     if (pausedRemainingMs !== null || endsAt === null) {
@@ -241,7 +241,7 @@ export function useSyncedCountdown(
   if (pausedRemainingMs !== null) {
     return Math.ceil(pausedRemainingMs / 1000);
   }
-  if (endsAt === null) {
+  if (endsAt === null || nowMs === null) {
     return null;
   }
   return Math.max(0, Math.ceil((endsAt - nowMs) / 1000));

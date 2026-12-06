@@ -1,9 +1,10 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
+  Clock,
   Grid3X3,
   Loader2,
   Play,
@@ -31,12 +32,18 @@ import {
   GridMark,
   GridUniverseId,
 } from "@/lib/gridTypes";
-import { setClientStorageItem } from "@/lib/useImpostorSync";
+import {
+  formatSecondsClock,
+  setClientStorageItem,
+  useSyncedCountdown,
+} from "@/lib/useImpostorSync";
 
 interface LocalGridGame {
   mode: "solo" | "pass_play";
   universeId: GridUniverseId;
   showSuggestions: boolean;
+  turnSeconds: 0 | 20 | 30 | 45;
+  turnEndsAt: number | null;
   board: GridBoardData;
   currentTurnMark: GridMark;
   usedEntityIds: string[];
@@ -50,6 +57,7 @@ export default function GridHubPage() {
   const [universeId, setUniverseId] = useState<GridUniverseId | null>(null);
   const [localMode, setLocalMode] = useState<"solo" | "pass_play">("pass_play");
   const [showSuggestions, setShowSuggestions] = useState(true);
+  const [turnSeconds, setTurnSeconds] = useState<0 | 20 | 30 | 45>(30);
   const [localGame, setLocalGame] = useState<LocalGridGame | null>(null);
 
   // Multiplayer Room forms
@@ -58,6 +66,45 @@ export default function GridHubPage() {
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const localCountdown = useSyncedCountdown(
+    localGame && !localGame.winnerMark ? localGame.turnEndsAt : null
+  );
+
+  useEffect(() => {
+    if (
+      !localGame ||
+      localGame.winnerMark ||
+      localGame.mode === "solo" ||
+      localGame.turnSeconds === 0 ||
+      !localGame.turnEndsAt
+    ) {
+      return;
+    }
+    const timer = setInterval(() => {
+      setLocalGame((prev) => {
+        if (
+          !prev ||
+          prev.winnerMark ||
+          !prev.turnEndsAt ||
+          Date.now() < prev.turnEndsAt
+        ) {
+          return prev;
+        }
+        const nextMark: GridMark = prev.currentTurnMark === "X" ? "O" : "X";
+        return {
+          ...prev,
+          currentTurnMark: nextMark,
+          turnEndsAt: Date.now() + prev.turnSeconds * 1000,
+          lastEvent: {
+            text: `Se acabó el tiempo de Jugador ${prev.currentTurnMark}.`,
+            ok: false,
+          },
+        };
+      });
+    }, 300);
+    return () => clearInterval(timer);
+  }, [localGame]);
+
   const startLocalGame = () => {
     if (!universeId) return;
     const board = generateValidGridBoard(universeId);
@@ -65,6 +112,11 @@ export default function GridHubPage() {
       mode: localMode,
       universeId,
       showSuggestions,
+      turnSeconds,
+      turnEndsAt:
+        localMode === "pass_play" && turnSeconds > 0
+          ? Date.now() + turnSeconds * 1000
+          : null,
       board,
       currentTurnMark: "X",
       usedEntityIds: [],
@@ -88,10 +140,16 @@ export default function GridHubPage() {
           ? "O"
           : "X";
 
+    const nextTurnEndsAt =
+      localGame.mode === "pass_play" && localGame.turnSeconds > 0
+        ? Date.now() + localGame.turnSeconds * 1000
+        : null;
+
     if (!entity) {
       setLocalGame({
         ...localGame,
         currentTurnMark: nextMark,
+        turnEndsAt: nextTurnEndsAt,
         lastEvent: {
           text: `"${answer.trim()}" no está en este universo.`,
           ok: false,
@@ -104,6 +162,7 @@ export default function GridHubPage() {
       setLocalGame({
         ...localGame,
         currentTurnMark: nextMark,
+        turnEndsAt: nextTurnEndsAt,
         lastEvent: {
           text: `${entity.name} ya fue usado en otra casilla.`,
           ok: false,
@@ -119,6 +178,7 @@ export default function GridHubPage() {
       setLocalGame({
         ...localGame,
         currentTurnMark: nextMark,
+        turnEndsAt: nextTurnEndsAt,
         lastEvent: {
           text: `${entity.name} no cumple "${rowTag.label}" + "${colTag.label}".`,
           ok: false,
@@ -158,6 +218,7 @@ export default function GridHubPage() {
       board: { ...localGame.board, cells: updatedCells },
       usedEntityIds: [...localGame.usedEntityIds, entity.id],
       currentTurnMark: nextMark,
+      turnEndsAt: evalRes.winnerMark ? null : nextTurnEndsAt,
       winnerMark: evalRes.winnerMark,
       winningLine: evalRes.winningLine,
       lastEvent: {
@@ -177,6 +238,10 @@ export default function GridHubPage() {
           : localGame.currentTurnMark === "X"
             ? "O"
             : "X",
+      turnEndsAt:
+        localGame.mode === "pass_play" && localGame.turnSeconds > 0
+          ? Date.now() + localGame.turnSeconds * 1000
+          : null,
       lastEvent: {
         text: `Jugador ${localGame.currentTurnMark} pasó su turno.`,
         ok: false,
@@ -250,11 +315,23 @@ export default function GridHubPage() {
 
         <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6 sm:px-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 shadow-sm">
-            <span className="text-xs font-semibold text-[#09090B]">
-              {localGame.mode === "solo"
-                ? `Reto Solitario (${localGame.usedEntityIds.length} / 9)`
-                : `Pass & Play · Turno: Jugador ${localGame.currentTurnMark}`}
-            </span>
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-semibold text-[#09090B]">
+                {localGame.mode === "solo"
+                  ? `Reto Solitario (${localGame.usedEntityIds.length} / 9)`
+                  : `Pass & Play · Turno: Jugador ${localGame.currentTurnMark}`}
+              </span>
+              {!isFinished && localCountdown !== null ? (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-2 py-0.5 font-mono text-xs font-bold ${
+                    localCountdown <= 6 ? "text-red-600" : "text-[#09090B]"
+                  }`}
+                >
+                  <Clock className="h-3 w-3" />
+                  {formatSecondsClock(localCountdown)}
+                </span>
+              ) : null}
+            </div>
             <button
               type="button"
               onClick={startLocalGame}
@@ -466,6 +543,30 @@ export default function GridHubPage() {
                   </button>
                 </div>
               </div>
+
+              {localMode === "pass_play" ? (
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-[#71717A]">
+                    Tiempo por Turno (Mesa 2J)
+                  </label>
+                  <div className="mt-1.5 grid grid-cols-4 gap-1.5">
+                    {([0, 20, 30, 45] as const).map((secs) => (
+                      <button
+                        key={secs}
+                        type="button"
+                        onClick={() => setTurnSeconds(secs)}
+                        className={`rounded-lg border px-2 py-2 text-xs font-semibold ${
+                          turnSeconds === secs
+                            ? "border-[#2563EB] bg-blue-50 text-[#2563EB]"
+                            : "border-zinc-200 bg-white text-[#09090B]"
+                        }`}
+                      >
+                        {secs === 0 ? "Libre" : `${secs}s`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
             </div>
 
             <div className="mt-5 flex justify-end">

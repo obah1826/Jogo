@@ -58,7 +58,7 @@ const MODE_CARDS: Array<{
   {
     id: "coop",
     title: "Cooperativo (2 Jugadores)",
-    desc: "Sobrevivan la mayor cantidad de rondas seguidas con una única bolsa de 2,000 créditos.",
+    desc: "Sobrevivan la mayor cantidad de rondas seguidas con una única bolsa de 2.000 cr.",
     defaultCredits: 2000,
   },
   {
@@ -76,7 +76,7 @@ const MODE_CARDS: Array<{
   {
     id: "quick",
     title: "Ronda Rápida",
-    desc: "Una partida directa con 1,000 créditos para romper el hielo al instante.",
+    desc: "Una partida directa con 1.000 cr para romper el hielo al instante.",
     defaultCredits: 1000,
   },
 ];

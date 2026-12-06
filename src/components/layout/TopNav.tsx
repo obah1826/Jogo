@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Crown, RotateCcw, Users } from "lucide-react";
+import { ArrowLeft, Crown, RotateCcw, Users, Volume2, VolumeX } from "lucide-react";
 import { useParty } from "@/components/party/PartyProvider";
+import { playGlobalSound, useGlobalSound } from "@/lib/globalAudio";
 
 interface TopNavProps {
   title?: string;
@@ -18,6 +19,7 @@ export function TopNav({
   resetLabel = "Reiniciar",
 }: TopNavProps) {
   const { party, openDrawer } = useParty();
+  const { enabled: soundEnabled, toggle: toggleSound } = useGlobalSound();
 
   return (
     <header className="sticky top-0 z-30 h-14 border-b border-zinc-200 bg-white/95 backdrop-blur-sm">
@@ -53,6 +55,23 @@ export function TopNav({
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              toggleSound();
+              playGlobalSound("tap");
+            }}
+            title={soundEnabled ? "Silenciar audio global" : "Activar audio global"}
+            aria-label={soundEnabled ? "Silenciar audio" : "Activar audio"}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-[#71717A] transition-colors hover:bg-zinc-50 hover:text-[#09090B]"
+          >
+            {soundEnabled ? (
+              <Volume2 className="h-3.5 w-3.5 text-[#2563EB]" />
+            ) : (
+              <VolumeX className="h-3.5 w-3.5" />
+            )}
+          </button>
+
           {party ? (
             <button
               type="button"

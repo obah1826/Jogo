@@ -1,0 +1,138 @@
+export interface BombaCategoryPack {
+  id: string;
+  label: string;
+  description: string;
+  prompts: string[];
+}
+
+export const BOMBA_CATEGORY_PACKS: BombaCategoryPack[] = [
+  {
+    id: "cotidiano",
+    label: "Cultura General y Vida Diaria",
+    description: "Marcas, países, comidas, profesiones y cosas del día a día.",
+    prompts: [
+      "Marcas de autos",
+      "Países de Europa",
+      "Capitales del mundo",
+      "Frutas",
+      "Comidas rápidas",
+      "Profesiones u oficios",
+      "Deportes olímpicos",
+      "Cosas que hay en un baño",
+      "Cosas que llevas a la playa",
+      "Marcas de ropa o tenis",
+      "Instrumentos musicales",
+      "Animales marinos",
+      "Sabores de helado",
+      "Aplicaciones del celular",
+      "Redes o medios de transporte",
+      "Cosas que encuentras en una cocina",
+      "Marcas de tecnología",
+      "Razas de perro",
+    ],
+  },
+  {
+    id: "entretenimiento",
+    label: "Cine, Series y Música",
+    description: "Películas famosas, plataformas, cantantes y villanos.",
+    prompts: [
+      "Películas de Pixar o Disney",
+      "Series famosas de Netflix",
+      "Villanos icónicos del cine",
+      "Superhéroes de Marvel o DC",
+      "Cantantes de pop o rock",
+      "Películas de terror",
+      "Películas ganadoras del Óscar",
+      "Actores famosos de Hollywood",
+      "Bandas musicales históricas",
+      "Dibujos animados de la infancia",
+      "Canciones famosas en español",
+      "Películas de ciencia ficción",
+      "Personajes de Harry Potter",
+      "Personajes de Star Wars",
+      "Comedias románticas famosas",
+    ],
+  },
+  {
+    id: "anime_gaming",
+    label: "Anime y Videojuegos",
+    description: "Shonen, consolas, Pokémon, sagas gamer y personajes.",
+    prompts: [
+      "Animes famosos",
+      "Personajes de Dragon Ball",
+      "Personajes de Naruto",
+      "Pokémon de la 1ª generación",
+      "Videojuegos de PlayStation",
+      "Videojuegos multijugador online",
+      "Personajes de Mario Bros",
+      "Juegos de Nintendo",
+      "Campeones o agentes de LoL / Valorant",
+      "Jefes difíciles de videojuegos",
+      "Consolas de videojuegos",
+      "Técnicas o poderes de anime",
+      "Personajes de One Piece",
+      "Sagas de disparos (Shooters)",
+      "Estudios desarrolladores de juegos",
+    ],
+  },
+  {
+    id: "latam",
+    label: "Colombia y Latinoamérica",
+    description: "Comida típica, ciudades, artistas y fútbol regional.",
+    prompts: [
+      "Comidas típicas colombianas",
+      "Ciudades de Colombia",
+      "Países de Latinoamérica",
+      "Artistas de reggaetón o urbano",
+      "Equipos de fútbol sudamericanos",
+      "Cantantes colombianos",
+      "Frutas tropicales",
+      "Novelas o series latinas",
+      "Lugares turísticos de Latinoamérica",
+      "Bebidas típicas de la región",
+      "Jugadores de fútbol latinos",
+      "Festivales o carnavales",
+      "Salsas o acompañamientos de mesa",
+      "Palabras o jergas colombianas",
+      "Artistas de salsa o vallenato",
+    ],
+  },
+  {
+    id: "fiesta",
+    label: "Situaciones de Grupo",
+    description: "Prompts creativos para pensar rápido bajo presión.",
+    prompts: [
+      "Excusas para llegar tarde",
+      "Cosas que nunca harías en una primera cita",
+      "Mentiras típicas que dice todo el mundo",
+      "Regalos horribles de cumpleaños",
+      "Cosas que haces cuando nadie te ve",
+      "Lugares incómodos para quedarse sin batería",
+      "Objetos que perderías en una fiesta",
+      "Razones para cancelar un plan a última hora",
+      "Trabajos que nunca aceptarías",
+      "Cosas que compras aunque no necesitas",
+      "Apodos graciosos",
+      "Sabores de pizza cuestionables",
+      "Excusas para no prestar plata",
+      "Cosas que te dan miedo de niño",
+      "Planes baratos para un domingo",
+    ],
+  },
+];
+
+export function collectBombaPrompts(packIds: string[]): string[] {
+  const seen = new Set<string>();
+  const prompts: string[] = [];
+  for (const id of packIds) {
+    const pack = BOMBA_CATEGORY_PACKS.find((p) => p.id === id);
+    if (!pack) continue;
+    for (const p of pack.prompts) {
+      if (!seen.has(p)) {
+        seen.add(p);
+        prompts.push(p);
+      }
+    }
+  }
+  return prompts;
+}

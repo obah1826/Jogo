@@ -51,6 +51,8 @@ export interface SincroniaPlayerView {
   anchorTimestamp: number;
   countdownEndsAt: number | null;
   teamsEndsAt: number | null;
+  graceEndsAt: number | null;
+  manualSyncEndsAt: number | null;
   activeDrainPerSecond: number;
   pairStep: number;
   currentPairInputs: {

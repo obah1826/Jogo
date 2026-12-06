@@ -245,7 +245,9 @@ function SincroniaRoomContent() {
         Math.round(room.creditsAtAnchor - elapsedSec * room.activeDrainPerSecond)
       );
 
-      if (soundEnabledRef.current && current > 0) {
+      const isReadingGrace =
+        room.graceEndsAt !== null && now < room.graceEndsAt;
+      if (soundEnabledRef.current && current > 0 && !isReadingGrace) {
         const ratio =
           room.config.initialCredits > 0
             ? current / room.config.initialCredits
@@ -512,6 +514,27 @@ function SincroniaRoomContent() {
       ? room.pairHistory[room.pairHistory.length - 1]
       : null;
 
+  const currentClock = nowMs || room.anchorTimestamp;
+  const graceRemainingMs =
+    room.phase === "active" &&
+    room.config.mode !== "teams" &&
+    room.graceEndsAt !== null
+      ? Math.max(0, room.graceEndsAt - currentClock)
+      : 0;
+  const isInGracePause = graceRemainingMs > 0;
+
+  const manualSyncRemainingMs =
+    room.phase === "active" &&
+    room.config.mode !== "teams" &&
+    room.manualSyncEndsAt !== null
+      ? Math.max(0, room.manualSyncEndsAt - currentClock)
+      : 0;
+  const canShowManualSync =
+    latestPair !== null &&
+    latestPair.step >= 2 &&
+    !latestPair.matched &&
+    (room.manualSyncEndsAt === null || manualSyncRemainingMs > 0);
+
   return (
     <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
       <TopNav title={`Sincronía · ${code}`} showBackToLobby />
@@ -573,6 +596,18 @@ function SincroniaRoomContent() {
             </button>
           </div>
         </div>
+
+        {!isConnected ? (
+          <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-900">
+            <span className="inline-flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-amber-500" />
+              Reconectando a la sala en vivo…
+            </span>
+            <span className="font-normal text-amber-800">
+              Mantén esta pantalla abierta
+            </span>
+          </div>
+        ) : null}
 
         {actionError ? (
           <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
@@ -1119,10 +1154,14 @@ function SincroniaRoomContent() {
             {/* Credits Drain Card */}
             <div
               className={`rounded-2xl border bg-white p-5 shadow-sm ${
-                pct <= 20 ? "border-red-300 bg-red-50/30" : "border-zinc-200"
+                pct <= 20
+                  ? "border-red-300 bg-red-50/30"
+                  : isInGracePause
+                    ? "border-blue-200"
+                    : "border-zinc-200"
               }`}
             >
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="text-xs font-medium uppercase tracking-wider text-[#71717A]">
                     Bolsa compartida · -{room.activeDrainPerSecond} cr/s
@@ -1132,24 +1171,34 @@ function SincroniaRoomContent() {
                       pct <= 20 ? "text-[#DC2626]" : "text-[#09090B]"
                     }`}
                   >
-                    {liveCredits}
+                    {liveCredits.toLocaleString("es-CO")} cr
                   </p>
                 </div>
 
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${
-                    pct > 50
-                      ? "bg-blue-50 text-[#2563EB]"
-                      : pct > 20
-                        ? "bg-amber-50 text-amber-800"
-                        : "bg-red-100 text-[#DC2626]"
-                  }`}
-                >
-                  {pct <= 20 ? (
-                    <AlertTriangle className="h-3.5 w-3.5" />
+                <div className="flex flex-col items-end gap-1.5">
+                  {isInGracePause ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-[#2563EB]">
+                      <Clock className="h-3.5 w-3.5" />
+                      <span>
+                        Leyendo palabras… {Math.ceil(graceRemainingMs / 1000)}s
+                      </span>
+                    </span>
                   ) : null}
-                  <span>{pct}%</span>
-                </span>
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${
+                      pct > 50
+                        ? "bg-blue-50 text-[#2563EB]"
+                        : pct > 20
+                          ? "bg-amber-50 text-amber-800"
+                          : "bg-red-100 text-[#DC2626]"
+                    }`}
+                  >
+                    {pct <= 20 ? (
+                      <AlertTriangle className="h-3.5 w-3.5" />
+                    ) : null}
+                    <span>{pct}%</span>
+                  </span>
+                </div>
               </div>
               <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-zinc-100">
                 <div
@@ -1192,18 +1241,18 @@ function SincroniaRoomContent() {
                   </div>
                 </div>
 
-                {latestPair.step >= 2 ? (
+                {canShowManualSync ? (
                   <button
                     type="button"
                     disabled={isActing || room.me.acceptedManualSync}
                     onClick={() => sendAction({ type: "accept_manual_sync" })}
-                    className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-[#09090B] hover:bg-zinc-50 disabled:opacity-60"
+                    className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50/60 px-3 py-2 text-xs font-semibold text-[#09090B] hover:bg-blue-50 disabled:opacity-60"
                   >
                     <Check className="h-3.5 w-3.5 text-emerald-600" />
                     <span>
                       {room.me.acceptedManualSync
                         ? "Aceptaste que son equivalentes (esperando al rival)"
-                        : "¿Significan lo mismo? Validar Sincronía"}
+                        : `¡Es lo mismo! Validar Sincronía (${Math.ceil(manualSyncRemainingMs / 1000)}s)`}
                     </span>
                   </button>
                 ) : null}

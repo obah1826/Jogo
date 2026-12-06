@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -18,6 +18,7 @@ import { TopNav } from "@/components/layout/TopNav";
 import { PartyGameBanner } from "@/components/party/PartyGameBanner";
 import { HigherLowerBoard } from "@/components/higher-lower/HigherLowerBoard";
 import {
+  buildMixedMatchPairs,
   getCategoryMeta,
   getItemsForCategory,
   HIGHER_LOWER_CATEGORIES,
@@ -26,11 +27,9 @@ import {
   HigherLowerCategoryId,
   HigherLowerItem,
   HigherLowerLastAnswer,
+  HigherLowerPair,
 } from "@/lib/higherLowerTypes";
-import {
-  setClientStorageItem,
-  useClientStorageItem,
-} from "@/lib/useImpostorSync";
+import { setClientStorageItem } from "@/lib/useImpostorSync";
 
 function shuffleDeck(items: HigherLowerItem[]): HigherLowerItem[] {
   const copy = [...items];
@@ -44,6 +43,7 @@ function shuffleDeck(items: HigherLowerItem[]): HigherLowerItem[] {
 interface SoloRunState {
   categoryId: HigherLowerCategoryId;
   deck: HigherLowerItem[];
+  pairs: HigherLowerPair[];
   index: number;
   streak: number;
   bestInRun: number;
@@ -60,6 +60,9 @@ export default function HigherLowerHubPage() {
     useState<HigherLowerCategoryId | null>(null);
   const [soloLives, setSoloLives] = useState<1 | 3>(1);
   const [soloRun, setSoloRun] = useState<SoloRunState | null>(null);
+  const [sessionRecords, setSessionRecords] = useState<Record<string, number>>(
+    {}
+  );
 
   // Multiplayer Room forms
   const [creatorName, setCreatorName] = useState("");
@@ -67,19 +70,45 @@ export default function HigherLowerHubPage() {
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const recordKey = selectedCategory
-    ? `jogo-hl-record-${selectedCategory}`
-    : "jogo-hl-record-none";
-  const { value: savedRecordRaw } = useClientStorageItem(recordKey);
-  const savedRecord =
-    selectedCategory && savedRecordRaw ? Number(savedRecordRaw) || 0 : 0;
+  useEffect(() => {
+    try {
+      for (const k of Object.keys(window.localStorage)) {
+        if (k.startsWith("jogo-hl-record-")) {
+          window.localStorage.removeItem(k);
+        }
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }, []);
+
+  const savedRecord = selectedCategory
+    ? (sessionRecords[selectedCategory] ?? 0)
+    : 0;
 
   const startSoloRun = (catId = selectedCategory, maxLives = soloLives) => {
     if (!catId) return;
+    if (catId === "mixto") {
+      setSoloRun({
+        categoryId: catId,
+        deck: [],
+        pairs: buildMixedMatchPairs(24),
+        index: 0,
+        streak: 0,
+        bestInRun: 0,
+        correctCount: 0,
+        lives: maxLives,
+        maxLives,
+        finished: false,
+        lastAnswer: null,
+      });
+      return;
+    }
     const deck = shuffleDeck(getItemsForCategory(catId));
     setSoloRun({
       categoryId: catId,
       deck,
+      pairs: [],
       index: 0,
       streak: 0,
       bestInRun: 0,
@@ -93,8 +122,13 @@ export default function HigherLowerHubPage() {
 
   const handleSoloChoice = (choice: "higher" | "lower") => {
     if (!soloRun || soloRun.finished) return;
-    const current = soloRun.deck[soloRun.index];
-    const next = soloRun.deck[soloRun.index + 1];
+    const isMixed = soloRun.pairs.length > 0;
+    const current = isMixed
+      ? soloRun.pairs[soloRun.index]?.a
+      : soloRun.deck[soloRun.index];
+    const next = isMixed
+      ? soloRun.pairs[soloRun.index]?.b
+      : soloRun.deck[soloRun.index + 1];
     if (!current || !next) return;
 
     const correct =
@@ -107,11 +141,17 @@ export default function HigherLowerHubPage() {
     const nextBest = Math.max(soloRun.bestInRun, nextStreak);
     const nextLives = correct ? soloRun.lives : Math.max(0, soloRun.lives - 1);
     const nextIndex = soloRun.index + 1;
-    const finished = nextLives <= 0 || nextIndex + 1 >= soloRun.deck.length;
+    const reachedEnd = isMixed
+      ? nextIndex >= soloRun.pairs.length
+      : nextIndex + 1 >= soloRun.deck.length;
+    const finished = nextLives <= 0 || reachedEnd;
 
-    if (nextBest > savedRecord) {
-      setClientStorageItem(recordKey, String(nextBest));
-    }
+    setSessionRecords((prev) => {
+      const currentRec = prev[soloRun.categoryId] ?? 0;
+      return nextBest > currentRec
+        ? { ...prev, [soloRun.categoryId]: nextBest }
+        : prev;
+    });
 
     setSoloRun({
       ...soloRun,
@@ -174,8 +214,17 @@ export default function HigherLowerHubPage() {
 
   if (soloRun) {
     const meta = getCategoryMeta(soloRun.categoryId);
-    const currentItem = soloRun.deck[soloRun.index];
-    const nextItem = soloRun.deck[soloRun.index + 1];
+    const isMixed = soloRun.pairs.length > 0;
+    const currentItem = isMixed
+      ? soloRun.pairs[soloRun.index]?.a
+      : soloRun.deck[soloRun.index];
+    const nextItem = isMixed
+      ? soloRun.pairs[soloRun.index]?.b
+      : soloRun.deck[soloRun.index + 1];
+    const totalCards = isMixed
+      ? soloRun.pairs.length
+      : soloRun.deck.length - 1;
+    const categorySessionRecord = sessionRecords[soloRun.categoryId] ?? 0;
 
     return (
       <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
@@ -218,9 +267,11 @@ export default function HigherLowerHubPage() {
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-[#71717A]">Récord local</p>
+                  <p className="text-[11px] text-[#71717A]">
+                    Récord de sesión
+                  </p>
                   <p className="font-mono text-2xl font-bold text-[#09090B]">
-                    {Math.max(savedRecord, soloRun.bestInRun)}
+                    {Math.max(categorySessionRecord, soloRun.bestInRun)}
                   </p>
                 </div>
               </div>
@@ -248,10 +299,10 @@ export default function HigherLowerHubPage() {
               currentItem={currentItem}
               nextItem={{ ...nextItem, value: null, displayValue: null }}
               currentStreak={soloRun.streak}
-              bestStreak={Math.max(savedRecord, soloRun.bestInRun)}
+              bestStreak={Math.max(categorySessionRecord, soloRun.bestInRun)}
               livesLeft={soloRun.lives}
               maxLives={soloRun.maxLives}
-              progressLabel={`Carta ${soloRun.index + 1} / ${soloRun.deck.length - 1}`}
+              progressLabel={`Carta ${soloRun.index + 1} / ${totalCards}`}
               lastAnswer={soloRun.lastAnswer}
               onChoose={handleSoloChoice}
             />
@@ -300,7 +351,7 @@ export default function HigherLowerHubPage() {
                 </h2>
               </div>
               <span className="rounded-full bg-[#F8FAFC] px-2.5 py-0.5 text-xs font-semibold text-[#09090B]">
-                Récord: {savedRecord}
+                Récord sesión: {savedRecord}
               </span>
             </div>
 
@@ -348,7 +399,7 @@ export default function HigherLowerHubPage() {
                         {cat.label}
                       </span>
                       <span className="text-[10px] font-medium text-[#71717A]">
-                        {count}
+                        {cat.id === "mixto" ? "24 rondas" : count}
                       </span>
                     </div>
                     <p className="mt-0.5 text-[11px] text-[#71717A]">

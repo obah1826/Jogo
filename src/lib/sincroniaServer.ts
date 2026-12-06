@@ -33,6 +33,8 @@ interface ServerSincroniaRoom {
   anchorTimestamp: number;
   countdownEndsAt: number | null;
   teamsEndsAt: number | null;
+  graceEndsAt: number | null;
+  manualSyncEndsAt: number | null;
   activeDrainPerSecond: number;
   pairStep: number;
   pairHistory: SincroniaWordPair[];
@@ -234,6 +236,8 @@ function startCountdownRound(
   room.anchorTimestamp = now;
   room.countdownEndsAt = now + 3200;
   room.teamsEndsAt = null;
+  room.graceEndsAt = null;
+  room.manualSyncEndsAt = null;
   room.activeDrainPerSecond = getDrainForRound(room.config, roundNumber);
   room.pairStep = 1;
   room.pairHistory = [];
@@ -279,6 +283,8 @@ function buildPlayerView(
     anchorTimestamp: room.anchorTimestamp,
     countdownEndsAt: room.countdownEndsAt,
     teamsEndsAt: room.teamsEndsAt,
+    graceEndsAt: room.graceEndsAt,
+    manualSyncEndsAt: room.manualSyncEndsAt,
     activeDrainPerSecond: room.activeDrainPerSecond,
     pairStep: room.pairStep,
     currentPairInputs: {
@@ -368,6 +374,8 @@ export function createSincroniaRoom(rawName: string): {
     anchorTimestamp: now,
     countdownEndsAt: null,
     teamsEndsAt: null,
+    graceEndsAt: null,
+    manualSyncEndsAt: null,
     activeDrainPerSecond: 15,
     pairStep: 1,
     pairHistory: [],
@@ -634,12 +642,15 @@ export function handleSincroniaAction(
           });
           room.creditsAtAnchor = currentCredits;
           room.anchorTimestamp = now;
+          room.graceEndsAt = null;
+          room.manualSyncEndsAt = null;
           room.lastSyncedWord = w1;
           room.roundsWon += 1;
           room.phase = "round_won";
         } else {
           const penalty = room.pairStep === 1 ? 0 : room.config.missPenalty;
           const afterPenalty = Math.max(0, currentCredits - penalty);
+          const wasStepOne = room.pairStep === 1;
 
           room.pairHistory.push({
             step: room.pairStep,
@@ -652,7 +663,10 @@ export function handleSincroniaAction(
           });
 
           room.creditsAtAnchor = afterPenalty;
-          room.anchorTimestamp = now;
+          // 3s grace period on reveal so both players can read words without losing credits
+          room.graceEndsAt = afterPenalty > 0 ? now + 3000 : null;
+          room.manualSyncEndsAt = afterPenalty > 0 && !wasStepOne ? now + 4000 : null;
+          room.anchorTimestamp = afterPenalty > 0 ? now + 3000 : now;
           room.pairStep += 1;
 
           if (afterPenalty <= 0) {
@@ -684,6 +698,15 @@ export function handleSincroniaAction(
           400
         );
       }
+      if (
+        room.manualSyncEndsAt !== null &&
+        Date.now() > room.manualSyncEndsAt + 400
+      ) {
+        throw new SincroniaRoomError(
+          "La ventana de 4s para validar sincronía manual ya expiró.",
+          400
+        );
+      }
 
       player.acceptedManualSync = true;
       const allAgreed = room.players.every((p) => p.acceptedManualSync);
@@ -699,6 +722,8 @@ export function handleSincroniaAction(
 
         room.creditsAtAnchor = refunded;
         room.anchorTimestamp = now;
+        room.graceEndsAt = null;
+        room.manualSyncEndsAt = null;
         room.lastSyncedWord = `${lastPair.wordA} / ${lastPair.wordB}`;
         room.roundsWon += 1;
         room.phase = "round_won";
@@ -808,6 +833,8 @@ export function handleSincroniaAction(
       room.creditsAtAnchor = room.config.initialCredits;
       room.countdownEndsAt = null;
       room.teamsEndsAt = null;
+      room.graceEndsAt = null;
+      room.manualSyncEndsAt = null;
       room.pairStep = 1;
       room.pairHistory = [];
       room.lastSyncedWord = null;

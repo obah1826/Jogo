@@ -1,10 +1,14 @@
 import crypto from "crypto";
-import { getItemsForCategory } from "./higherLowerDatasets";
+import {
+  buildMixedMatchPairs,
+  getItemsForCategory,
+} from "./higherLowerDatasets";
 import {
   HigherLowerActionPayload,
   HigherLowerConfig,
   HigherLowerItem,
   HigherLowerLastAnswer,
+  HigherLowerPair,
   HigherLowerPhase,
   HigherLowerPlayerView,
   HigherLowerPublicItem,
@@ -33,6 +37,7 @@ interface ServerHLRoom {
   phase: HigherLowerPhase;
   config: HigherLowerConfig;
   deck: HigherLowerItem[];
+  mixedPairs: HigherLowerPair[];
   players: ServerHLPlayer[];
   createdAt: number;
   updatedAt: number;
@@ -294,6 +299,7 @@ export function createHLRoom(rawName: string): {
       playMode: "ffa",
     },
     deck: [],
+    mixedPairs: [],
     players: [creator],
     createdAt: now,
     updatedAt: now,
@@ -418,20 +424,28 @@ export function getHLPlayerView(
       return b.correctCount - a.correctCount;
     });
 
+  const isMixed = room.mixedPairs.length > 0;
+  const currentSource = isMixed
+    ? room.mixedPairs[me.currentIndex]?.a
+    : room.deck[me.currentIndex];
+  const nextSource = isMixed
+    ? room.mixedPairs[me.currentIndex]?.b
+    : room.deck[me.currentIndex + 1];
+
   const currentItem =
     room.phase === "playing" && !me.finished
-      ? toPublicItem(room.deck[me.currentIndex], true)
+      ? toPublicItem(currentSource, true)
       : null;
   const nextItem =
     room.phase === "playing" && !me.finished
-      ? toPublicItem(room.deck[me.currentIndex + 1], false)
+      ? toPublicItem(nextSource, false)
       : null;
 
   return {
     code: room.code,
     phase: room.phase,
     config: { ...room.config },
-    deckLength: room.deck.length,
+    deckLength: isMixed ? room.mixedPairs.length + 1 : room.deck.length,
     creatorName: creator?.name ?? me.name,
     me: {
       id: me.id,
@@ -551,8 +565,14 @@ export function handleHLAction(
           400
         );
       }
-      const items = getItemsForCategory(room.config.categoryId);
-      room.deck = shuffleItems(items);
+      if (room.config.categoryId === "mixto") {
+        room.mixedPairs = buildMixedMatchPairs(24);
+        room.deck = [];
+      } else {
+        const items = getItemsForCategory(room.config.categoryId);
+        room.deck = shuffleItems(items);
+        room.mixedPairs = [];
+      }
       room.phase = "playing";
 
       for (const p of room.players) {
@@ -578,8 +598,13 @@ export function handleHLAction(
         );
       }
 
-      const currentItem = room.deck[me.currentIndex];
-      const nextItem = room.deck[me.currentIndex + 1];
+      const isMixed = room.mixedPairs.length > 0;
+      const currentItem = isMixed
+        ? room.mixedPairs[me.currentIndex]?.a
+        : room.deck[me.currentIndex];
+      const nextItem = isMixed
+        ? room.mixedPairs[me.currentIndex]?.b
+        : room.deck[me.currentIndex + 1];
       if (!currentItem || !nextItem) {
         me.finished = true;
         break;
@@ -610,7 +635,10 @@ export function handleHLAction(
       }
 
       me.currentIndex += 1;
-      if (me.livesLeft <= 0 || me.currentIndex + 1 >= room.deck.length) {
+      const reachedEnd = isMixed
+        ? me.currentIndex >= room.mixedPairs.length
+        : me.currentIndex + 1 >= room.deck.length;
+      if (me.livesLeft <= 0 || reachedEnd) {
         me.finished = true;
       }
 
@@ -629,6 +657,7 @@ export function handleHLAction(
       }
       room.phase = "lobby";
       room.deck = [];
+      room.mixedPairs = [];
       for (const p of room.players) {
         p.currentIndex = 0;
         p.currentStreak = 0;
@@ -669,6 +698,7 @@ export function handleHLAction(
       room.players = room.players.filter((p) => p.isCreator);
       room.phase = "lobby";
       room.deck = [];
+      room.mixedPairs = [];
       me.currentIndex = 0;
       me.currentStreak = 0;
       me.bestStreak = 0;
