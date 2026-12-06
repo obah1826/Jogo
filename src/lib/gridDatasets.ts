@@ -5,6 +5,18 @@ import {
   GridUniverseConfig,
   GridUniverseId,
 } from "./gridTypes";
+import {
+  EXTRA_BLEACH_AOT_MIX_ENTITIES,
+  EXTRA_DB_ENTITIES,
+  EXTRA_JJK_KNY_ENTITIES,
+  EXTRA_NARUTO_ENTITIES,
+  EXTRA_ONEPIECE_ENTITIES,
+  mergeUniqueGridEntities,
+  projectDbToMix,
+  projectJjkKnyToMix,
+  projectNarutoToMix,
+  projectOnePieceToMix,
+} from "./gridAnimeExpansion";
 
 export const GRID_UNIVERSES: GridUniverseConfig[] = [
   {
@@ -129,7 +141,7 @@ export const GRID_UNIVERSES: GridUniverseConfig[] = [
   {
     id: "anime",
     label: "Anime Shōnen (Mix)",
-    description: "Naruto, Dragon Ball, One Piece, JJK, Demon Slayer, Bleach y AoT (108 personajes).",
+    description: "Naruto, Dragon Ball, One Piece, JJK, Demon Slayer, Bleach y AoT (393 personajes).",
     incompatiblePairs: [
       ["dark_hair", "light_hair"],
       ["naruto", "db"],
@@ -162,8 +174,9 @@ export const GRID_UNIVERSES: GridUniverseConfig[] = [
       { id: "light_hair", label: "Pelo Claro / Rubio / Blanco" },
       { id: "fire_energy", label: "Poder Elemental / Energía" },
     ],
-    entities: [
-      // NARUTO (22)
+    entities: mergeUniqueGridEntities(
+      [
+        // NARUTO (22)
       { id: "an-naruto", name: "Naruto Uzumaki", aliases: ["Naruto"], tags: ["naruto", "protag", "light_hair", "fire_energy"] },
       { id: "an-sasuke", name: "Sasuke Uchiha", aliases: ["Sasuke"], tags: ["naruto", "protag", "villain", "sword", "dark_hair", "fire_energy"] },
       { id: "an-sakura", name: "Sakura Haruno", aliases: ["Sakura"], tags: ["naruto", "protag", "light_hair"] },
@@ -282,12 +295,20 @@ export const GRID_UNIVERSES: GridUniverseConfig[] = [
       { id: "an-armin", name: "Armin Arlert", aliases: ["Armin"], tags: ["bleach_aot", "protag", "light_hair", "fire_energy"] },
       { id: "an-reiner", name: "Reiner Braun", aliases: ["Reiner"], tags: ["bleach_aot", "villain", "light_hair"] },
       { id: "an-zeke", name: "Zeke Yeager", aliases: ["Zeke"], tags: ["bleach_aot", "villain", "light_hair"] },
-    ],
+      ],
+      [
+        ...EXTRA_BLEACH_AOT_MIX_ENTITIES,
+        ...projectNarutoToMix(EXTRA_NARUTO_ENTITIES),
+        ...projectDbToMix(EXTRA_DB_ENTITIES),
+        ...projectOnePieceToMix(EXTRA_ONEPIECE_ENTITIES),
+        ...projectJjkKnyToMix(EXTRA_JJK_KNY_ENTITIES),
+      ]
+    ),
   },
   {
     id: "anime_naruto",
     label: "Naruto (Universo Completo)",
-    description: "Konoha, Akatsuki, Uchiha, Kages, Jinchūriki y Ojos Especiales (32 personajes).",
+    description: "Konoha, Akatsuki, Uchiha, Kages, Jinchūriki y Ojos Especiales (71 personajes).",
     incompatiblePairs: [
       ["dark_hair", "light_hair"],
       ["protag", "villain"],
@@ -338,12 +359,13 @@ export const GRID_UNIVERSES: GridUniverseConfig[] = [
       { id: "nr-kabuto", name: "Kabuto Yakushi", aliases: ["Kabuto"], tags: ["leaf", "villain", "light_hair"] },
       { id: "nr-shisui", name: "Shisui Uchiha", aliases: ["Shisui"], tags: ["leaf", "uchiha", "dojutsu", "weapon", "protag", "dark_hair"] },
       { id: "nr-boruto", name: "Boruto Uzumaki", aliases: ["Boruto"], tags: ["leaf", "dojutsu", "weapon", "protag", "light_hair"] },
+      ...EXTRA_NARUTO_ENTITIES,
     ],
   },
   {
     id: "anime_db",
     label: "Dragon Ball (Universo Completo)",
-    description: "Saiyajins, Guerreros Z, Dioses, Fusiones y Villanos (30 personajes).",
+    description: "Saiyajins, Guerreros Z, Dioses, Fusiones y Villanos (73 personajes).",
     incompatiblePairs: [
       ["earth_namek", "saiyan"],
       ["earth_namek", "android_bio"],
@@ -391,12 +413,13 @@ export const GRID_UNIVERSES: GridUniverseConfig[] = [
       { id: "db-nappa", name: "Nappa", tags: ["saiyan", "villain"] },
       { id: "db-janemba", name: "Janemba", tags: ["villain", "android_bio", "weapon_ki"] },
       { id: "db-dabura", name: "Dabura", tags: ["villain", "android_bio", "weapon_ki"] },
+      ...EXTRA_DB_ENTITIES,
     ],
   },
   {
     id: "anime_onepiece",
     label: "One Piece (Universo Completo)",
-    description: "Sombrero de Paja, Yonko, Marina, Shichibukai, Frutas del Diablo y Haki (32 personajes).",
+    description: "Sombrero de Paja, Yonko, Marina, Shichibukai, Frutas del Diablo y Haki (70 personajes).",
     incompatiblePairs: [
       ["strawhat", "marine_wg"],
       ["protag", "villain"],
@@ -445,12 +468,13 @@ export const GRID_UNIVERSES: GridUniverseConfig[] = [
       { id: "op-akainu", name: "Akainu", aliases: ["Sakazuki"], tags: ["marine_wg", "devil_fruit", "villain", "elemental"] },
       { id: "op-aokiji", name: "Aokiji", aliases: ["Kuzan"], tags: ["marine_wg", "devil_fruit", "villain", "elemental"] },
       { id: "op-kizaru", name: "Kizaru", aliases: ["Borsalino"], tags: ["marine_wg", "devil_fruit", "sword", "villain", "elemental"] },
+      ...EXTRA_ONEPIECE_ENTITIES,
     ],
   },
   {
     id: "anime_jjk_kny",
     label: "Jujutsu Kaisen & Demon Slayer",
-    description: "Hechiceros, Maldiciones, Pilares y Lunas Superiores (34 personajes).",
+    description: "Hechiceros, Maldiciones, Pilares y Lunas Superiores (105 personajes).",
     incompatiblePairs: [
       ["jjk", "kny"],
       ["dark_hair", "light_hair"],
@@ -502,12 +526,13 @@ export const GRID_UNIVERSES: GridUniverseConfig[] = [
       { id: "kn-akaza", name: "Akaza", tags: ["kny", "villain", "elite"] },
       { id: "kn-doma", name: "Doma", aliases: ["Douma"], tags: ["kny", "villain", "elite", "light_hair", "elemental"] },
       { id: "kn-kaigaku", name: "Kaigaku", tags: ["kny", "villain", "elite", "sword", "dark_hair", "elemental"] },
+      ...EXTRA_JJK_KNY_ENTITIES,
     ],
   },
   {
     id: "anime_multiverso",
     label: "Anime Multiverso (Catálogo Maestro)",
-    description: "Bleach, Hunter x Hunter, FMA, Chainsaw Man, MHA, OPM, JoJo's, Solo Leveling, Death Note y más (90 personajes).",
+    description: "Bleach, Hunter x Hunter, FMA, Chainsaw Man, MHA, OPM, JoJo's, Solo Leveling, Death Note y más (75 personajes).",
     incompatiblePairs: [
       ["big_classic", "new_gen"],
       ["big_classic", "tactical_cult"],
@@ -610,7 +635,7 @@ export const GRID_UNIVERSES: GridUniverseConfig[] = [
   {
     id: "videojuegos",
     label: "Videojuegos (Universo Completo)",
-    description: "Nintendo, Souls/GoW, Lucha (MK/SF/Tekken), LoL/Valorant/Halo y Terror (RE/TLOU/Silent Hill) (95 personajes).",
+    description: "Nintendo, Souls/GoW, Lucha (MK/SF/Tekken), LoL/Valorant/Halo y Terror (RE/TLOU/Silent Hill) (88 personajes).",
     incompatiblePairs: [
       ["nintendo", "action_rpg"],
       ["nintendo", "fighting"],
