@@ -57,6 +57,7 @@ export function LobbySetup() {
     gameMode,
     draftOrderMode,
     showImages,
+    frikiMode,
     criteriaMode,
     singleCriterion,
     slotCriteria,
@@ -77,6 +78,7 @@ export function LobbySetup() {
     setGameMode,
     setDraftOrderMode,
     setShowImages,
+    setFrikiMode,
     setCriteriaMode,
     setSingleCriterion,
     setSlotCriterion,
@@ -433,29 +435,47 @@ export function LobbySetup() {
                     ) : null}
                   </div>
 
-                  {/* Sub-filter for Videojuegos (Characters vs Titles) */}
-                  {activeCategory === "videojuegos" ? (
-                    <div className="mt-2.5 flex gap-1.5">
-                      {(
-                        [
-                          { id: "all", label: "Todos" },
-                          { id: "characters", label: "Personajes" },
-                          { id: "titles", label: "Títulos de Juegos" },
-                        ] as const
-                      ).map((tab) => (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          onClick={() => setKindFilter(tab.id)}
-                          className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                            kindFilter === tab.id
-                              ? "bg-[#18181B] text-white"
-                              : "bg-white text-[#71717A] border border-zinc-200 hover:text-[#09090B]"
-                          }`}
-                        >
-                          {tab.label}
-                        </button>
-                      ))}
+                  {/* Sub-filter for Videojuegos (Characters vs Titles) + Modo Friki */}
+                  {activeCategory === "videojuegos" || activeCategory === "anime" ? (
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                      {activeCategory === "videojuegos" ? (
+                        <div className="flex gap-1.5">
+                          {(
+                            [
+                              { id: "all", label: "Todos" },
+                              { id: "characters", label: "Personajes" },
+                              { id: "titles", label: "Títulos de Juegos" },
+                            ] as const
+                          ).map((tab) => (
+                            <button
+                              key={tab.id}
+                              type="button"
+                              onClick={() => setKindFilter(tab.id)}
+                              className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                                kindFilter === tab.id
+                                  ? "bg-[#18181B] text-white"
+                                  : "bg-white text-[#71717A] border border-zinc-200 hover:text-[#09090B]"
+                              }`}
+                            >
+                              {tab.label}
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-[#71717A]">
+                          Incluye Mega Pack Shōnen 1,300+
+                        </span>
+                      )}
+
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-[#09090B]">
+                        <input
+                          type="checkbox"
+                          checked={frikiMode}
+                          onChange={(e) => setFrikiMode(e.target.checked)}
+                          className="h-3.5 w-3.5 rounded border-zinc-300 text-[#2563EB] focus:ring-[#2563EB]"
+                        />
+                        <span>Modo Friki (50–70+)</span>
+                      </label>
                     </div>
                   ) : null}
 

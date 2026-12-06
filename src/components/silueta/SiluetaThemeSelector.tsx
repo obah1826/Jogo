@@ -242,7 +242,7 @@ export function SiluetaThemeSelector({
     for (const catId of VISUAL_CATEGORY_IDS) {
       const cat = getCategoryById(catId);
       for (const sub of cat.subThemes) {
-        if (!SVG_ONLY_SUBTHEMES.has(sub.id)) {
+        if (sub.hasRealImages !== false && !SVG_ONLY_SUBTHEMES.has(sub.id)) {
           allVisualOptions.push({ catId, subId: sub.id });
         }
       }
@@ -271,7 +271,7 @@ export function SiluetaThemeSelector({
 
   const subThemeCards = useMemo(() => {
     const base = getCategoryById(activeCategory).subThemes.filter(
-      (s) => !SVG_ONLY_SUBTHEMES.has(s.id)
+      (s) => s.hasRealImages !== false && !SVG_ONLY_SUBTHEMES.has(s.id)
     );
     const q = searchQuery.trim().toLowerCase();
     const filteredBase = q

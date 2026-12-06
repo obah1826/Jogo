@@ -1,5 +1,9 @@
+import {
+  buildMegaGamePool,
+  franchiseToDraftItems,
+  MASTER_VG_BY_SUBTHEME,
+} from "@/data/catalog";
 import { FREETOGAME_FALLBACK } from "../datasets/fallbacks";
-import { RESIDENT_EVIL_DATASET } from "../datasets/residentEvil";
 import { VIDEOJUEGOS_EXPANDED_ITEMS_MAP } from "../datasets/videojuegosExpanded";
 import { fetchResilientJson } from "../http";
 import { DraftItem } from "../types";
@@ -24,26 +28,54 @@ const LOL_TAG_MAP: Record<string, string> = {
   Support: "Soporte",
 };
 
-async function fetchLeagueOfLegends(): Promise<DraftItem[]> {
-  const versions = await fetchResilientJson<string[]>(
-    "https://ddragon.leagueoflegends.com/api/versions.json"
-  );
-  const latest = versions[0] || "14.24.1";
-  const champRes = await fetchResilientJson<LolChampionsResponse>(
-    `https://ddragon.leagueoflegends.com/cdn/${latest}/data/es_MX/champion.json`
-  );
+function normKey(raw: string): string {
+  return raw
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, "")
+    .trim();
+}
 
-  return Object.values(champRes.data).map((champ) => {
-    const rawRole = champ.tags?.[0];
-    const role = rawRole ? LOL_TAG_MAP[rawRole] ?? rawRole : champ.title;
-    return {
-      id: `lol-${champ.id}`,
-      name: champ.name,
-      imageUrl: `https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${champ.id}_0.jpg`,
-      franchise: "League of Legends",
-      subtitle: role,
-    };
-  });
+async function fetchLeagueOfLegends(
+  includeDeepCuts: boolean
+): Promise<DraftItem[]> {
+  try {
+    const versions = await fetchResilientJson<string[]>(
+      "https://ddragon.leagueoflegends.com/api/versions.json"
+    );
+    const latest = versions[0] || "14.24.1";
+    const champRes = await fetchResilientJson<LolChampionsResponse>(
+      `https://ddragon.leagueoflegends.com/cdn/${latest}/data/es_MX/champion.json`
+    );
+
+    const allChamps = Object.values(champRes.data).map((champ) => {
+      const rawRole = champ.tags?.[0];
+      const role = rawRole ? LOL_TAG_MAP[rawRole] ?? rawRole : champ.title;
+      return {
+        id: `lol-${champ.id}`,
+        name: champ.name,
+        imageUrl: `https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${champ.id}_0.jpg`,
+        franchise: "League of Legends",
+        subtitle: role,
+      };
+    });
+
+    if (!includeDeepCuts && MASTER_VG_BY_SUBTHEME.lol) {
+      const iconicSet = new Set(
+        MASTER_VG_BY_SUBTHEME.lol.characters.slice(0, 35).map((c) => normKey(c.name))
+      );
+      const filtered = allChamps.filter((c) => iconicSet.has(normKey(c.name)));
+      if (filtered.length >= 20) return filtered;
+    }
+
+    return allChamps;
+  } catch {
+    if (MASTER_VG_BY_SUBTHEME.lol) {
+      return franchiseToDraftItems(MASTER_VG_BY_SUBTHEME.lol, includeDeepCuts);
+    }
+    return [];
+  }
 }
 
 interface ValorantAgent {
@@ -61,21 +93,43 @@ interface ValorantResponse {
   data: ValorantAgent[];
 }
 
-async function fetchValorant(): Promise<DraftItem[]> {
-  const res = await fetchResilientJson<ValorantResponse>(
-    "https://valorant-api.com/v1/agents?isPlayableCharacter=true&language=es-MX"
-  );
+async function fetchValorant(includeDeepCuts: boolean): Promise<DraftItem[]> {
+  let apiAgents: DraftItem[] = [];
+  try {
+    const res = await fetchResilientJson<ValorantResponse>(
+      "https://valorant-api.com/v1/agents?isPlayableCharacter=true&language=es-MX"
+    );
+    apiAgents = res.data
+      .filter((agent) => Boolean(agent.displayName))
+      .map((agent) => ({
+        id: `val-${agent.uuid}`,
+        name: agent.displayName,
+        imageUrl:
+          agent.bustPortrait || agent.displayIcon || agent.fullPortrait || null,
+        franchise: "Valorant",
+        subtitle: agent.role?.displayName ?? "Agente",
+      }));
+  } catch {
+    apiAgents = [];
+  }
 
-  return res.data
-    .filter((agent) => Boolean(agent.displayName))
-    .map((agent) => ({
-      id: `val-${agent.uuid}`,
-      name: agent.displayName,
-      imageUrl:
-        agent.bustPortrait || agent.displayIcon || agent.fullPortrait || null,
-      franchise: "Valorant",
-      subtitle: agent.role?.displayName ?? "Agente",
-    }));
+  const masterValorant = MASTER_VG_BY_SUBTHEME.valorant;
+  if (!masterValorant) return apiAgents;
+
+  if (apiAgents.length === 0) {
+    return franchiseToDraftItems(masterValorant, includeDeepCuts);
+  }
+
+  if (!includeDeepCuts) {
+    return apiAgents;
+  }
+
+  // Merge API agents (with real portraits) + Valorant Lore deep_cuts from master DB
+  const seen = new Set(apiAgents.map((a) => normKey(a.name)));
+  const extras = franchiseToDraftItems(masterValorant, true).filter(
+    (item) => !seen.has(normKey(item.name))
+  );
+  return [...apiAgents, ...extras];
 }
 
 interface FreeToGameItem {
@@ -201,22 +255,39 @@ export async function searchSteamGames(query: string): Promise<DraftItem[]> {
 }
 
 export async function fetchVideojuegosSubTheme(
-  subThemeId: string
+  subThemeId: string,
+  includeDeepCuts = true
 ): Promise<DraftItem[]> {
   if (subThemeId.startsWith("steam-query:")) {
     return searchSteamGames(subThemeId.slice("steam-query:".length));
   }
+
+  if (subThemeId === "vg_all_master") {
+    return buildMegaGamePool("all", includeDeepCuts);
+  }
+  if (subThemeId === "vg_classic_master") {
+    return buildMegaGamePool("classic", includeDeepCuts);
+  }
+  if (subThemeId === "vg_modern_master") {
+    return buildMegaGamePool("modern", includeDeepCuts);
+  }
+
+  if (subThemeId === "lol") {
+    return fetchLeagueOfLegends(includeDeepCuts);
+  }
+  if (subThemeId === "valorant") {
+    return fetchValorant(includeDeepCuts);
+  }
+
+  if (subThemeId in MASTER_VG_BY_SUBTHEME) {
+    return franchiseToDraftItems(MASTER_VG_BY_SUBTHEME[subThemeId], includeDeepCuts);
+  }
+
   if (subThemeId in VIDEOJUEGOS_EXPANDED_ITEMS_MAP) {
     return VIDEOJUEGOS_EXPANDED_ITEMS_MAP[subThemeId];
   }
 
   switch (subThemeId) {
-    case "lol":
-      return fetchLeagueOfLegends();
-    case "valorant":
-      return fetchValorant();
-    case "resident_evil":
-      return RESIDENT_EVIL_DATASET;
     case "steam_popular":
       return fetchSteamPopular();
     case "freetogame":

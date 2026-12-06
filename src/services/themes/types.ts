@@ -27,6 +27,7 @@ export interface SubThemeOption {
   categoryId: ThemeCategoryId;
   kind?: SubThemeKind;
   countHint?: string;
+  hasRealImages?: boolean;
 }
 
 export interface ThemeCategoryConfig {
@@ -34,6 +35,10 @@ export interface ThemeCategoryConfig {
   label: string;
   description: string;
   subThemes: SubThemeOption[];
+}
+
+export interface FetchPoolOptions {
+  includeDeepCuts?: boolean;
 }
 
 export interface FetchPoolResult {

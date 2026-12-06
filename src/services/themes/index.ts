@@ -9,7 +9,12 @@ import { fetchSuperheroesSubTheme } from "./adapters/superheroes";
 import { fetchVideojuegosSubTheme } from "./adapters/videojuegos";
 import { getSubThemeLabel, THEME_CATEGORIES } from "./catalog";
 import { delay, fetchResilientJson, shuffleArray } from "./http";
-import { DraftItem, FetchPoolResult, ThemeCategoryId } from "./types";
+import {
+  DraftItem,
+  FetchPoolOptions,
+  FetchPoolResult,
+  ThemeCategoryId,
+} from "./types";
 
 const SUBTHEME_TO_CATEGORY = new Map<string, ThemeCategoryId>();
 for (const cat of THEME_CATEGORIES) {
@@ -81,16 +86,17 @@ async function fetchJikanDynamicAnime(
 
 async function fetchSingleSubTheme(
   subThemeId: string,
-  customText?: string
+  customText?: string,
+  includeDeepCuts = true
 ): Promise<DraftItem[]> {
   if (subThemeId.startsWith("anilist:")) {
-    return fetchAnimeSubTheme(subThemeId);
+    return fetchAnimeSubTheme(subThemeId, includeDeepCuts);
   }
   if (subThemeId.startsWith("jikan-search:")) {
     return fetchJikanDynamicAnime(subThemeId);
   }
   if (subThemeId.startsWith("steam-query:")) {
-    return fetchVideojuegosSubTheme(subThemeId);
+    return fetchVideojuegosSubTheme(subThemeId, includeDeepCuts);
   }
 
   const category = SUBTHEME_TO_CATEGORY.get(subThemeId);
@@ -100,9 +106,9 @@ async function fetchSingleSubTheme(
     case "colombia":
       return fetchColombiaSubTheme(subThemeId);
     case "videojuegos":
-      return fetchVideojuegosSubTheme(subThemeId);
+      return fetchVideojuegosSubTheme(subThemeId, includeDeepCuts);
     case "anime":
-      return fetchAnimeSubTheme(subThemeId);
+      return fetchAnimeSubTheme(subThemeId, includeDeepCuts);
     case "pokemon":
       return fetchPokemonSubTheme(subThemeId);
     case "superheroes":
@@ -121,8 +127,10 @@ async function fetchSingleSubTheme(
 export async function fetchDraftPool(
   selectedSubThemes: string[],
   customText?: string,
-  extraItems: DraftItem[] = []
+  extraItems: DraftItem[] = [],
+  options: FetchPoolOptions = {}
 ): Promise<FetchPoolResult> {
+  const includeDeepCuts = options.includeDeepCuts ?? true;
   const warnings: string[] = [];
   const allItems: DraftItem[] = [...extraItems];
 
@@ -136,7 +144,7 @@ export async function fetchDraftPool(
   const otherResults = await Promise.all(
     otherThemes.map(async (id) => {
       try {
-        return await fetchSingleSubTheme(id, customText);
+        return await fetchSingleSubTheme(id, customText, includeDeepCuts);
       } catch {
         warnings.push(`No se pudo cargar ${getSubThemeLabel(id)}.`);
         return [] as DraftItem[];
@@ -151,7 +159,7 @@ export async function fetchDraftPool(
   for (let i = 0; i < jikanThemes.length; i++) {
     const id = jikanThemes[i];
     try {
-      const items = await fetchSingleSubTheme(id, customText);
+      const items = await fetchSingleSubTheme(id, customText, includeDeepCuts);
       allItems.push(...items);
     } catch {
       warnings.push(`No se pudo cargar ${getSubThemeLabel(id)}.`);

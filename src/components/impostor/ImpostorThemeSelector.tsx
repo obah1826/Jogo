@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Check, Loader2, Shuffle, Sparkles, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Check, Loader2, Search, Shuffle, Sparkles, X } from "lucide-react";
 import {
   fetchDraftPool,
   getCategoryById,
@@ -49,6 +49,8 @@ export function ImpostorThemeSelector({
   const [selectedSubThemes, setSelectedSubThemes] = useState<string[]>(
     initialSubThemes ?? []
   );
+  const [searchQuery, setSearchQuery] = useState("");
+  const [frikiMode, setFrikiMode] = useState(true);
   const [customText, setCustomText] = useState("");
   const [isLoadingPool, setIsLoadingPool] = useState(false);
   const [poolError, setPoolError] = useState<string | null>(null);
@@ -105,7 +107,9 @@ export function ImpostorThemeSelector({
         }
 
         if (themeIds.length > 0) {
-          const res = await fetchDraftPool(themeIds);
+          const res = await fetchDraftPool(themeIds, undefined, [], {
+            includeDeepCuts: frikiMode,
+          });
           if (cancelled) return;
           nextWarnings.push(...res.warnings);
           combinedItems.push(
@@ -161,7 +165,7 @@ export function ImpostorThemeSelector({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [activeCategory, selectedSubThemes, wordPoolCount]);
+  }, [activeCategory, selectedSubThemes, wordPoolCount, frikiMode]);
 
   const handleToggleSubTheme = (subId: string) => {
     setPoolError(null);
@@ -237,16 +241,27 @@ export function ImpostorThemeSelector({
     ...THEME_CATEGORIES.map((c) => ({ id: c.id as SelectorTabId, label: c.label })),
   ];
 
-  const subThemeCards =
-    activeCategory === "mimicry"
-      ? CHARADAS_MIMICRY_PACKS.map((p) => ({
-          id: p.id,
-          label: p.label,
-          description: p.description,
-        }))
-      : activeCategory === "custom"
-        ? []
-        : getCategoryById(activeCategory).subThemes;
+  const subThemeCards = useMemo(() => {
+    const raw =
+      activeCategory === "mimicry"
+        ? CHARADAS_MIMICRY_PACKS.map((p) => ({
+            id: p.id,
+            label: p.label,
+            description: p.description,
+            countHint: `${p.items.length}`,
+          }))
+        : activeCategory === "custom"
+          ? []
+          : getCategoryById(activeCategory).subThemes;
+
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return raw;
+    return raw.filter(
+      (s) =>
+        s.label.toLowerCase().includes(q) ||
+        (s.description ?? "").toLowerCase().includes(q)
+    );
+  }, [activeCategory, searchQuery]);
 
   const categoryDescription =
     activeCategory === "mimicry"
@@ -315,6 +330,7 @@ export function ImpostorThemeSelector({
               type="button"
               onClick={() => {
                 setActiveCategory(tab.id);
+                setSearchQuery("");
                 setPoolError(null);
               }}
               className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
@@ -391,13 +407,48 @@ export function ImpostorThemeSelector({
         </div>
       ) : (
         <div className="mt-4">
-          <div className="mb-2 flex items-center justify-between">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-medium text-[#71717A]">
               {categoryDescription}
             </span>
           </div>
 
-          <div className="minimal-scroll grid max-h-52 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+          {/* Search + Modo Friki */}
+          <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Filtrar franquicias o temáticas…"
+                className="w-full rounded-lg border border-zinc-200 bg-[#F8FAFC] py-1.5 pr-8 pl-8 text-xs text-[#09090B] placeholder:text-zinc-400 focus:border-[#2563EB] focus:bg-white focus:outline-none"
+              />
+              {searchQuery ? (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="absolute top-1/2 right-2.5 -translate-y-1/2 text-zinc-400 hover:text-zinc-700"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              ) : null}
+            </div>
+
+            {activeCategory === "anime" || activeCategory === "videojuegos" ? (
+              <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-2.5 py-1.5 text-[11px] font-medium text-[#09090B] hover:border-zinc-300">
+                <input
+                  type="checkbox"
+                  checked={frikiMode}
+                  onChange={(e) => setFrikiMode(e.target.checked)}
+                  className="h-3.5 w-3.5 rounded border-zinc-300 text-[#2563EB] focus:ring-[#2563EB]"
+                />
+                <span>Modo Friki (50–70+ / rebuscados)</span>
+              </label>
+            ) : null}
+          </div>
+
+          <div className="minimal-scroll grid max-h-56 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
             {subThemeCards.map((sub) => {
               const selected = selectedSubThemes.includes(sub.id);
               return (
@@ -412,9 +463,16 @@ export function ImpostorThemeSelector({
                   }`}
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-semibold text-[#09090B]">
-                      {sub.label}
-                    </p>
+                    <div className="flex items-center gap-1.5">
+                      <p className="truncate text-xs font-semibold text-[#09090B]">
+                        {sub.label}
+                      </p>
+                      {sub.countHint ? (
+                        <span className="shrink-0 rounded bg-[#F4F4F5] px-1.5 py-0.5 text-[10px] font-medium text-[#71717A]">
+                          {sub.countHint}
+                        </span>
+                      ) : null}
+                    </div>
                     {sub.description ? (
                       <p className="mt-0.5 truncate text-[11px] text-[#71717A]">
                         {sub.description}

@@ -1,10 +1,12 @@
 export type GridUniverseId =
   | "pokemon"
   | "anime"
+  | "anime_multiverso"
   | "anime_naruto"
   | "anime_db"
   | "anime_onepiece"
   | "anime_jjk_kny"
+  | "videojuegos"
   | "futbol"
   | "superheroes";
 

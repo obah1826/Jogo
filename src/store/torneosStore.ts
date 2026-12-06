@@ -77,6 +77,7 @@ interface TorneosState {
   gameMode: GameMode;
   draftOrderMode: DraftOrderMode;
   showImages: boolean;
+  frikiMode: boolean;
   criteriaMode: CriteriaMode;
   singleCriterion: string;
   slotCriteria: string[];
@@ -122,6 +123,7 @@ interface TorneosState {
   setGameMode: (mode: GameMode) => void;
   setDraftOrderMode: (mode: DraftOrderMode) => void;
   setShowImages: (show: boolean) => void;
+  setFrikiMode: (enabled: boolean) => void;
   setCriteriaMode: (mode: CriteriaMode) => void;
   setSingleCriterion: (criterion: string) => void;
   setSlotCriterion: (slotIndex: number, criterion: string) => void;
@@ -161,6 +163,7 @@ function buildFreshInitialState() {
     gameMode: "draft" as GameMode,
     draftOrderMode: "snake" as DraftOrderMode,
     showImages: true,
+    frikiMode: true,
     criteriaMode: "per_slot" as CriteriaMode,
     singleCriterion: "Mejor en su prime",
     slotCriteria: buildDefaultSlotCriteria(8, "futbol", []),
@@ -363,6 +366,7 @@ export const useTorneosStore = create<TorneosState>()((set, get) => ({
       setGameMode: (mode) => set({ gameMode: mode }),
       setDraftOrderMode: (mode) => set({ draftOrderMode: mode }),
       setShowImages: (show) => set({ showImages: show }),
+      setFrikiMode: (enabled) => set({ frikiMode: enabled }),
       setCriteriaMode: (mode) => set({ criteriaMode: mode }),
       setSingleCriterion: (criterion) => set({ singleCriterion: criterion }),
       setSlotCriterion: (slotIndex, criterion) =>
@@ -409,7 +413,8 @@ export const useTorneosStore = create<TorneosState>()((set, get) => ({
           const { items, warnings } = await fetchDraftPool(
             activeSubThemes,
             state.customText,
-            extraItems
+            extraItems,
+            { includeDeepCuts: state.frikiMode }
           );
 
           const requiredMinimum =

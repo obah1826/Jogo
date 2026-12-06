@@ -1,8 +1,62 @@
+import {
+  getMasterAnimeCount,
+  getMasterGameCount,
+  MASTER_ANIMES,
+  MASTER_VIDEOGAMES,
+} from "@/data/catalog";
 import { ANIME_EXPANDED_CATALOG } from "./datasets/animeExpanded";
 import { VIDEOJUEGOS_EXPANDED_CATALOG } from "./datasets/videojuegosExpanded";
 import { SubThemeOption, ThemeCategoryConfig, ThemeCategoryId } from "./types";
 
+const MASTER_ANIME_SUB_IDS = new Set(MASTER_ANIMES.map((a) => a.subThemeId));
+const MASTER_VG_SUB_IDS = new Set(MASTER_VIDEOGAMES.map((g) => g.subThemeId));
+
+const shonenCount = getMasterAnimeCount("shonen");
+const allAnimeCount = getMasterAnimeCount("all");
+const classicAnimeCount = getMasterAnimeCount("classic");
+const modernAnimeCount = getMasterAnimeCount("modern");
+
+const allGamesCount = getMasterGameCount("all");
+const classicGamesCount = getMasterGameCount("classic");
+const modernGamesCount = getMasterGameCount("modern");
+
 const ANIME_BASE_SUBTHEMES: SubThemeOption[] = [
+  {
+    id: "anime_shonen_mega",
+    label: `Mega Pack Shōnen (${shonenCount}+)`,
+    description: `Todos los shōnen juntos: Dragon Ball, Naruto, One Piece, Bleach, JJK, HxH, KNY, CSM, MHA… (${shonenCount} personajes)`,
+    categoryId: "anime",
+    kind: "characters",
+    countHint: `${shonenCount}`,
+    hasRealImages: false,
+  },
+  {
+    id: "anime_all_master",
+    label: `Todos los Animes (${allAnimeCount}+)`,
+    description: `Las 30 franquicias maestras combinadas (${allAnimeCount} personajes con Modo Friki)`,
+    categoryId: "anime",
+    kind: "characters",
+    countHint: `${allAnimeCount}`,
+    hasRealImages: false,
+  },
+  {
+    id: "anime_classic_master",
+    label: "Animes Clásicos (90s–2000s)",
+    description: "Dragon Ball, Naruto, One Piece, Bleach, Evangelion, Cowboy Bebop, Saint Seiya…",
+    categoryId: "anime",
+    kind: "characters",
+    countHint: `${classicAnimeCount}`,
+    hasRealImages: false,
+  },
+  {
+    id: "anime_modern_master",
+    label: "Animes Modernos (2010s+)",
+    description: "JJK, AoT, Demon Slayer, Chainsaw Man, Solo Leveling, Frieren, Blue Lock…",
+    categoryId: "anime",
+    kind: "characters",
+    countHint: `${modernAnimeCount}`,
+    hasRealImages: false,
+  },
   {
     id: "anime_top",
     label: "Top Popularidad Global",
@@ -10,120 +64,98 @@ const ANIME_BASE_SUBTHEMES: SubThemeOption[] = [
     categoryId: "anime",
     kind: "characters",
     countHint: "75",
+    hasRealImages: true,
   },
-  {
-    id: "dragon_ball",
-    label: "Dragon Ball",
-    description: "Goku, Vegeta, Gohan, Piccolo, Freezer, Cell, Buu, Broly…",
-    categoryId: "anime",
-    kind: "characters",
-    countHint: "55+",
-  },
-  {
-    id: "naruto",
-    label: "Naruto",
-    description: "Aldea de la Hoja, Akatsuki, Pain/Nagato, Hokages",
-    categoryId: "anime",
-    kind: "characters",
-    countHint: "65",
-  },
-  {
-    id: "one_piece",
-    label: "One Piece",
-    description: "Sombrero de Paja, Yonko, Shichibukai, Marina",
-    categoryId: "anime",
-    kind: "characters",
-    countHint: "65",
-  },
-  {
-    id: "jujutsu_kaisen",
-    label: "Jujutsu Kaisen",
-    description: "Gojo, Sukuna, Itadori, Yuta, Toji, Maldiciones",
-    categoryId: "anime",
-    kind: "characters",
-    countHint: "65",
-  },
-  {
-    id: "attack_on_titan",
-    label: "Attack on Titan",
-    description: "Eren, Levi, Mikasa, Titanes, Comandantes",
-    categoryId: "anime",
-    kind: "characters",
-    countHint: "65",
-  },
-  {
-    id: "demon_slayer",
-    label: "Demon Slayer",
-    description: "Pilares, Cazadores y Lunas Superiores",
-    categoryId: "anime",
-    kind: "characters",
-    countHint: "65",
-  },
-  {
-    id: "bleach",
-    label: "Bleach",
-    description: "Shinigamis, Capitanes, Espadas y Quincy",
-    categoryId: "anime",
-    kind: "characters",
-    countHint: "65",
-  },
-  {
-    id: "hunter_x_hunter",
-    label: "Hunter x Hunter",
-    description: "Cazadores, Brigada Fantasma, Hormigas Quimera",
-    categoryId: "anime",
-    kind: "characters",
-    countHint: "65",
-  },
-  ...ANIME_EXPANDED_CATALOG.map((a) => ({
-    id: a.id,
-    label: a.label,
-    description: a.characters
-      .slice(0, 3)
-      .map((c) => c.name)
-      .join(", ") + "…",
+  ...MASTER_ANIMES.map((a) => ({
+    id: a.subThemeId,
+    label: a.title,
+    description:
+      a.characters
+        .slice(0, 4)
+        .map((c) => c.name)
+        .join(", ") + "…",
     categoryId: "anime" as ThemeCategoryId,
     kind: "characters" as const,
     countHint: `${a.characters.length}`,
+    hasRealImages: Boolean(a.anilistId),
   })),
+  ...ANIME_EXPANDED_CATALOG.filter((a) => !MASTER_ANIME_SUB_IDS.has(a.id)).map(
+    (a) => ({
+      id: a.id,
+      label: a.label,
+      description:
+        a.characters
+          .slice(0, 3)
+          .map((c) => c.name)
+          .join(", ") + "…",
+      categoryId: "anime" as ThemeCategoryId,
+      kind: "characters" as const,
+      countHint: `${a.characters.length}`,
+      hasRealImages: Boolean(a.anilistId),
+    })
+  ),
 ];
 
 const VIDEOJUEGOS_SUBTHEMES: SubThemeOption[] = [
   {
-    id: "lol",
-    label: "League of Legends",
-    description: "Todos los campeones de Runaterra",
+    id: "vg_all_master",
+    label: `Todos los Videojuegos (${allGamesCount}+)`,
+    description: `Las 30 sagas gamer maestras combinadas (${allGamesCount} personajes)`,
     categoryId: "videojuegos",
     kind: "characters",
-    countHint: "160+",
+    countHint: `${allGamesCount}`,
+    hasRealImages: false,
   },
   {
-    id: "valorant",
-    label: "Valorant",
-    description: "Todos los agentes jugables",
+    id: "vg_classic_master",
+    label: "Videojuegos Clásicos (Retro & Sagas)",
+    description: "Mario, Zelda, Resident Evil, MK, Street Fighter, Tekken, GTA, Final Fantasy, MGS…",
     categoryId: "videojuegos",
     kind: "characters",
-    countHint: "25+",
+    countHint: `${classicGamesCount}`,
+    hasRealImages: false,
   },
   {
-    id: "resident_evil",
-    label: "Resident Evil",
-    description: "Leon, Jill, Chris, Wesker, Ada, Nemesis…",
+    id: "vg_modern_master",
+    label: "Videojuegos Modernos",
+    description: "Elden Ring, Cyberpunk, Valorant, Genshin Impact, Hollow Knight, Persona, TLOU…",
     categoryId: "videojuegos",
     kind: "characters",
-    countHint: "20",
+    countHint: `${modernGamesCount}`,
+    hasRealImages: false,
   },
-  ...VIDEOJUEGOS_EXPANDED_CATALOG.map((g) => ({
-    id: g.id,
-    label: g.label,
-    description: g.characters
-      .slice(0, 3)
-      .map((c) => c.name)
-      .join(", ") + "…",
+  ...MASTER_VIDEOGAMES.map((g) => ({
+    id: g.subThemeId,
+    label: g.title,
+    description:
+      g.subThemeId === "lol"
+        ? "Todos los campeones de Runaterra (Riot Data Dragon)"
+        : g.subThemeId === "valorant"
+          ? "Todos los agentes jugables + lore extendido"
+          : g.characters
+              .slice(0, 4)
+              .map((c) => c.name)
+              .join(", ") + "…",
     categoryId: "videojuegos" as ThemeCategoryId,
     kind: "characters" as const,
-    countHint: `${g.characters.length}`,
+    countHint: g.subThemeId === "lol" ? "165+" : `${g.characters.length}`,
+    hasRealImages: g.subThemeId === "lol" || g.subThemeId === "valorant",
   })),
+  ...VIDEOJUEGOS_EXPANDED_CATALOG.filter((g) => !MASTER_VG_SUB_IDS.has(g.id)).map(
+    (g) => ({
+      id: g.id,
+      label: g.label,
+      description:
+        g.characters
+          .slice(0, 3)
+          .map((c) => c.name)
+          .join(", ") + "…",
+      categoryId: "videojuegos" as ThemeCategoryId,
+      kind: "characters" as const,
+      countHint: `${g.characters.length}`,
+      hasRealImages: false,
+    })
+  ),
   {
     id: "steam_popular",
     label: "Steam Populares y Destacados",
@@ -131,6 +163,7 @@ const VIDEOJUEGOS_SUBTHEMES: SubThemeOption[] = [
     categoryId: "videojuegos",
     kind: "titles",
     countHint: "40+",
+    hasRealImages: true,
   },
   {
     id: "freetogame",
@@ -139,6 +172,7 @@ const VIDEOJUEGOS_SUBTHEMES: SubThemeOption[] = [
     categoryId: "videojuegos",
     kind: "titles",
     countHint: "100+",
+    hasRealImages: true,
   },
   {
     id: "ftg_shooter",
@@ -147,6 +181,7 @@ const VIDEOJUEGOS_SUBTHEMES: SubThemeOption[] = [
     categoryId: "videojuegos",
     kind: "titles",
     countHint: "60+",
+    hasRealImages: true,
   },
   {
     id: "ftg_rpg",
@@ -155,6 +190,7 @@ const VIDEOJUEGOS_SUBTHEMES: SubThemeOption[] = [
     categoryId: "videojuegos",
     kind: "titles",
     countHint: "60+",
+    hasRealImages: true,
   },
   {
     id: "ftg_strategy",
@@ -163,6 +199,7 @@ const VIDEOJUEGOS_SUBTHEMES: SubThemeOption[] = [
     categoryId: "videojuegos",
     kind: "titles",
     countHint: "50+",
+    hasRealImages: true,
   },
 ];
 
@@ -176,7 +213,8 @@ export const THEME_CATEGORIES: ThemeCategoryConfig[] = [
       {
         id: "futbol_todos",
         label: "Futbolistas · Todas las Posiciones",
-        description: "92 jugadores emparejados automáticamente por puesto (Arquero, Defensa, Medio, Delantero)",
+        description:
+          "92 jugadores emparejados automáticamente por puesto (Arquero, Defensa, Medio, Delantero)",
         categoryId: "futbol",
         kind: "characters",
         countHint: "92",
@@ -216,7 +254,8 @@ export const THEME_CATEGORIES: ThemeCategoryConfig[] = [
       {
         id: "futbol_equipos",
         label: "Equipos / Clubes de Fútbol",
-        description: "Real Madrid, Barcelona, Bayern, Boca, Nacional, Millonarios…",
+        description:
+          "Real Madrid, Barcelona, Bayern, Boca, Nacional, Millonarios…",
         categoryId: "futbol",
         kind: "titles",
         countHint: "32",
@@ -248,7 +287,8 @@ export const THEME_CATEGORIES: ThemeCategoryConfig[] = [
       {
         id: "novelas_colombia",
         label: "Novelas Colombianas",
-        description: "Betty la fea, Pedro el Escamoso, Café, Pasión de Gavilanes…",
+        description:
+          "Betty la fea, Pedro el Escamoso, Café, Pasión de Gavilanes…",
         categoryId: "colombia",
         kind: "titles",
         countHint: "24",
@@ -259,14 +299,14 @@ export const THEME_CATEGORIES: ThemeCategoryConfig[] = [
     id: "videojuegos",
     label: "Videojuegos",
     description:
-      "Franquicias de personajes, títulos de Steam/FreeToGame o busca cualquier juego.",
+      "30 sagas gamer (1,620+ personajes), títulos de Steam/FreeToGame o busca cualquier juego.",
     subThemes: VIDEOJUEGOS_SUBTHEMES,
   },
   {
     id: "anime",
     label: "Anime",
     description:
-      "Más de 25 animes icónicos pre-cargados y buscador en vivo para añadir cualquier serie.",
+      "34 animes (1,630+ personajes), Mega Pack Shōnen 1,300+ y buscador en vivo.",
     subThemes: ANIME_BASE_SUBTHEMES,
   },
   {
@@ -274,17 +314,17 @@ export const THEME_CATEGORIES: ThemeCategoryConfig[] = [
     label: "Pokémon",
     description: "Criaturas oficiales por región (Gen 1 a Gen 9) o icónicos.",
     subThemes: [
-      { id: "pkmn_gen1", label: "Gen 1 · Kanto", categoryId: "pokemon", kind: "characters", countHint: "151" },
-      { id: "pkmn_gen2", label: "Gen 2 · Johto", categoryId: "pokemon", kind: "characters", countHint: "100" },
-      { id: "pkmn_gen3", label: "Gen 3 · Hoenn", categoryId: "pokemon", kind: "characters", countHint: "135" },
-      { id: "pkmn_gen4", label: "Gen 4 · Sinnoh", categoryId: "pokemon", kind: "characters", countHint: "107" },
-      { id: "pkmn_gen5", label: "Gen 5 · Unova", categoryId: "pokemon", kind: "characters", countHint: "156" },
-      { id: "pkmn_gen6", label: "Gen 6 · Kalos", categoryId: "pokemon", kind: "characters", countHint: "72" },
-      { id: "pkmn_gen7", label: "Gen 7 · Alola", categoryId: "pokemon", kind: "characters", countHint: "88" },
-      { id: "pkmn_gen8", label: "Gen 8 · Galar", categoryId: "pokemon", kind: "characters", countHint: "96" },
-      { id: "pkmn_gen9", label: "Gen 9 · Paldea", categoryId: "pokemon", kind: "characters", countHint: "120" },
-      { id: "pkmn_iconic", label: "Legendarios e Iniciales", categoryId: "pokemon", kind: "characters", countHint: "66" },
-      { id: "pkmn_all", label: "Todas las Generaciones", categoryId: "pokemon", kind: "characters", countHint: "1025" },
+      { id: "pkmn_gen1", label: "Gen 1 · Kanto", categoryId: "pokemon", kind: "characters", countHint: "151", hasRealImages: true },
+      { id: "pkmn_gen2", label: "Gen 2 · Johto", categoryId: "pokemon", kind: "characters", countHint: "100", hasRealImages: true },
+      { id: "pkmn_gen3", label: "Gen 3 · Hoenn", categoryId: "pokemon", kind: "characters", countHint: "135", hasRealImages: true },
+      { id: "pkmn_gen4", label: "Gen 4 · Sinnoh", categoryId: "pokemon", kind: "characters", countHint: "107", hasRealImages: true },
+      { id: "pkmn_gen5", label: "Gen 5 · Unova", categoryId: "pokemon", kind: "characters", countHint: "156", hasRealImages: true },
+      { id: "pkmn_gen6", label: "Gen 6 · Kalos", categoryId: "pokemon", kind: "characters", countHint: "72", hasRealImages: true },
+      { id: "pkmn_gen7", label: "Gen 7 · Alola", categoryId: "pokemon", kind: "characters", countHint: "88", hasRealImages: true },
+      { id: "pkmn_gen8", label: "Gen 8 · Galar", categoryId: "pokemon", kind: "characters", countHint: "96", hasRealImages: true },
+      { id: "pkmn_gen9", label: "Gen 9 · Paldea", categoryId: "pokemon", kind: "characters", countHint: "120", hasRealImages: true },
+      { id: "pkmn_iconic", label: "Legendarios e Iniciales", categoryId: "pokemon", kind: "characters", countHint: "66", hasRealImages: true },
+      { id: "pkmn_all", label: "Todas las Generaciones", categoryId: "pokemon", kind: "characters", countHint: "1025", hasRealImages: true },
     ],
   },
   {
@@ -292,15 +332,16 @@ export const THEME_CATEGORIES: ThemeCategoryConfig[] = [
     label: "Superhéroes y Villanos",
     description: "Personajes de Marvel, DC Comics y otras editoriales.",
     subThemes: [
-      { id: "marvel", label: "Marvel Comics", categoryId: "superheroes", kind: "characters", countHint: "250+" },
-      { id: "dc", label: "DC Comics", categoryId: "superheroes", kind: "characters", countHint: "150+" },
-      { id: "comics_indie", label: "Otros Cómics e Independientes", description: "Dark Horse, Image, NBC Heroes…", categoryId: "superheroes", kind: "characters", countHint: "80+" },
+      { id: "marvel", label: "Marvel Comics", categoryId: "superheroes", kind: "characters", countHint: "250+", hasRealImages: true },
+      { id: "dc", label: "DC Comics", categoryId: "superheroes", kind: "characters", countHint: "150+", hasRealImages: true },
+      { id: "comics_indie", label: "Otros Cómics e Independientes", description: "Dark Horse, Image, NBC Heroes…", categoryId: "superheroes", kind: "characters", countHint: "80+", hasRealImages: true },
     ],
   },
   {
     id: "cine_series",
     label: "Cine y Series",
-    description: "Los Simpsons, Dr. House, Grey's Anatomy, sagas y buscador en vivo.",
+    description:
+      "Los Simpsons, Dr. House, Grey's Anatomy, sagas y buscador en vivo.",
     subThemes: [
       {
         id: "simpsons",
@@ -309,6 +350,7 @@ export const THEME_CATEGORIES: ThemeCategoryConfig[] = [
         categoryId: "cine_series",
         kind: "characters",
         countHint: "32",
+        hasRealImages: false,
       },
       {
         id: "dr_house",
@@ -317,6 +359,7 @@ export const THEME_CATEGORIES: ThemeCategoryConfig[] = [
         categoryId: "cine_series",
         kind: "characters",
         countHint: "18",
+        hasRealImages: false,
       },
       {
         id: "greys_anatomy",
@@ -325,11 +368,12 @@ export const THEME_CATEGORIES: ThemeCategoryConfig[] = [
         categoryId: "cine_series",
         kind: "characters",
         countHint: "24",
+        hasRealImages: false,
       },
-      { id: "harry_potter", label: "Harry Potter", categoryId: "cine_series", kind: "characters", countHint: "20+" },
-      { id: "star_wars", label: "Star Wars", categoryId: "cine_series", kind: "characters", countHint: "80+" },
-      { id: "rick_morty", label: "Rick & Morty", categoryId: "cine_series", kind: "characters", countHint: "40" },
-      { id: "tv_top", label: "Series Top (TVMaze)", description: "Más de 150 series mejor valoradas", categoryId: "cine_series", kind: "titles", countHint: "150+" },
+      { id: "harry_potter", label: "Harry Potter", categoryId: "cine_series", kind: "characters", countHint: "20+", hasRealImages: true },
+      { id: "star_wars", label: "Star Wars", categoryId: "cine_series", kind: "characters", countHint: "80+", hasRealImages: true },
+      { id: "rick_morty", label: "Rick & Morty", categoryId: "cine_series", kind: "characters", countHint: "40", hasRealImages: true },
+      { id: "tv_top", label: "Series Top (TVMaze)", description: "Más de 150 series mejor valoradas", categoryId: "cine_series", kind: "titles", countHint: "150+", hasRealImages: true },
     ],
   },
   {
@@ -357,7 +401,10 @@ export function getCategoryById(id: ThemeCategoryId): ThemeCategoryConfig {
 }
 
 export function getSubThemeLabel(subThemeId: string): string {
-  if (subThemeId.startsWith("anilist:") || subThemeId.startsWith("jikan-search:")) {
+  if (
+    subThemeId.startsWith("anilist:") ||
+    subThemeId.startsWith("jikan-search:")
+  ) {
     const parts = subThemeId.split(":");
     return parts.slice(2).join(":") || "Anime buscado";
   }
