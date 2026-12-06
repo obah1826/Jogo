@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { Loader2 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
 import { BracketView } from "@/components/torneos/BracketView";
@@ -19,6 +19,18 @@ export default function TorneosPage() {
   );
   const phase = useTorneosStore((s) => s.phase);
   const resetToLobby = useTorneosStore((s) => s.resetToLobby);
+  const resetAllSession = useTorneosStore((s) => s.resetAllSession);
+
+  useEffect(() => {
+    try {
+      window.localStorage.removeItem("jogo-torneos-v4");
+    } catch {
+      // Ignore storage errors
+    }
+    return () => {
+      resetAllSession();
+    };
+  }, [resetAllSession]);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F8FAFC]">

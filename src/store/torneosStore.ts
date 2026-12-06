@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import { persist, createJSONStorage } from "zustand/middleware";
 import {
   DraftItem,
   fetchDraftPool,
@@ -33,16 +32,16 @@ export type TorneosPhase =
   | "comparison"
   | "bracket";
 
-const DEFAULT_SUBTHEMES_BY_CATEGORY: Record<ThemeCategoryId, string[]> = {
-  futbol: ["futbol_todos"],
-  colombia: ["actores_colombia", "novelas_colombia"],
-  cine_series: ["simpsons"],
-  videojuegos: ["lol", "valorant"],
-  anime: ["solo_leveling", "naruto", "dragon_ball"],
-  pokemon: ["pkmn_gen1"],
-  superheroes: ["marvel", "dc"],
-  poderes: ["poderes_iconicos"],
-  custom: ["custom_list"],
+const EMPTY_SUBTHEMES_BY_CATEGORY: Record<ThemeCategoryId, string[]> = {
+  futbol: [],
+  colombia: [],
+  cine_series: [],
+  videojuegos: [],
+  anime: [],
+  pokemon: [],
+  superheroes: [],
+  poderes: [],
+  custom: [],
 };
 
 function buildSyncedCriteria(
@@ -141,67 +140,67 @@ interface TorneosState {
   ) => void;
   backToComparison: () => void;
   resetToLobby: () => void;
+  resetAllSession: () => void;
   clearError: () => void;
 }
 
 const DEFAULT_NAMES = ["Jugador 1", "Jugador 2", "Jugador 3", "Jugador 4"];
+const EMPTY_NAMES = ["", "", "", ""];
 
-export const useTorneosStore = create<TorneosState>()(
-  persist(
-    (set, get) => ({
-      activeCategory: "futbol",
-      subThemesByCategory: { ...DEFAULT_SUBTHEMES_BY_CATEGORY },
-      selectedSubThemes: [...DEFAULT_SUBTHEMES_BY_CATEGORY.futbol],
-      extraItemsByCategory: {},
-      customText: "",
-      poolSize: 16,
-      playerCount: 2,
-      tableCardCount: 4,
-      playerNames: [...DEFAULT_NAMES],
-      gameMode: "draft",
-      draftOrderMode: "snake",
-      showImages: true,
-      criteriaMode: "per_slot",
-      singleCriterion: "Mejor en su prime",
-      slotCriteria: buildDefaultSlotCriteria(
-        8,
-        "futbol",
-        DEFAULT_SUBTHEMES_BY_CATEGORY.futbol
-      ),
+function buildFreshInitialState() {
+  return {
+    activeCategory: "futbol" as ThemeCategoryId,
+    subThemesByCategory: { ...EMPTY_SUBTHEMES_BY_CATEGORY },
+    selectedSubThemes: [] as string[],
+    extraItemsByCategory: {} as Partial<Record<ThemeCategoryId, DraftItem[]>>,
+    customText: "",
+    poolSize: 16 as PoolSize,
+    playerCount: 2 as PlayerCount,
+    tableCardCount: 4 as TableCardCount,
+    playerNames: [...EMPTY_NAMES],
+    gameMode: "draft" as GameMode,
+    draftOrderMode: "snake" as DraftOrderMode,
+    showImages: true,
+    criteriaMode: "per_slot" as CriteriaMode,
+    singleCriterion: "Mejor en su prime",
+    slotCriteria: buildDefaultSlotCriteria(8, "futbol", []),
 
-      phase: "lobby",
-      errorMessage: null,
-      warnings: [],
-      deck: [],
+    phase: "lobby" as TorneosPhase,
+    errorMessage: null as string | null,
+    warnings: [] as string[],
+    deck: [] as DraftItem[],
 
-      players: [],
-      tableCards: [],
-      usedIds: [],
-      seenOnTableIds: [],
-      turnOrder: [],
-      currentTurnIndex: 0,
+    players: [] as DraftPlayer[],
+    tableCards: [] as DraftItem[],
+    usedIds: [] as string[],
+    seenOnTableIds: [] as string[],
+    turnOrder: [] as number[],
+    currentTurnIndex: 0,
 
-      positionWinners: {},
-      bracketOrigin: "direct",
-      bracketRounds: [],
+    positionWinners: {} as Record<number, number | null>,
+    bracketOrigin: "direct" as "direct" | "draft",
+    bracketRounds: [] as BracketMatch[][],
+  };
+}
 
-      setActiveCategory: (category) =>
-        set((state) => {
-          const nextSelected =
-            state.subThemesByCategory?.[category] ??
-            DEFAULT_SUBTHEMES_BY_CATEGORY[category];
-          return {
-            activeCategory: category,
-            selectedSubThemes: [...nextSelected],
-            ...buildSyncedCriteria(
-              category,
-              nextSelected,
-              state.poolSize,
-              state.playerCount
-            ),
-            errorMessage: null,
-          };
-        }),
+export const useTorneosStore = create<TorneosState>()((set, get) => ({
+  ...buildFreshInitialState(),
+
+  setActiveCategory: (category) =>
+    set((state) => {
+      const nextSelected = state.subThemesByCategory?.[category] ?? [];
+      return {
+        activeCategory: category,
+        selectedSubThemes: [...nextSelected],
+        ...buildSyncedCriteria(
+          category,
+          nextSelected,
+          state.poolSize,
+          state.playerCount
+        ),
+        errorMessage: null,
+      };
+    }),
 
       toggleSubTheme: (subThemeId) =>
         set((state) => {
@@ -655,39 +654,6 @@ export const useTorneosStore = create<TorneosState>()(
           positionWinners: {},
           bracketRounds: [],
         }),
-    }),
-    {
-      name: "jogo-torneos-v4",
-      storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({
-        activeCategory: state.activeCategory,
-        subThemesByCategory: state.subThemesByCategory,
-        selectedSubThemes: state.selectedSubThemes,
-        extraItemsByCategory: state.extraItemsByCategory,
-        customText: state.customText,
-        poolSize: state.poolSize,
-        playerCount: state.playerCount,
-        tableCardCount: state.tableCardCount,
-        playerNames: state.playerNames,
-        gameMode: state.gameMode,
-        draftOrderMode: state.draftOrderMode,
-        showImages: state.showImages,
-        criteriaMode: state.criteriaMode,
-        singleCriterion: state.singleCriterion,
-        slotCriteria: state.slotCriteria,
-        phase: state.phase === "loading" ? "lobby" : state.phase,
-        warnings: state.warnings,
-        deck: state.deck,
-        players: state.players,
-        tableCards: state.tableCards,
-        usedIds: state.usedIds,
-        seenOnTableIds: state.seenOnTableIds,
-        turnOrder: state.turnOrder,
-        currentTurnIndex: state.currentTurnIndex,
-        positionWinners: state.positionWinners,
-        bracketOrigin: state.bracketOrigin,
-        bracketRounds: state.bracketRounds,
-      }),
-    }
-  )
-);
+
+      resetAllSession: () => set(buildFreshInitialState()),
+}));
