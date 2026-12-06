@@ -50,7 +50,7 @@ export default function BlindRankingHubPage() {
   const router = useRouter();
 
   // Local Solo / Pass & Play config
-  const [themeLabel, setThemeLabel] = useState("Sin cargar");
+  const [themeLabel, setThemeLabel] = useState("Sin tema seleccionado");
   const [wordPool, setWordPool] = useState<BlindRankingItem[]>([]);
   const [slotsCount, setSlotsCount] = useState<5 | 10>(5);
   const [localPlayerNamesText, setLocalPlayerNamesText] = useState("Jugador 1");

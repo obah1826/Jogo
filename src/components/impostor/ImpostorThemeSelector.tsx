@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Loader2, Sparkles, X } from "lucide-react";
+import { Check, Loader2, Shuffle, Sparkles, X } from "lucide-react";
 import {
   fetchDraftPool,
   getCategoryById,
@@ -45,9 +45,7 @@ export function ImpostorThemeSelector({
     initialCategory ?? (includeMimicryCategory ? "mimicry" : "futbol")
   );
   const [selectedSubThemes, setSelectedSubThemes] = useState<string[]>(
-    initialSubThemes ?? [
-      includeMimicryCategory ? "charadas_acciones" : "futbol_todos",
-    ]
+    initialSubThemes ?? []
   );
   const [customText, setCustomText] = useState("");
   const [isLoadingPool, setIsLoadingPool] = useState(false);
@@ -60,15 +58,26 @@ export function ImpostorThemeSelector({
   }, [onApplyPool]);
 
   const isFirstRenderRef = useRef(true);
+  const prevSelectionCountRef = useRef(selectedSubThemes.length);
 
   useEffect(() => {
     if (activeCategory === "custom") return;
 
     const shouldSkipInitial = isFirstRenderRef.current && wordPoolCount > 0;
     isFirstRenderRef.current = false;
-    if (shouldSkipInitial) return;
+    if (shouldSkipInitial) {
+      prevSelectionCountRef.current = selectedSubThemes.length;
+      return;
+    }
 
-    if (selectedSubThemes.length === 0) return;
+    if (selectedSubThemes.length === 0) {
+      if (prevSelectionCountRef.current > 0 || wordPoolCount > 0) {
+        prevSelectionCountRef.current = 0;
+        onApplyPoolRef.current("Sin tema seleccionado", []);
+      }
+      return;
+    }
+    prevSelectionCountRef.current = selectedSubThemes.length;
 
     let cancelled = false;
     const timer = setTimeout(async () => {
@@ -161,6 +170,36 @@ export function ImpostorThemeSelector({
     );
   };
 
+  const handlePickRandomTheme = () => {
+    setPoolError(null);
+    const allOptions: Array<{ tabId: SelectorTabId; subId: string }> = [];
+    if (includeMimicryCategory) {
+      for (const pack of CHARADAS_MIMICRY_PACKS) {
+        allOptions.push({ tabId: "mimicry", subId: pack.id });
+      }
+    }
+    for (const cat of THEME_CATEGORIES) {
+      if (cat.id === "custom") continue;
+      for (const sub of cat.subThemes) {
+        allOptions.push({ tabId: cat.id, subId: sub.id });
+      }
+    }
+    if (allOptions.length === 0) return;
+
+    const candidates =
+      allOptions.length > selectedSubThemes.length
+        ? allOptions.filter((o) => !selectedSubThemes.includes(o.subId))
+        : allOptions;
+
+    const randBuf = new Uint32Array(1);
+    crypto.getRandomValues(randBuf);
+    const picked = candidates[randBuf[0] % candidates.length];
+    if (!picked) return;
+
+    setActiveCategory(picked.tabId);
+    setSelectedSubThemes([picked.subId]);
+  };
+
   const handleApplyCustom = async () => {
     setPoolError(null);
     setWarnings([]);
@@ -227,17 +266,39 @@ export function ImpostorThemeSelector({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-1.5 text-xs">
-          {isLoadingPool ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#2563EB]" />
-          ) : (
-            <Sparkles className="h-3.5 w-3.5 text-[#2563EB]" />
-          )}
-          <span className="font-medium text-[#09090B]">
-            {wordPoolCount > 0
-              ? `${currentThemeLabel} (${wordPoolCount})`
-              : "Cargando…"}
-          </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={isLoadingPool}
+            onClick={handlePickRandomTheme}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#09090B] transition-colors hover:border-[#2563EB] hover:bg-blue-50/50 hover:text-[#2563EB] disabled:opacity-50"
+          >
+            <Shuffle className="h-3.5 w-3.5" />
+            <span>Aleatorio</span>
+          </button>
+
+          <div className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-1.5 text-xs">
+            {isLoadingPool ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#2563EB]" />
+            ) : (
+              <Sparkles
+                className={`h-3.5 w-3.5 ${
+                  wordPoolCount > 0 ? "text-[#2563EB]" : "text-zinc-400"
+                }`}
+              />
+            )}
+            <span
+              className={`font-medium ${
+                wordPoolCount > 0 ? "text-[#09090B]" : "text-[#71717A]"
+              }`}
+            >
+              {isLoadingPool
+                ? "Cargando…"
+                : wordPoolCount > 0
+                  ? `${currentThemeLabel} (${wordPoolCount})`
+                  : "Sin tema seleccionado"}
+            </span>
+          </div>
         </div>
       </div>
 

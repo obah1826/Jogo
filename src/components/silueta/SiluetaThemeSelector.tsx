@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Loader2, Plus, Search, Sparkles, X } from "lucide-react";
+import { Check, Loader2, Plus, Search, Shuffle, Sparkles, X } from "lucide-react";
 import {
   DraftItem,
   fetchDraftPool,
@@ -86,9 +86,7 @@ export function SiluetaThemeSelector({
 }: SiluetaThemeSelectorProps) {
   const [activeCategory, setActiveCategory] =
     useState<ThemeCategoryId>("pokemon");
-  const [selectedSubThemes, setSelectedSubThemes] = useState<string[]>([
-    "pkmn_iconic",
-  ]);
+  const [selectedSubThemes, setSelectedSubThemes] = useState<string[]>([]);
   const [extraItems, setExtraItems] = useState<DraftItem[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchingOnline, setIsSearchingOnline] = useState(false);
@@ -110,12 +108,28 @@ export function SiluetaThemeSelector({
   }, [onApplyPool]);
 
   const isFirstRenderRef = useRef(true);
+  const prevHasSelectionRef = useRef(
+    selectedSubThemes.length > 0 || extraItems.length >= 3
+  );
 
   useEffect(() => {
     const shouldSkipInitial = isFirstRenderRef.current && wordPoolCount > 0;
     isFirstRenderRef.current = false;
-    if (shouldSkipInitial) return;
-    if (selectedSubThemes.length === 0 && extraItems.length < 3) return;
+    if (shouldSkipInitial) {
+      prevHasSelectionRef.current =
+        selectedSubThemes.length > 0 || extraItems.length >= 3;
+      return;
+    }
+    const hasSelection =
+      selectedSubThemes.length > 0 || extraItems.length >= 3;
+    if (!hasSelection) {
+      if (prevHasSelectionRef.current || wordPoolCount > 0) {
+        prevHasSelectionRef.current = false;
+        onApplyPoolRef.current("Sin tema seleccionado", []);
+      }
+      return;
+    }
+    prevHasSelectionRef.current = true;
 
     let cancelled = false;
     const timer = setTimeout(async () => {
@@ -221,6 +235,35 @@ export function SiluetaThemeSelector({
     setPoolError(null);
   };
 
+  const handlePickRandomTheme = () => {
+    setPoolError(null);
+    const allVisualOptions: Array<{ catId: ThemeCategoryId; subId: string }> =
+      [];
+    for (const catId of VISUAL_CATEGORY_IDS) {
+      const cat = getCategoryById(catId);
+      for (const sub of cat.subThemes) {
+        if (!SVG_ONLY_SUBTHEMES.has(sub.id)) {
+          allVisualOptions.push({ catId, subId: sub.id });
+        }
+      }
+    }
+    if (allVisualOptions.length === 0) return;
+
+    const candidates =
+      allVisualOptions.length > selectedSubThemes.length
+        ? allVisualOptions.filter((o) => !selectedSubThemes.includes(o.subId))
+        : allVisualOptions;
+
+    const randBuf = new Uint32Array(1);
+    crypto.getRandomValues(randBuf);
+    const picked = candidates[randBuf[0] % candidates.length];
+    if (!picked) return;
+
+    handleCategoryChange(picked.catId);
+    setExtraItems([]);
+    setSelectedSubThemes([picked.subId]);
+  };
+
   const categories = useMemo(
     () => THEME_CATEGORIES.filter((c) => VISUAL_CATEGORY_IDS.includes(c.id)),
     []
@@ -266,17 +309,39 @@ export function SiluetaThemeSelector({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-1.5 text-xs">
-          {isLoadingPool ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#2563EB]" />
-          ) : (
-            <Sparkles className="h-3.5 w-3.5 text-[#2563EB]" />
-          )}
-          <span className="font-medium text-[#09090B]">
-            {wordPoolCount > 0
-              ? `${currentThemeLabel} (${wordPoolCount})`
-              : "Cargando…"}
-          </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={isLoadingPool}
+            onClick={handlePickRandomTheme}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#09090B] transition-colors hover:border-[#2563EB] hover:bg-blue-50/50 hover:text-[#2563EB] disabled:opacity-50"
+          >
+            <Shuffle className="h-3.5 w-3.5" />
+            <span>Aleatorio</span>
+          </button>
+
+          <div className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-1.5 text-xs">
+            {isLoadingPool ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#2563EB]" />
+            ) : (
+              <Sparkles
+                className={`h-3.5 w-3.5 ${
+                  wordPoolCount > 0 ? "text-[#2563EB]" : "text-zinc-400"
+                }`}
+              />
+            )}
+            <span
+              className={`font-medium ${
+                wordPoolCount > 0 ? "text-[#09090B]" : "text-[#71717A]"
+              }`}
+            >
+              {isLoadingPool
+                ? "Cargando…"
+                : wordPoolCount > 0
+                  ? `${currentThemeLabel} (${wordPoolCount})`
+                  : "Sin tema seleccionado"}
+            </span>
+          </div>
         </div>
       </div>
 

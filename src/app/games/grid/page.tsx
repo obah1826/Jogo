@@ -8,6 +8,7 @@ import {
   Loader2,
   Play,
   RotateCcw,
+  Shuffle,
   Smartphone,
   Swords,
   Trophy,
@@ -46,18 +47,19 @@ interface LocalGridGame {
 
 export default function GridHubPage() {
   const router = useRouter();
-  const [universeId, setUniverseId] = useState<GridUniverseId>("pokemon");
+  const [universeId, setUniverseId] = useState<GridUniverseId | null>(null);
   const [localMode, setLocalMode] = useState<"solo" | "pass_play">("pass_play");
   const [showSuggestions, setShowSuggestions] = useState(true);
   const [localGame, setLocalGame] = useState<LocalGridGame | null>(null);
 
-  // 1v1 Room forms
+  // Multiplayer Room forms
   const [creatorName, setCreatorName] = useState("");
   const [joinCode, setJoinCode] = useState("");
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const startLocalGame = () => {
+    if (!universeId) return;
     const board = generateValidGridBoard(universeId);
     setLocalGame({
       mode: localMode,
@@ -327,7 +329,7 @@ export default function GridHubPage() {
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-[#71717A] shadow-sm">
             <Grid3X3 className="h-3.5 w-3.5 text-[#2563EB]" />
-            <span>Triqui 3×3 · Solo, Pass &amp; Play o Duelo 1v1</span>
+            <span>Triqui 3×3 · Solo, Equipos o Todos vs Todos</span>
           </div>
 
           <h1 className="mt-4 text-3xl font-bold tracking-tight text-[#09090B]">
@@ -357,9 +359,28 @@ export default function GridHubPage() {
               </h2>
             </div>
 
-            <p className="mt-4 text-xs font-medium text-[#71717A]">
-              1. Elige el universo temático
-            </p>
+            <div className="mt-4 flex items-center justify-between gap-2">
+              <p className="text-xs font-medium text-[#71717A]">
+                1. Elige el universo temático
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  const pool =
+                    GRID_UNIVERSES.length > 1 && universeId
+                      ? GRID_UNIVERSES.filter((u) => u.id !== universeId)
+                      : GRID_UNIVERSES;
+                  const buf = new Uint32Array(1);
+                  crypto.getRandomValues(buf);
+                  const picked = pool[buf[0] % pool.length];
+                  if (picked) setUniverseId(picked.id);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#09090B] hover:border-[#2563EB] hover:bg-blue-50/50 hover:text-[#2563EB]"
+              >
+                <Shuffle className="h-3.5 w-3.5" />
+                <span>Aleatorio</span>
+              </button>
+            </div>
             <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {GRID_UNIVERSES.map((u) => {
                 const active = universeId === u.id;
@@ -400,7 +421,7 @@ export default function GridHubPage() {
                         : "border-zinc-200 bg-white text-[#09090B]"
                     }`}
                   >
-                    1v1 Mesa (X vs O)
+                    Mesa 2J (X vs O)
                   </button>
                   <button
                     type="button"
@@ -450,8 +471,9 @@ export default function GridHubPage() {
             <div className="mt-5 flex justify-end">
               <button
                 type="button"
+                disabled={!universeId}
                 onClick={startLocalGame}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
               >
                 <Play className="h-4 w-4" />
                 <span>Generar Tablero</span>
@@ -459,7 +481,7 @@ export default function GridHubPage() {
             </div>
           </div>
 
-          {/* Right: Online / 2 Phones 1v1 */}
+          {/* Right: Multiplayer Rooms */}
           <div className="space-y-5 lg:col-span-5">
             <form
               onSubmit={handleCreateRoom}
@@ -468,12 +490,12 @@ export default function GridHubPage() {
               <div className="flex items-center gap-2">
                 <Swords className="h-4 w-4 text-[#09090B]" />
                 <h2 className="text-sm font-semibold text-[#09090B]">
-                  Crear Duelo 1v1 (Con Reloj y Salas)
+                  Crear Sala Multijugador (Equipos / FFA)
                 </h2>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-[#71717A]">
-                Juega X vs O desde celulares distintos con límite de tiempo por
-                turno.
+                Juega de 2 a 8 personas en Equipos X vs O o de 2 a 4 en Todos
+                contra Todos con reloj por turno.
               </p>
 
               <input
@@ -497,7 +519,7 @@ export default function GridHubPage() {
                   </>
                 ) : (
                   <>
-                    <span>Crear Sala 1v1</span>
+                    <span>Crear Sala</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </>
                 )}

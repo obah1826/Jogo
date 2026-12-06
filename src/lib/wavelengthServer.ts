@@ -382,7 +382,7 @@ export function createWavelengthRoom(rawName: string): {
     config: {
       scoreMode: "versus",
       totalTurns: 6,
-      selectedPacks: ["wl_clasicos", "wl_cultura_pop", "wl_debate"],
+      selectedPacks: [],
     },
     customSpectrums: [],
     usedSpectrumIds: new Set<string>(),

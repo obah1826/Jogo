@@ -11,6 +11,7 @@ import {
   LogOut,
   Play,
   RotateCcw,
+  Shuffle,
   Swords,
   Trash2,
   Trophy,
@@ -207,7 +208,7 @@ function HigherLowerRoomContent() {
               {code}
             </span>
             <h1 className="mt-4 text-xl font-bold tracking-tight text-[#09090B]">
-              Unirse al Duelo 1v1
+              Unirse a Higher or Lower
             </h1>
             <p className="mt-1 text-xs text-[#71717A]">
               Escribe tu nombre para competir en la misma secuencia de datos.
@@ -282,8 +283,24 @@ function HigherLowerRoomContent() {
     sendAction({ type: "update_config", config: patch });
   };
 
-  const categoryMeta = getCategoryMeta(room.config.categoryId);
-  const canStart = room.players.length >= 2;
+  const categoryMeta = room.config.categoryId
+    ? getCategoryMeta(room.config.categoryId)
+    : null;
+  const canStart =
+    room.players.length >= 2 && Boolean(room.config.categoryId);
+
+  const handlePickRandomCategory = () => {
+    const pool =
+      HIGHER_LOWER_CATEGORIES.length > 1 && room.config.categoryId
+        ? HIGHER_LOWER_CATEGORIES.filter(
+            (c) => c.id !== room.config.categoryId
+          )
+        : HIGHER_LOWER_CATEGORIES;
+    const buf = new Uint32Array(1);
+    crypto.getRandomValues(buf);
+    const picked = pool[buf[0] % pool.length];
+    if (picked) updateConfig({ categoryId: picked.id });
+  };
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
@@ -308,7 +325,7 @@ function HigherLowerRoomContent() {
             <span className="text-xs text-[#71717A]">
               Categoría:{" "}
               <strong className="font-semibold text-[#09090B]">
-                {categoryMeta.label}
+                {categoryMeta ? categoryMeta.label : "Sin categoría"}
               </strong>
             </span>
           </div>
@@ -483,9 +500,22 @@ function HigherLowerRoomContent() {
             </div>
 
             <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm lg:col-span-7">
-              <h2 className="border-b border-zinc-100 pb-3 text-sm font-semibold text-[#09090B]">
-                Categoría y Reglas
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 pb-3">
+                <h2 className="text-sm font-semibold text-[#09090B]">
+                  Categoría y Reglas
+                </h2>
+                {room.me.isCreator ? (
+                  <button
+                    type="button"
+                    disabled={isActing}
+                    onClick={handlePickRandomCategory}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#09090B] hover:border-[#2563EB] hover:bg-blue-50/50 hover:text-[#2563EB]"
+                  >
+                    <Shuffle className="h-3.5 w-3.5" />
+                    <span>Aleatorio</span>
+                  </button>
+                ) : null}
+              </div>
 
               <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {HIGHER_LOWER_CATEGORIES.map((cat) => {
@@ -569,11 +599,13 @@ function HigherLowerRoomContent() {
               {room.me.isCreator ? (
                 <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-4">
                   <span className="text-xs text-[#71717A]">
-                    {!canStart
+                    {room.players.length < 2
                       ? "Esperando al menos 2 jugadores…"
-                      : room.config.playMode === "teams"
-                        ? "Equipos listos (toca tu etiqueta para cambiar de equipo)."
-                        : `${room.players.length} jugadores listos para competir.`}
+                      : !room.config.categoryId
+                        ? "Elige una categoría o pulsa Aleatorio para empezar."
+                        : room.config.playMode === "teams"
+                          ? "Equipos listos (toca tu etiqueta para cambiar de equipo)."
+                          : `${room.players.length} jugadores listos para competir.`}
                   </span>
                   <button
                     type="button"

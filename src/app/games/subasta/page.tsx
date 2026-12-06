@@ -104,14 +104,14 @@ export default function SubastaHubPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
-      <TopNav title="Subasta 1v1" showBackToLobby />
+      <TopNav title="Subasta de Equipos" showBackToLobby />
 
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center px-4 py-10 sm:px-6">
         <PartyGameBanner gameId="subasta" />
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-[#71717A] shadow-sm">
             <Gavel className="h-3.5 w-3.5 text-[#2563EB]" />
-            <span>2 Jugadores · Draft con Presupuesto ($1000)</span>
+            <span>2 a 6 Jugadores · Draft con Presupuesto ($1000)</span>
           </div>
 
           <h1 className="mt-4 text-3xl font-bold tracking-tight text-[#09090B]">

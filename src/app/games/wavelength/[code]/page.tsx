@@ -14,6 +14,7 @@ import {
   RefreshCw,
   RotateCcw,
   Send,
+  Shuffle,
   Trash2,
   Trophy,
 } from "lucide-react";
@@ -588,7 +589,7 @@ function WavelengthRoomContent() {
             {/* Right: Spectrum Packs + Rules */}
             <div className="space-y-5 lg:col-span-7">
               <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
-                <div className="flex items-center justify-between border-b border-zinc-100 pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 pb-3">
                   <div>
                     <h2 className="text-sm font-semibold text-[#09090B]">
                       Paquetes de Espectros ({activeTotalPool} pares)
@@ -597,6 +598,32 @@ function WavelengthRoomContent() {
                       Elige qué tipos de conceptos opuestos saldrán en el dial.
                     </p>
                   </div>
+                  {room.me.isCreator ? (
+                    <button
+                      type="button"
+                      disabled={isActing}
+                      onClick={() => {
+                        const pool =
+                          WAVELENGTH_PACKS.length > 1
+                            ? WAVELENGTH_PACKS.filter(
+                                (p) =>
+                                  !room.config.selectedPacks.includes(p.id) ||
+                                  room.config.selectedPacks.length > 1
+                              )
+                            : WAVELENGTH_PACKS;
+                        const buf = new Uint32Array(1);
+                        crypto.getRandomValues(buf);
+                        const picked = pool[buf[0] % pool.length];
+                        if (picked) {
+                          updateConfig({ selectedPacks: [picked.id] });
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#09090B] hover:border-[#2563EB] hover:bg-blue-50/50 hover:text-[#2563EB]"
+                    >
+                      <Shuffle className="h-3.5 w-3.5" />
+                      <span>Aleatorio</span>
+                    </button>
+                  ) : null}
                 </div>
 
                 <div className="mt-4 space-y-2.5">

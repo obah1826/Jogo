@@ -707,9 +707,11 @@ function SiluetaRoomContent() {
                       <Play className="h-4 w-4" />
                     )}
                     <span>
-                      {room.wordPoolCount < 3
-                        ? "Cargando personajes…"
-                        : "Iniciar Partida"}
+                      {room.wordPoolCount === 0
+                        ? "Elige una temática o Aleatorio…"
+                        : room.wordPoolCount < 3
+                          ? "Faltan personajes (mín. 3)…"
+                          : "Iniciar Partida"}
                     </span>
                   </button>
                 ) : (

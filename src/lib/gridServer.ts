@@ -266,7 +266,7 @@ export function createGridRoom(rawName: string): {
     code,
     phase: "lobby",
     config: {
-      universeId: "pokemon",
+      universeId: null,
       playMode: "teams",
       turnSeconds: 30,
       showSuggestions: true,
@@ -385,7 +385,9 @@ export function getGridPlayerView(
 
   const creator = room.players.find((p) => p.isCreator) ?? room.players[0];
   const opponent = room.players.find((p) => p.id !== me.id) ?? null;
-  const universe = getGridUniverse(room.config.universeId);
+  const universe = room.config.universeId
+    ? getGridUniverse(room.config.universeId)
+    : null;
 
   const matchingWinners =
     room.winnerMark && room.winnerMark !== "DRAW"
@@ -411,7 +413,7 @@ export function getGridPlayerView(
   }));
 
   let cellExamples: string[][] | null = null;
-  if (room.phase === "finished" && room.board) {
+  if (room.phase === "finished" && room.board && universe) {
     cellExamples = room.board.cells.map((cell) => {
       const rTag = room.board!.rows[cell.row].id;
       const cTag = room.board!.cols[cell.col].id;
@@ -456,7 +458,7 @@ export function getGridPlayerView(
     winningLine: room.winningLine,
     usedEntityIds: [...room.usedEntityIds],
     candidateNames:
-      room.config.showSuggestions || room.phase === "finished"
+      universe && (room.config.showSuggestions || room.phase === "finished")
         ? universe.entities.map((e) => e.name).sort()
         : [],
     cellExamples,
@@ -562,6 +564,13 @@ export function handleGridAction(
         syncMarksForMode(room);
       }
 
+      if (!room.config.universeId) {
+        throw new GridRoomError(
+          "Selecciona un universo o pulsa Aleatorio antes de empezar.",
+          400
+        );
+      }
+
       room.board = generateValidGridBoard(room.config.universeId);
       room.usedEntityIds.clear();
       room.winnerMark = null;
@@ -599,6 +608,9 @@ export function handleGridAction(
         throw new GridRoomError("Esa casilla ya está ocupada.", 409);
       }
 
+      if (!room.config.universeId) {
+        throw new GridRoomError("No hay un universo seleccionado.", 409);
+      }
       const universe = getGridUniverse(room.config.universeId);
       const rowTag = room.board.rows[action.row];
       const colTag = room.board.cols[action.col];

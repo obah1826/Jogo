@@ -8,6 +8,7 @@ import {
   Loader2,
   Play,
   RotateCcw,
+  Shuffle,
   Smartphone,
   Swords,
   TrendingUp,
@@ -56,21 +57,25 @@ interface SoloRunState {
 export default function HigherLowerHubPage() {
   const router = useRouter();
   const [selectedCategory, setSelectedCategory] =
-    useState<HigherLowerCategoryId>("google_searches");
+    useState<HigherLowerCategoryId | null>(null);
   const [soloLives, setSoloLives] = useState<1 | 3>(1);
   const [soloRun, setSoloRun] = useState<SoloRunState | null>(null);
 
-  // 1v1 Room forms
+  // Multiplayer Room forms
   const [creatorName, setCreatorName] = useState("");
   const [joinCode, setJoinCode] = useState("");
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const recordKey = `jogo-hl-record-${selectedCategory}`;
+  const recordKey = selectedCategory
+    ? `jogo-hl-record-${selectedCategory}`
+    : "jogo-hl-record-none";
   const { value: savedRecordRaw } = useClientStorageItem(recordKey);
-  const savedRecord = savedRecordRaw ? Number(savedRecordRaw) || 0 : 0;
+  const savedRecord =
+    selectedCategory && savedRecordRaw ? Number(savedRecordRaw) || 0 : 0;
 
   const startSoloRun = (catId = selectedCategory, maxLives = soloLives) => {
+    if (!catId) return;
     const deck = shuffleDeck(getItemsForCategory(catId));
     setSoloRun({
       categoryId: catId,
@@ -265,7 +270,7 @@ export default function HigherLowerHubPage() {
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-[#71717A] shadow-sm">
             <TrendingUp className="h-3.5 w-3.5 text-[#2563EB]" />
-            <span>Estadísticas · Solo o Duelo 1v1</span>
+            <span>Estadísticas · Solo, FFA o Equipos</span>
           </div>
 
           <h1 className="mt-4 text-3xl font-bold tracking-tight text-[#09090B]">
@@ -299,9 +304,30 @@ export default function HigherLowerHubPage() {
               </span>
             </div>
 
-            <p className="mt-3 text-xs font-medium text-[#71717A]">
-              1. Elige una categoría estadística
-            </p>
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <p className="text-xs font-medium text-[#71717A]">
+                1. Elige una categoría estadística
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  const pool =
+                    HIGHER_LOWER_CATEGORIES.length > 1 && selectedCategory
+                      ? HIGHER_LOWER_CATEGORIES.filter(
+                          (c) => c.id !== selectedCategory
+                        )
+                      : HIGHER_LOWER_CATEGORIES;
+                  const buf = new Uint32Array(1);
+                  crypto.getRandomValues(buf);
+                  const picked = pool[buf[0] % pool.length];
+                  if (picked) setSelectedCategory(picked.id);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#09090B] hover:border-[#2563EB] hover:bg-blue-50/50 hover:text-[#2563EB]"
+              >
+                <Shuffle className="h-3.5 w-3.5" />
+                <span>Aleatorio</span>
+              </button>
+            </div>
             <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {HIGHER_LOWER_CATEGORIES.map((cat) => {
                 const active = selectedCategory === cat.id;
@@ -356,8 +382,9 @@ export default function HigherLowerHubPage() {
 
               <button
                 type="button"
+                disabled={!selectedCategory}
                 onClick={() => startSoloRun()}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
               >
                 <Play className="h-4 w-4" />
                 <span>Empezar Racha</span>
@@ -365,7 +392,7 @@ export default function HigherLowerHubPage() {
             </div>
           </div>
 
-          {/* Right: 1v1 Room Duel */}
+          {/* Right: Multiplayer Room */}
           <div className="space-y-5 lg:col-span-5">
             <form
               onSubmit={handleCreateRoom}
@@ -374,12 +401,12 @@ export default function HigherLowerHubPage() {
               <div className="flex items-center gap-2">
                 <Swords className="h-4 w-4 text-[#09090B]" />
                 <h2 className="text-sm font-semibold text-[#09090B]">
-                  Crear Duelo 1v1 (Mismo Mazo)
+                  Crear Sala Multijugador (Mismo Mazo)
                 </h2>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-[#71717A]">
-                Compite contra otro jugador en el mismo orden de tarjetas. Gana
-                la racha más larga.
+                Compite contra tus amigos (2 a 12 jugadores) en FFA o Equipos A
+                vs B con el mismo orden de tarjetas.
               </p>
 
               <input
@@ -403,7 +430,7 @@ export default function HigherLowerHubPage() {
                   </>
                 ) : (
                   <>
-                    <span>Crear Sala 1v1</span>
+                    <span>Crear Sala</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </>
                 )}
@@ -417,7 +444,7 @@ export default function HigherLowerHubPage() {
               <div className="flex items-center gap-2">
                 <Smartphone className="h-4 w-4 text-[#2563EB]" />
                 <h2 className="text-sm font-semibold text-[#09090B]">
-                  Unirse a Duelo 1v1
+                  Unirse a Sala
                 </h2>
               </div>
 

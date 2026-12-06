@@ -289,7 +289,7 @@ export function createHLRoom(rawName: string): {
     code,
     phase: "lobby",
     config: {
-      categoryId: "google_searches",
+      categoryId: null,
       lives: 1,
       playMode: "ffa",
     },
@@ -545,6 +545,12 @@ export function handleHLAction(
         }
       }
 
+      if (!room.config.categoryId) {
+        throw new HigherLowerRoomError(
+          "Selecciona una categoría o usa Aleatorio antes de empezar.",
+          400
+        );
+      }
       const items = getItemsForCategory(room.config.categoryId);
       room.deck = shuffleItems(items);
       room.phase = "playing";

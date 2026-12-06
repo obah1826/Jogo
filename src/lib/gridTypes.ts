@@ -45,7 +45,7 @@ export interface GridCellState {
 export type GridPhase = "lobby" | "playing" | "finished";
 
 export interface GridConfig {
-  universeId: GridUniverseId;
+  universeId: GridUniverseId | null;
   playMode: GridPlayMode;
   turnSeconds: 0 | 20 | 30 | 45;
   showSuggestions: boolean;

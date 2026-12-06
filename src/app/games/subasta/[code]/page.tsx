@@ -429,8 +429,6 @@ function SubastaRoomContent() {
                 <ImpostorThemeSelector
                   currentThemeLabel={room.themeLabel}
                   wordPoolCount={room.wordPoolCount}
-                  initialCategory="pokemon"
-                  initialSubThemes={["pkmn_iconic"]}
                   onApplyPool={handleApplyPool}
                 />
               ) : (
@@ -670,9 +668,11 @@ function SubastaRoomContent() {
                     <span>
                       {room.players.length < 2
                         ? "Esperando jugadores (mín. 2)…"
-                        : room.wordPoolCount < minRequiredPool
-                          ? "Cargando personajes…"
-                          : "Iniciar Subasta"}
+                        : room.wordPoolCount === 0
+                          ? "Elige una temática o Aleatorio…"
+                          : room.wordPoolCount < minRequiredPool
+                            ? `Faltan personajes (mín. ${minRequiredPool})…`
+                            : "Iniciar Subasta"}
                     </span>
                   </button>
                 ) : (

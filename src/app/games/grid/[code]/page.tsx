@@ -13,6 +13,7 @@ import {
   LogOut,
   Play,
   RotateCcw,
+  Shuffle,
   Trash2,
   Trophy,
 } from "lucide-react";
@@ -297,15 +298,29 @@ function GridRoomContent() {
     sendAction({ type: "update_config", config: patch });
   };
 
-  const universe = getGridUniverse(room.config.universeId);
+  const universe = room.config.universeId
+    ? getGridUniverse(room.config.universeId)
+    : null;
   const isMyTurn =
     room.phase === "playing" &&
     (room.currentTurnPlayerId
       ? room.me.id === room.currentTurnPlayerId
       : room.me.mark === room.currentTurnMark);
   const canStart =
+    Boolean(room.config.universeId) &&
     room.players.length >= 2 &&
     (room.config.playMode === "teams" || room.players.length <= 4);
+
+  const handlePickRandomUniverse = () => {
+    const pool =
+      GRID_UNIVERSES.length > 1 && room.config.universeId
+        ? GRID_UNIVERSES.filter((u) => u.id !== room.config.universeId)
+        : GRID_UNIVERSES;
+    const buf = new Uint32Array(1);
+    crypto.getRandomValues(buf);
+    const picked = pool[buf[0] % pool.length];
+    if (picked) updateConfig({ universeId: picked.id });
+  };
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
@@ -330,7 +345,7 @@ function GridRoomContent() {
             <span className="text-xs text-[#71717A]">
               Universo:{" "}
               <strong className="font-semibold text-[#09090B]">
-                {universe.label}
+                {universe ? universe.label : "Sin universo"}
               </strong>
             </span>
           </div>
@@ -501,9 +516,22 @@ function GridRoomContent() {
             </div>
 
             <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm lg:col-span-7">
-              <h2 className="border-b border-zinc-100 pb-3 text-sm font-semibold text-[#09090B]">
-                Universo y Reglas
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 pb-3">
+                <h2 className="text-sm font-semibold text-[#09090B]">
+                  Universo y Reglas
+                </h2>
+                {room.me.isCreator ? (
+                  <button
+                    type="button"
+                    disabled={isActing}
+                    onClick={handlePickRandomUniverse}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#09090B] hover:border-[#2563EB] hover:bg-blue-50/50 hover:text-[#2563EB]"
+                  >
+                    <Shuffle className="h-3.5 w-3.5" />
+                    <span>Aleatorio</span>
+                  </button>
+                ) : null}
+              </div>
 
               <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {GRID_UNIVERSES.map((u) => {
@@ -625,7 +653,9 @@ function GridRoomContent() {
                   <span className="text-xs text-[#71717A]">
                     {room.players.length < 2
                       ? "Esperando al menos 2 jugadores…"
-                      : "Todo listo para generar el Grid 3×3."}
+                      : !room.config.universeId
+                        ? "Elige un universo o pulsa Aleatorio."
+                        : "Todo listo para generar el Grid 3×3."}
                   </span>
                   <button
                     type="button"

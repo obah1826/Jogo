@@ -500,7 +500,7 @@ export function createSiluetaRoom(rawName: string): {
     code,
     phase: "lobby",
     round: 0,
-    themeLabel: "Legendarios e Iniciales",
+    themeLabel: "Sin tema seleccionado",
     wordPool: [],
     usedCharacterIds: new Set<string>(),
     config: {
@@ -667,6 +667,14 @@ function applyConfigUpdate(
 
   if (Array.isArray(wordPool)) {
     const clean = sanitizeWordPool(wordPool);
+    if (clean.length === 0) {
+      room.wordPool = [];
+      room.usedCharacterIds.clear();
+      if (!themeLabel) {
+        room.themeLabel = "Sin tema seleccionado";
+      }
+      return;
+    }
     if (clean.length < 3) {
       throw new SiluetaRoomError(
         "Se necesitan al menos 3 personajes con imagen válida.",

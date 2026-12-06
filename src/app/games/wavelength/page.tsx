@@ -111,7 +111,7 @@ export default function WavelengthHubPage() {
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-[#71717A] shadow-sm">
             <Gauge className="h-3.5 w-3.5 text-[#2563EB]" />
-            <span>Duelo 1v1 · Online y Presencial</span>
+            <span>2 a 12 Jugadores · Online y Presencial</span>
           </div>
 
           <h1 className="mt-4 text-3xl font-bold tracking-tight text-[#09090B]">
@@ -164,11 +164,11 @@ export default function WavelengthHubPage() {
                 <Plus className="h-5 w-5" />
               </div>
               <h2 className="mt-5 text-lg font-semibold tracking-tight text-[#09090B]">
-                Crear Sala 1v1
+                Crear Sala Multijugador
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-[#71717A]">
-                Crea la sala, elige modo Cooperativo o Competitivo 1v1 y
-                comparte el código o QR con tu pareja o amigo.
+                Crea la sala, elige modo Todos vs Todos, Equipos A vs B o
+                Cooperativo y comparte el código o QR con tu grupo.
               </p>
 
               <div className="mt-4">

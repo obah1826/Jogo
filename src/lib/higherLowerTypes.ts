@@ -35,7 +35,7 @@ export type HigherLowerPlayMode = "ffa" | "teams";
 export type HigherLowerTeamId = "A" | "B";
 
 export interface HigherLowerConfig {
-  categoryId: HigherLowerCategoryId;
+  categoryId: HigherLowerCategoryId | null;
   lives: 1 | 3;
   playMode: HigherLowerPlayMode;
 }
