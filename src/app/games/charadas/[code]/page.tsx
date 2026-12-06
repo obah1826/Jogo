@@ -208,13 +208,6 @@ function CharadasRoomContent() {
       }
 
       setClientStorageItem(storageKey, payload.playerToken);
-      setClientStorageItem(
-        "jogo-charadas-last-session",
-        JSON.stringify({
-          code,
-          label: `${nickname.trim()} · Sala ${code}`,
-        })
-      );
     } catch (err) {
       setJoinError(
         err instanceof Error ? err.message : "Error al unirse a la sala."

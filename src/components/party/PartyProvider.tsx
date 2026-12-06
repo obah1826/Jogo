@@ -170,9 +170,6 @@ export function PartyProvider({ children }: { children: ReactNode }) {
 
       const a = view.myAssignment;
       setClientStorageItem(a.storageKey, a.token);
-      if (a.lastSessionKey && a.lastSessionLabel) {
-        setClientStorageItem(a.lastSessionKey, a.lastSessionLabel);
-      }
       setIsDrawerOpen(false);
       router.push(a.route);
     },

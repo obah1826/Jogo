@@ -11,44 +11,13 @@ import {
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
 import { PartyGameBanner } from "@/components/party/PartyGameBanner";
-import { useParty } from "@/components/party/PartyProvider";
-import {
-  setClientStorageItem,
-  useClientStorageItem,
-} from "@/lib/useImpostorSync";
-
-interface SavedSession {
-  role: "host" | "player";
-  code: string;
-  label: string;
-}
+import { setClientStorageItem } from "@/lib/useImpostorSync";
 
 export default function ImpostorHubPage() {
   const router = useRouter();
-  const { party } = useParty();
   const [joinCode, setJoinCode] = useState("");
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const { value: savedSessionRaw } = useClientStorageItem(
-    "jogo-impostor-last-session"
-  );
-
-  let savedSession: SavedSession | null = null;
-  if (savedSessionRaw) {
-    try {
-      const parsed = JSON.parse(savedSessionRaw) as SavedSession;
-      if (
-        parsed?.code &&
-        parsed?.role &&
-        (!party || party.activeLaunch?.roomCode === parsed.code)
-      ) {
-        savedSession = parsed;
-      }
-    } catch {
-      savedSession = null;
-    }
-  }
 
   const handleCreateRoom = async () => {
     setError(null);
@@ -67,14 +36,6 @@ export default function ImpostorHubPage() {
       setClientStorageItem(
         `jogo-impostor-host-${data.code}`,
         data.hostToken
-      );
-      setClientStorageItem(
-        "jogo-impostor-last-session",
-        JSON.stringify({
-          role: "host",
-          code: data.code,
-          label: `Anfitrión · Sala ${data.code}`,
-        })
       );
       router.push(`/games/impostor/host/${data.code}`);
     } catch (err) {
@@ -117,33 +78,6 @@ export default function ImpostorHubPage() {
             ver su palabra secreta y votar en privado.
           </p>
         </div>
-
-        {savedSession ? (
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 shadow-sm">
-            <div>
-              <p className="text-xs font-medium text-[#71717A]">
-                Sesión reciente detectada
-              </p>
-              <p className="text-sm font-semibold text-[#09090B]">
-                {savedSession.label}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() =>
-                router.push(
-                  savedSession.role === "host"
-                    ? `/games/impostor/host/${savedSession.code}`
-                    : `/games/impostor/play/${savedSession.code}`
-                )
-              }
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold text-[#09090B] transition-colors hover:border-zinc-300 hover:bg-zinc-100"
-            >
-              <span>Volver a la sala</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        ) : null}
 
         {error ? (
           <div className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">

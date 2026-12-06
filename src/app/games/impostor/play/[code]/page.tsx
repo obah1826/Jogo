@@ -120,14 +120,6 @@ function ImpostorPlayerContent() {
       }
 
       setClientStorageItem(storageKey, payload.playerToken);
-      setClientStorageItem(
-        "jogo-impostor-last-session",
-        JSON.stringify({
-          role: "player",
-          code,
-          label: `Jugador (${nickname.trim()}) · Sala ${code}`,
-        })
-      );
     } catch (err) {
       setJoinError(
         err instanceof Error ? err.message : "Error al unirse a la sala."

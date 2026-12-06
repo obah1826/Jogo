@@ -203,13 +203,6 @@ function SiluetaRoomContent() {
       }
 
       setClientStorageItem(storageKey, payload.playerToken);
-      setClientStorageItem(
-        "jogo-silueta-last-session",
-        JSON.stringify({
-          code,
-          label: `${nickname.trim()} · Sala ${code}`,
-        })
-      );
     } catch (err) {
       setJoinError(
         err instanceof Error ? err.message : "Error al entrar a la sala."

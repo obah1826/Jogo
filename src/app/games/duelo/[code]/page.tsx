@@ -149,13 +149,6 @@ function DueloRoomContent() {
       }
 
       setClientStorageItem(storageKey, payload.playerToken);
-      setClientStorageItem(
-        "jogo-duelo-last-session",
-        JSON.stringify({
-          code,
-          label: `${nickname.trim()} · Sala ${code}`,
-        })
-      );
     } catch (err) {
       setJoinError(
         err instanceof Error ? err.message : "Error al entrar al duelo."

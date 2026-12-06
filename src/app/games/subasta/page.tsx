@@ -11,43 +11,14 @@ import {
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
 import { PartyGameBanner } from "@/components/party/PartyGameBanner";
-import { useParty } from "@/components/party/PartyProvider";
-import {
-  setClientStorageItem,
-  useClientStorageItem,
-} from "@/lib/useImpostorSync";
-
-interface SavedSubastaSession {
-  code: string;
-  label: string;
-}
+import { setClientStorageItem } from "@/lib/useImpostorSync";
 
 export default function SubastaHubPage() {
   const router = useRouter();
-  const { party } = useParty();
   const [creatorName, setCreatorName] = useState("");
   const [joinCode, setJoinCode] = useState("");
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const { value: savedSessionRaw } = useClientStorageItem(
-    "jogo-subasta-last-session"
-  );
-
-  let savedSession: SavedSubastaSession | null = null;
-  if (savedSessionRaw) {
-    try {
-      const parsed = JSON.parse(savedSessionRaw) as SavedSubastaSession;
-      if (
-        parsed?.code &&
-        (!party || party.activeLaunch?.roomCode === parsed.code)
-      ) {
-        savedSession = parsed;
-      }
-    } catch {
-      savedSession = null;
-    }
-  }
 
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault();
@@ -76,13 +47,6 @@ export default function SubastaHubPage() {
       setClientStorageItem(
         `jogo-subasta-player-${data.code}`,
         data.playerToken
-      );
-      setClientStorageItem(
-        "jogo-subasta-last-session",
-        JSON.stringify({
-          code: data.code,
-          label: `${creatorName.trim()} · Sala ${data.code}`,
-        })
       );
       router.push(`/games/subasta/${data.code}`);
     } catch (err) {
@@ -124,29 +88,6 @@ export default function SubastaHubPage() {
             presupuesto para el resto del draft.
           </p>
         </div>
-
-        {savedSession ? (
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 shadow-sm">
-            <div>
-              <p className="text-xs font-medium text-[#71717A]">
-                Subasta reciente detectada
-              </p>
-              <p className="text-sm font-semibold text-[#09090B]">
-                {savedSession.label}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() =>
-                router.push(`/games/subasta/${savedSession.code}`)
-              }
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold text-[#09090B] transition-colors hover:bg-zinc-100"
-            >
-              <span>Volver a la subasta</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        ) : null}
 
         {error ? (
           <div className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
