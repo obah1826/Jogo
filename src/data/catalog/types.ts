@@ -7,6 +7,9 @@ export interface CharacterEntry {
   name: string;
   role: CharacterRole;
   description: string;
+  tags: string[];
+  aliases?: string[];
+  power: number;
   imageUrl?: string | null;
 }
 

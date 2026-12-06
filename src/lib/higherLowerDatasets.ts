@@ -1,3 +1,4 @@
+import { MASTER_ANIMES, MASTER_VIDEOGAMES } from "@/data/catalog";
 import {
   HigherLowerCategoryId,
   HigherLowerItem,
@@ -45,8 +46,8 @@ export const HIGHER_LOWER_CATEGORIES: HigherLowerCategoryMeta[] = [
   },
   {
     id: "power_level",
-    label: "Nivel de Poder (Ficción)",
-    description: "Índice comparativo Jogo de personajes de anime, cómics y juegos.",
+    label: "Nivel de Poder (Ficción · 3,250+)",
+    description: "Índice comparativo Jogo de los 30 animes, 30 videojuegos, Marvel, DC y Pokémon.",
     unitLabel: "pts de poder",
   },
   {
@@ -91,6 +92,49 @@ function buildItems(
     unitLabel,
   }));
 }
+
+function buildCatalogPowerItems(): HigherLowerItem[] {
+  const seen = new Set<string>();
+  const items: HigherLowerItem[] = [];
+  for (const fran of [...MASTER_ANIMES, ...MASTER_VIDEOGAMES]) {
+    for (const c of fran.characters) {
+      const k = c.name.trim().toLowerCase();
+      if (seen.has(k)) continue;
+      seen.add(k);
+      items.push({
+        id: `pw-cat-${c.id}`,
+        name: c.name,
+        subtitle: fran.title,
+        categoryId: "power_level",
+        categoryLabel: "Nivel de Poder (Ficción · 3,250+)",
+        unitLabel: "pts de poder",
+        value: c.power,
+        displayValue: `${c.power.toLocaleString("en-US")} pts`,
+      });
+    }
+  }
+  return items;
+}
+
+const CATALOG_POWER_ITEMS = buildCatalogPowerItems();
+
+const EXTRA_NON_CATALOG_POWER_ITEMS: HigherLowerItem[] = buildItems(
+  "power_level",
+  "Nivel de Poder (Ficción · 3,250+)",
+  "pts de poder",
+  [
+    { id: "pw-arceus", name: "Arceus", subtitle: "Pokémon (Creador)", value: 9200, displayValue: "9,200 pts" },
+    { id: "pw-vegito", name: "Vegito Blue", subtitle: "Dragon Ball Super", value: 9050, displayValue: "9,050 pts" },
+    { id: "pw-superman", name: "Superman", subtitle: "DC Comics", value: 7800, displayValue: "7,800 pts" },
+    { id: "pw-thanos", name: "Thanos (con Guantelete)", subtitle: "Marvel Comics", value: 7500, displayValue: "7,500 pts" },
+    { id: "pw-thor", name: "Thor (Stormbreaker)", subtitle: "Marvel Comics", value: 6400, displayValue: "6,400 pts" },
+    { id: "pw-mewtwo", name: "Mewtwo", subtitle: "Pokémon", value: 3600, displayValue: "3,600 pts" },
+    { id: "pw-ironman", name: "Iron Man (Bleeding Edge)", subtitle: "Marvel", value: 2900, displayValue: "2,900 pts" },
+    { id: "pw-spiderman", name: "Spider-Man", subtitle: "Marvel", value: 1650, displayValue: "1,650 pts" },
+    { id: "pw-batman", name: "Batman (sin prep)", subtitle: "DC Comics", value: 620, displayValue: "620 pts" },
+    { id: "pw-doomslayer", name: "Doom Slayer", subtitle: "DOOM", value: 5600, displayValue: "5,600 pts" },
+  ]
+);
 
 export const HIGHER_LOWER_ITEMS: HigherLowerItem[] = [
   // 1. Google Searches (monthly global millions)
@@ -202,87 +246,9 @@ export const HIGHER_LOWER_ITEMS: HigherLowerItem[] = [
     { id: "bo-coco", name: "Coco (2017)", subtitle: "Pixar", value: 814, displayValue: formatUsdMillions(814) },
   ]),
 
-  // 5. Fictional Power Level (Jogo comparative index)
-  ...buildItems("power_level", "Nivel de Poder (Ficción)", "pts de poder", [
-    { id: "pw-zeno", name: "Zeno-Sama", subtitle: "Dragon Ball Super", value: 10000, displayValue: "10,000 pts" },
-    { id: "pw-whis", name: "Whis", subtitle: "Dragon Ball Super (Ángel)", value: 9600, displayValue: "9,600 pts" },
-    { id: "pw-beerus", name: "Beerus (Bills)", subtitle: "Dios de la Destrucción", value: 9350, displayValue: "9,350 pts" },
-    { id: "pw-arceus", name: "Arceus", subtitle: "Pokémon (Creador)", value: 9200, displayValue: "9,200 pts" },
-    { id: "pw-vegito", name: "Vegito Blue", subtitle: "Dragon Ball Super", value: 9050, displayValue: "9,050 pts" },
-    { id: "pw-freezer-black", name: "Black Freezer", subtitle: "Dragon Ball Super", value: 8900, displayValue: "8,900 pts" },
-    { id: "pw-gohan-beast", name: "Gohan Beast", subtitle: "Dragon Ball Super", value: 8750, displayValue: "8,750 pts" },
-    { id: "pw-goku", name: "Goku (Ultra Instinto)", subtitle: "Dragon Ball Super", value: 8600, displayValue: "8,600 pts" },
-    { id: "pw-vegeta", name: "Vegeta (Ultra Ego)", subtitle: "Dragon Ball Super", value: 8450, displayValue: "8,450 pts" },
-    { id: "pw-broly", name: "Broly (Super Saiyajin Full Power)", subtitle: "Dragon Ball Super", value: 8300, displayValue: "8,300 pts" },
-    { id: "pw-saitama", name: "Saitama", subtitle: "One Punch Man", value: 8200, displayValue: "8,200 pts" },
-    { id: "pw-piccolo-orange", name: "Orange Piccolo", subtitle: "Dragon Ball Super", value: 7950, displayValue: "7,950 pts" },
-    { id: "pw-superman", name: "Superman", subtitle: "DC Comics", value: 7800, displayValue: "7,800 pts" },
-    { id: "pw-thanos", name: "Thanos (con Guantelete)", subtitle: "Marvel Comics", value: 7500, displayValue: "7,500 pts" },
-    { id: "pw-sungjinwoo", name: "Sung Jinwoo (Monarca)", subtitle: "Solo Leveling", value: 6900, displayValue: "6,900 pts" },
-    { id: "pw-thor", name: "Thor (Stormbreaker)", subtitle: "Marvel Comics", value: 6400, displayValue: "6,400 pts" },
-    { id: "pw-aizen", name: "Sosuke Aizen (Hōgyoku)", subtitle: "Bleach", value: 6150, displayValue: "6,150 pts" },
-    { id: "pw-kratos", name: "Kratos", subtitle: "God of War", value: 5900, displayValue: "5,900 pts" },
-    { id: "pw-ichigo", name: "Ichigo Kurosaki (Bankai)", subtitle: "Bleach", value: 5400, displayValue: "5,400 pts" },
-    { id: "pw-naruto", name: "Naruto (Modo Barión)", subtitle: "Naruto Shippuden", value: 5100, displayValue: "5,100 pts" },
-    { id: "pw-sasuke", name: "Sasuke Uchiha (Rinnegan)", subtitle: "Naruto Shippuden", value: 4900, displayValue: "4,900 pts" },
-    { id: "pw-madara", name: "Madara Uchiha (Sabio)", subtitle: "Naruto Shippuden", value: 4700, displayValue: "4,700 pts" },
-    { id: "pw-hashirama", name: "Hashirama Senju", subtitle: "Naruto (Primer Hokage)", value: 4550, displayValue: "4,550 pts" },
-    { id: "pw-gojo", name: "Satoru Gojo", subtitle: "Jujutsu Kaisen", value: 4400, displayValue: "4,400 pts" },
-    { id: "pw-sukuna", name: "Ryomen Sukuna (20 Dedos)", subtitle: "Jujutsu Kaisen", value: 4300, displayValue: "4,300 pts" },
-    { id: "pw-nagato", name: "Nagato / Pain", subtitle: "Naruto Shippuden (Akatsuki)", value: 4200, displayValue: "4,200 pts" },
-    { id: "pw-luffy", name: "Monkey D. Luffy (Gear 5)", subtitle: "One Piece", value: 4100, displayValue: "4,100 pts" },
-    { id: "pw-kaido", name: "Kaido", subtitle: "One Piece (Yonko)", value: 4000, displayValue: "4,000 pts" },
-    { id: "pw-shanks", name: "Shanks", subtitle: "One Piece (Yonko)", value: 3950, displayValue: "3,950 pts" },
-    { id: "pw-itachi", name: "Itachi Uchiha", subtitle: "Naruto Shippuden (Akatsuki)", value: 3800, displayValue: "3,800 pts" },
-    { id: "pw-minato", name: "Minato Namikaze", subtitle: "Naruto (Cuarto Hokage)", value: 3700, displayValue: "3,700 pts" },
-    { id: "pw-mewtwo", name: "Mewtwo", subtitle: "Pokémon", value: 3600, displayValue: "3,600 pts" },
-    { id: "pw-meruem", name: "Meruem", subtitle: "Hunter x Hunter", value: 3350, displayValue: "3,350 pts" },
-    { id: "pw-zoro", name: "Roronoa Zoro (Rey del Infierno)", subtitle: "One Piece", value: 3150, displayValue: "3,150 pts" },
-    { id: "pw-yuta", name: "Yuta Okkotsu", subtitle: "Jujutsu Kaisen", value: 3000, displayValue: "3,000 pts" },
-    { id: "pw-ironman", name: "Iron Man (Bleeding Edge)", subtitle: "Marvel", value: 2900, displayValue: "2,900 pts" },
-    { id: "pw-kakashi", name: "Kakashi Hatake", subtitle: "Naruto Shippuden", value: 2700, displayValue: "2,700 pts" },
-    { id: "pw-deku", name: "Izuku Midoriya (Deku)", subtitle: "My Hero Academia", value: 2500, displayValue: "2,500 pts" },
-    { id: "pw-eren", name: "Eren Yeager (Titán)", subtitle: "Attack on Titan", value: 2100, displayValue: "2,100 pts" },
-    { id: "pw-kokushibo", name: "Kokushibo (Luna 1)", subtitle: "Demon Slayer", value: 1900, displayValue: "1,900 pts" },
-    { id: "pw-muzan", name: "Muzan Kibutsuji", subtitle: "Demon Slayer", value: 1850, displayValue: "1,850 pts" },
-    { id: "pw-spiderman", name: "Spider-Man", subtitle: "Marvel", value: 1650, displayValue: "1,650 pts" },
-    { id: "pw-killua", name: "Killua Zoldyck", subtitle: "Hunter x Hunter", value: 1450, displayValue: "1,450 pts" },
-    { id: "pw-rengoku", name: "Kyojuro Rengoku", subtitle: "Demon Slayer", value: 1300, displayValue: "1,300 pts" },
-    { id: "pw-tanjiro", name: "Tanjiro Kamado", subtitle: "Demon Slayer", value: 1200, displayValue: "1,200 pts" },
-    { id: "pw-levi", name: "Levi Ackerman", subtitle: "Attack on Titan", value: 950, displayValue: "950 pts" },
-    { id: "pw-batman", name: "Batman (sin prep)", subtitle: "DC Comics", value: 620, displayValue: "620 pts" },
-    { id: "pw-pikachu", name: "Pikachu", subtitle: "Pokémon", value: 480, displayValue: "480 pts" },
-    { id: "pw-giorno", name: "Giorno Giovanna (GER)", subtitle: "JoJo's Bizarre Adventure", value: 8800, displayValue: "8,800 pts" },
-    { id: "pw-dante", name: "Dante (Sin Devil Trigger)", subtitle: "Devil May Cry", value: 5700, displayValue: "5,700 pts" },
-    { id: "pw-malenia", name: "Malenia (Diosa Putrefacción)", subtitle: "Elden Ring", value: 4650, displayValue: "4,650 pts" },
-    { id: "pw-sephiroth", name: "Sephiroth", subtitle: "Final Fantasy VII", value: 5300, displayValue: "5,300 pts" },
-    { id: "pw-mob", name: "Shigeo Kageyama (Mob 100%)", subtitle: "Mob Psycho 100", value: 4800, displayValue: "4,800 pts" },
-    { id: "pw-yhwach", name: "Yhwach (The Almighty)", subtitle: "Bleach", value: 7200, displayValue: "7,200 pts" },
-    { id: "pw-netero", name: "Isaac Netero", subtitle: "Hunter x Hunter", value: 2800, displayValue: "2,800 pts" },
-    { id: "pw-makima", name: "Makima", subtitle: "Chainsaw Man", value: 3500, displayValue: "3,500 pts" },
-    { id: "pw-frieren", name: "Frieren", subtitle: "Frieren: Beyond Journey's End", value: 3250, displayValue: "3,250 pts" },
-    { id: "pw-raiden-shogun", name: "Raiden Shogun", subtitle: "Genshin Impact", value: 4150, displayValue: "4,150 pts" },
-    { id: "pw-doomslayer", name: "Doom Slayer", subtitle: "DOOM", value: 5600, displayValue: "5,600 pts" },
-    { id: "pw-link", name: "Link (Tears of the Kingdom)", subtitle: "The Legend of Zelda", value: 2350, displayValue: "2,350 pts" },
-    { id: "pw-sans", name: "Sans", subtitle: "Undertale", value: 1750, displayValue: "1,750 pts" },
-    { id: "pw-leon", name: "Leon S. Kennedy", subtitle: "Resident Evil", value: 540, displayValue: "540 pts" },
-    { id: "pw-arthur", name: "Arthur Morgan", subtitle: "Red Dead Redemption 2", value: 320, displayValue: "320 pts" },
-    { id: "pw-edward", name: "Edward Elric", subtitle: "Fullmetal Alchemist", value: 1100, displayValue: "1,100 pts" },
-    { id: "pw-lelouch", name: "Lelouch vi Britannia", subtitle: "Code Geass (Geass)", value: 1350, displayValue: "1,350 pts" },
-    { id: "pw-asta", name: "Asta", subtitle: "Black Clover (Antimagia)", value: 3400, displayValue: "3,400 pts" },
-    { id: "pw-seiya", name: "Seiya de Pegaso", subtitle: "Saint Seiya (Armadura Divina)", value: 6600, displayValue: "6,600 pts" },
-    { id: "pw-kirito", name: "Kirito (Star King)", subtitle: "Sword Art Online", value: 1800, displayValue: "1,800 pts" },
-    { id: "pw-kaneki", name: "Ken Kaneki (Rey de un Ojo)", subtitle: "Tokyo Ghoul", value: 1550, displayValue: "1,550 pts" },
-    { id: "pw-sonic", name: "Super Sonic", subtitle: "Sonic the Hedgehog", value: 5500, displayValue: "5,500 pts" },
-    { id: "pw-mario", name: "Mario (Estrella)", subtitle: "Super Mario", value: 1400, displayValue: "1,400 pts" },
-    { id: "pw-masterchief", name: "Master Chief", subtitle: "Halo", value: 850, displayValue: "850 pts" },
-    { id: "pw-geralt", name: "Geralt de Rivia", subtitle: "The Witcher", value: 1050, displayValue: "1,050 pts" },
-    { id: "pw-joker-p5", name: "Joker (Satanael)", subtitle: "Persona 5", value: 4950, displayValue: "4,950 pts" },
-    { id: "pw-hornet", name: "Hornet", subtitle: "Hollow Knight", value: 780, displayValue: "780 pts" },
-    { id: "pw-scorpion", name: "Scorpion", subtitle: "Mortal Kombat", value: 1600, displayValue: "1,600 pts" },
-    { id: "pw-akuma", name: "Akuma (Oni)", subtitle: "Street Fighter", value: 2200, displayValue: "2,200 pts" },
-    { id: "pw-aurelion", name: "Aurelion Sol", subtitle: "League of Legends", value: 8950, displayValue: "8,950 pts" },
-  ]),
+  // 5. Fictional Power Level (3,250+ catalog characters + comics/extra)
+  ...CATALOG_POWER_ITEMS,
+  ...EXTRA_NON_CATALOG_POWER_ITEMS,
 
   // 6. Country Population (millions)
   ...buildItems("population", "Población de Países", "habitantes", [
