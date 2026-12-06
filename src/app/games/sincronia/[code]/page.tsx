@@ -16,6 +16,7 @@ import {
   AlertTriangle,
   ArrowRight,
   Check,
+  Clock,
   Copy,
   Flame,
   Loader2,
@@ -27,9 +28,11 @@ import {
   Send,
   Skull,
   Trash2,
+  Trophy,
   Users,
   Volume2,
   VolumeX,
+  X,
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
 import {
@@ -214,6 +217,28 @@ function SincroniaRoomContent() {
     const id = setInterval(() => {
       const now = Date.now();
       setNowMs(now);
+
+      if (room.config.mode === "teams" && room.teamsEndsAt) {
+        const remainingMs = Math.max(0, room.teamsEndsAt - now);
+        const totalMs = room.config.teamsDurationSeconds * 1000;
+        if (soundEnabledRef.current && remainingMs > 0) {
+          const ratio = totalMs > 0 ? remainingMs / totalMs : 0;
+          const intervalMs = ratio > 0.5 ? 1000 : ratio > 0.2 ? 550 : 280;
+          const urgency =
+            ratio > 0.5 ? "calm" : ratio > 0.2 ? "medium" : "critical";
+          if (now - lastTickRef.current >= intervalMs) {
+            lastTickRef.current = now;
+            playTickTone(urgency);
+          }
+        }
+        if (remainingMs <= 0 && !zeroSentRef.current) {
+          zeroSentRef.current = true;
+          if (soundEnabledRef.current) playZeroCreditsTone();
+          sendAction({ type: "teams_time_up" }, true);
+        }
+        return;
+      }
+
       const elapsedSec = Math.max(0, (now - room.anchorTimestamp) / 1000);
       const current = Math.max(
         0,
@@ -436,7 +461,7 @@ function SincroniaRoomContent() {
   }
 
   const liveCredits =
-    room.phase === "active"
+    room.phase === "active" && room.config.mode !== "teams"
       ? Math.max(
           0,
           Math.round(
@@ -448,13 +473,35 @@ function SincroniaRoomContent() {
         )
       : room.creditsAtAnchor;
 
-  const pct =
-    room.config.initialCredits > 0
+  const liveTimeLeftSec =
+    room.phase === "active" && room.config.mode === "teams" && room.teamsEndsAt
       ? Math.max(
           0,
-          Math.min(100, Math.round((liveCredits / room.config.initialCredits) * 100))
+          Math.ceil((room.teamsEndsAt - (nowMs || room.anchorTimestamp)) / 1000)
         )
-      : 0;
+      : room.config.teamsDurationSeconds;
+
+  const pct =
+    room.config.mode === "teams"
+      ? Math.max(
+          0,
+          Math.min(
+            100,
+            Math.round((liveTimeLeftSec / room.config.teamsDurationSeconds) * 100)
+          )
+        )
+      : room.config.initialCredits > 0
+        ? Math.max(
+            0,
+            Math.min(100, Math.round((liveCredits / room.config.initialCredits) * 100))
+          )
+        : 0;
+
+  const sortedPlayers = [...room.players].sort((a, b) => b.score - a.score);
+  const canStartTeams = room.players.length >= 2 && room.players.length <= 4;
+  const canStartSecret = room.players.length === 2;
+  const canStartMatch =
+    room.config.mode === "teams" ? canStartTeams : canStartSecret;
 
   const barColor =
     pct > 50 ? "bg-[#2563EB]" : pct > 20 ? "bg-amber-500" : "bg-[#DC2626]";
@@ -548,7 +595,7 @@ function SincroniaRoomContent() {
                 Configuración de la Partida
               </h2>
 
-              <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <button
                   type="button"
                   disabled={!room.me.isCreator || isActing}
@@ -562,10 +609,28 @@ function SincroniaRoomContent() {
                   }`}
                 >
                   <p className="text-xs font-semibold text-[#09090B]">
-                    Cooperativo (Supervivencia)
+                    Cooperativo (2 Jugadores)
                   </p>
                   <p className="mt-0.5 text-[11px] text-[#71717A]">
-                    Bolsa única de créditos compartida entre rondas
+                    Bolsa única de créditos con palabras secretas
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!room.me.isCreator || isActing}
+                  onClick={() => handleUpdateConfig({ mode: "teams" })}
+                  className={`rounded-lg border p-3 text-left ${
+                    room.config.mode === "teams"
+                      ? "border-[#2563EB] bg-blue-50/50"
+                      : "border-zinc-200 bg-white"
+                  }`}
+                >
+                  <p className="text-xs font-semibold text-[#09090B]">
+                    Liga de Parejas (Hasta 4)
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#71717A]">
+                    2 a 4 parejas suman puntos por palabra en el tiempo
                   </p>
                 </button>
 
@@ -582,7 +647,7 @@ function SincroniaRoomContent() {
                   }`}
                 >
                   <p className="text-xs font-semibold text-[#09090B]">
-                    Ronda Rápida
+                    Ronda Rápida (2 Jugadores)
                   </p>
                   <p className="mt-0.5 text-[11px] text-[#71717A]">
                     Bolsa fresca en cada ronda
@@ -590,7 +655,70 @@ function SincroniaRoomContent() {
                 </button>
               </div>
 
-              <div className="mt-4 space-y-4 border-t border-zinc-100 pt-4">
+              {room.config.mode === "teams" ? (
+                <div className="mt-4 space-y-4 border-t border-zinc-100 pt-4">
+                  <div>
+                    <div className="flex items-baseline justify-between">
+                      <p className="text-xs font-semibold text-[#09090B]">
+                        Duración de la partida
+                      </p>
+                      <span className="text-[11px] text-[#71717A]">
+                        +100 pts por palabra (+25 bonus al 1er intento)
+                      </span>
+                    </div>
+                    <div className="mt-2 grid grid-cols-3 gap-2">
+                      {([60, 90, 120] as const).map((secs) => (
+                        <button
+                          key={secs}
+                          type="button"
+                          disabled={!room.me.isCreator || isActing}
+                          onClick={() =>
+                            handleUpdateConfig({ teamsDurationSeconds: secs })
+                          }
+                          className={`rounded-lg border px-3 py-2 text-xs font-semibold ${
+                            room.config.teamsDurationSeconds === secs
+                              ? "border-[#18181B] bg-[#18181B] text-white"
+                              : "border-zinc-200 bg-white text-[#71717A]"
+                          }`}
+                        >
+                          {secs} segundos
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-baseline justify-between">
+                      <p className="text-xs font-semibold text-[#09090B]">
+                        Castigo por intento fallido
+                      </p>
+                      <span className="text-[11px] text-[#71717A]">
+                        Descuento al presionar &ldquo;No Coincidimos&rdquo;
+                      </span>
+                    </div>
+                    <div className="mt-2 grid grid-cols-3 gap-2">
+                      {([0, 25, 50] as const).map((pen) => (
+                        <button
+                          key={pen}
+                          type="button"
+                          disabled={!room.me.isCreator || isActing}
+                          onClick={() =>
+                            handleUpdateConfig({ teamsMissPenalty: pen })
+                          }
+                          className={`rounded-lg border px-3 py-2 text-xs font-semibold ${
+                            room.config.teamsMissPenalty === pen
+                              ? "border-[#18181B] bg-[#18181B] text-white"
+                              : "border-zinc-200 bg-white text-[#71717A]"
+                          }`}
+                        >
+                          {pen === 0 ? "Sin castigo" : `-${pen} pts`}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-4 space-y-4 border-t border-zinc-100 pt-4">
                 <div>
                   <div className="flex items-baseline justify-between">
                     <p className="text-xs font-semibold text-[#09090B]">
@@ -726,11 +854,14 @@ function SincroniaRoomContent() {
                     </span>
                   </button>
                 ) : null}
-              </div>
+                </div>
+              )}
 
               <div className="mt-4 border-t border-zinc-100 pt-4">
                 <p className="text-xs font-semibold text-[#09090B]">
-                  Penitencia si llegan a 0 créditos
+                  {room.config.mode === "teams"
+                    ? "Penitencia para el último lugar"
+                    : "Penitencia si llegan a 0 créditos"}
                 </p>
                 <div className="mt-2 grid grid-cols-3 gap-2">
                   {PENALTY_OPTIONS.map((opt) => (
@@ -759,46 +890,53 @@ function SincroniaRoomContent() {
                 <div className="flex items-center gap-2">
                   <Users className="h-4 w-4 text-[#2563EB]" />
                   <h2 className="text-sm font-semibold text-[#09090B]">
-                    Jugadores ({room.opponent ? "2/2" : "1/2"})
+                    {room.config.mode === "teams"
+                      ? `Parejas (${room.players.length}/4)`
+                      : `Jugadores (${room.players.length}/2)`}
                   </h2>
                 </div>
               </div>
 
               <div className="mt-3 space-y-2">
-                <div className="flex items-center justify-between rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2">
-                  <span className="text-xs font-semibold text-[#09090B]">
-                    {room.me.name} (Tú)
-                  </span>
-                  {room.me.isCreator ? (
-                    <span className="rounded bg-zinc-200 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-700">
-                      Anfitrión
-                    </span>
-                  ) : null}
-                </div>
-
-                {room.opponent ? (
-                  <div className="flex items-center justify-between rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2">
-                    <span className="text-xs font-semibold text-[#09090B]">
-                      {room.opponent.name}
-                    </span>
-                    {room.me.isCreator ? (
+                {room.players.map((p) => (
+                  <div
+                    key={p.id}
+                    className="flex items-center justify-between rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-semibold text-[#09090B]">
+                        {p.name} {p.id === room.me.id ? "(Tú)" : ""}
+                      </span>
+                      {p.isCreator ? (
+                        <span className="rounded bg-zinc-200 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-700">
+                          Anfitrión
+                        </span>
+                      ) : null}
+                    </div>
+                    {room.me.isCreator && !p.isCreator ? (
                       <button
                         type="button"
-                        onClick={() => sendAction({ type: "kick_opponent" })}
+                        onClick={() =>
+                          sendAction({ type: "kick_player", playerId: p.id })
+                        }
                         className="rounded p-1 text-zinc-400 hover:bg-red-50 hover:text-red-600"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     ) : null}
                   </div>
-                ) : (
+                ))}
+
+                {room.players.length < (room.config.mode === "teams" ? 4 : 2) ? (
                   <div className="rounded-lg border border-dashed border-zinc-300 bg-[#F8FAFC] px-3 py-3 text-center text-xs text-[#71717A]">
-                    Esperando al segundo jugador…
+                    {room.config.mode === "teams"
+                      ? "Pueden unirse hasta 4 parejas con el código o QR…"
+                      : "Esperando al segundo jugador…"}
                   </div>
-                )}
+                ) : null}
               </div>
 
-              {!room.opponent ? (
+              {room.players.length < (room.config.mode === "teams" ? 4 : 2) ? (
                 <div className="mt-4 border-t border-zinc-100 pt-4">
                   <div className="flex items-center gap-3">
                     {qrDataUrl ? (
@@ -835,16 +973,28 @@ function SincroniaRoomContent() {
                 </div>
               ) : null}
 
+              {room.config.mode !== "teams" && room.players.length > 2 ? (
+                <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                  Hay {room.players.length} conectados. El modo palabras secretas
+                  es para 2 jugadores; selecciona &ldquo;Liga de Parejas&rdquo; o
+                  expulsa participantes extra.
+                </p>
+              ) : null}
+
               {room.me.isCreator ? (
                 <button
                   type="button"
-                  disabled={isActing || !room.opponent}
+                  disabled={isActing || !canStartMatch}
                   onClick={() => sendAction({ type: "start_match" })}
                   className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#18181B] px-4 py-3 text-sm font-semibold text-white hover:bg-zinc-800 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
                 >
                   <Play className="h-4 w-4" />
                   <span>
-                    {room.opponent ? "Iniciar Partida" : "Esperando rival…"}
+                    {canStartMatch
+                      ? "Iniciar Partida"
+                      : room.config.mode === "teams"
+                        ? "Esperando al menos 2 parejas…"
+                        : "Requiere 2 jugadores…"}
                   </span>
                 </button>
               ) : (
@@ -871,8 +1021,107 @@ function SincroniaRoomContent() {
           </div>
         ) : null}
 
-        {/* ==================== ACTIVE SECRET CONVERGENCE ==================== */}
-        {room.phase === "active" ? (
+        {/* ==================== ACTIVE ==================== */}
+        {room.phase === "active" && room.config.mode === "teams" ? (
+          <div className="mt-5 space-y-5">
+            <div
+              className={`rounded-2xl border bg-white p-5 shadow-sm ${
+                pct <= 20 ? "border-red-300 bg-red-50/30" : "border-zinc-200"
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <p className="text-xs font-medium uppercase tracking-wider text-[#71717A]">
+                    Puntaje de {room.me.name}
+                  </p>
+                  <p className="mt-1 font-mono text-4xl font-bold text-[#2563EB] sm:text-5xl">
+                    {room.me.score} <span className="text-xl">pts</span>
+                  </p>
+                  <p className="mt-1 text-xs text-[#71717A]">
+                    Aciertos: <strong>{room.me.syncCount}</strong> · Fallos:{" "}
+                    {room.me.missCount}
+                  </p>
+                </div>
+
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-mono text-2xl font-bold ${
+                    pct <= 20
+                      ? "bg-red-100 text-[#DC2626]"
+                      : "bg-[#F8FAFC] text-[#09090B] ring-1 ring-zinc-200"
+                  }`}
+                >
+                  <Clock className="h-5 w-5" />
+                  <span>{liveTimeLeftSec}s</span>
+                </span>
+              </div>
+              <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-zinc-100">
+                <div
+                  className={`h-full rounded-full transition-all duration-75 ${barColor}`}
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+              <button
+                type="button"
+                disabled={isActing}
+                onClick={() => sendAction({ type: "team_sync_hit" })}
+                className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#18181B] px-6 py-7 text-white shadow-sm transition-colors hover:bg-zinc-800 active:scale-[0.99] sm:col-span-7"
+              >
+                <span className="inline-flex items-center gap-2 text-xl font-bold tracking-tight sm:text-2xl">
+                  <Check className="h-6 w-6 text-emerald-400" />
+                  <span>¡COINCIDIMOS!</span>
+                </span>
+                <span className="text-xs text-zinc-300">
+                  Sumar +{room.me.missesThisWord === 0 ? 125 : 100} puntos
+                </span>
+              </button>
+
+              <button
+                type="button"
+                disabled={isActing}
+                onClick={() => sendAction({ type: "team_miss" })}
+                className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-zinc-200 bg-white px-5 py-7 text-[#09090B] shadow-sm transition-colors hover:border-red-300 hover:bg-red-50/60 active:scale-[0.99] sm:col-span-5"
+              >
+                <span className="inline-flex items-center gap-2 text-base font-bold sm:text-lg">
+                  <X className="h-5 w-5 text-[#DC2626]" />
+                  <span>No Coincidimos</span>
+                </span>
+                <span className="text-xs font-medium text-[#71717A]">
+                  {room.config.teamsMissPenalty > 0
+                    ? `Castigo -${room.config.teamsMissPenalty} pts`
+                    : "Registrar fallo"}
+                </span>
+              </button>
+            </div>
+
+            <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#71717A]">
+                Marcador en Vivo ({room.players.length} Parejas)
+              </h3>
+              <div className="mt-3 space-y-2">
+                {sortedPlayers.map((p, idx) => (
+                  <div
+                    key={p.id}
+                    className={`flex items-center justify-between rounded-lg border px-3.5 py-2.5 ${
+                      p.id === room.me.id
+                        ? "border-blue-200 bg-blue-50/50"
+                        : "border-zinc-200 bg-[#F8FAFC]"
+                    }`}
+                  >
+                    <span className="text-xs font-semibold text-[#09090B]">
+                      #{idx + 1} · {p.name} ({p.syncCount} palabras)
+                    </span>
+                    <span className="font-mono text-xs font-bold text-[#2563EB]">
+                      {p.score} pts
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : room.phase === "active" ? (
           <div className="mt-5 space-y-5">
             {/* Credits Drain Card */}
             <div
@@ -1057,21 +1306,77 @@ function SincroniaRoomContent() {
         {/* ==================== GAME OVER ==================== */}
         {room.phase === "game_over" ? (
           <div className="mt-6 space-y-5">
-            <div className="rounded-2xl border border-red-200 bg-white p-8 text-center shadow-sm">
-              <Skull className="mx-auto h-10 w-10 text-[#DC2626]" />
-              <h2 className="mt-3 text-2xl font-bold text-[#09090B]">
-                ¡Se agotó la bolsa (0 créditos)!
-              </h2>
-              <p className="mt-1 text-sm text-[#71717A]">
-                Rondas superadas: <strong>{room.roundsWon}</strong>
-              </p>
-            </div>
+            {room.config.mode === "teams" ? (
+              <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
+                    <Trophy className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-bold text-[#09090B]">
+                      ¡Ganador: {sortedPlayers[0]?.name}!
+                    </h2>
+                    <p className="text-xs text-[#71717A]">
+                      Podio final · {room.config.teamsDurationSeconds}s
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-4 space-y-2.5">
+                  {sortedPlayers.map((p, idx) => (
+                    <div
+                      key={p.id}
+                      className={`flex items-center justify-between rounded-xl border px-4 py-3 ${
+                        idx === 0
+                          ? "border-blue-200 bg-blue-50/50"
+                          : "border-zinc-200 bg-[#F8FAFC]"
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
+                            idx === 0
+                              ? "bg-[#2563EB] text-white"
+                              : "bg-white text-[#09090B] ring-1 ring-zinc-200"
+                          }`}
+                        >
+                          {idx + 1}
+                        </span>
+                        <div>
+                          <p className="text-sm font-bold text-[#09090B]">
+                            {p.name}
+                          </p>
+                          <p className="text-xs text-[#71717A]">
+                            {p.syncCount} aciertos · {p.missCount} fallos
+                          </p>
+                        </div>
+                      </div>
+                      <span className="font-mono text-base font-bold text-[#2563EB]">
+                        {p.score} pts
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-red-200 bg-white p-8 text-center shadow-sm">
+                <Skull className="mx-auto h-10 w-10 text-[#DC2626]" />
+                <h2 className="mt-3 text-2xl font-bold text-[#09090B]">
+                  ¡Se agotó la bolsa (0 créditos)!
+                </h2>
+                <p className="mt-1 text-sm text-[#71717A]">
+                  Rondas superadas: <strong>{room.roundsWon}</strong>
+                </p>
+              </div>
+            )}
 
             {room.assignedPenalty ? (
               <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-6 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-800 ring-1 ring-amber-200">
-                    Penitencia · Nivel {room.config.penaltyLevel}
+                    {room.config.mode === "teams"
+                      ? `Penitencia para ${sortedPlayers[sortedPlayers.length - 1]?.name ?? "último lugar"} · ${room.config.penaltyLevel}`
+                      : `Penitencia · Nivel ${room.config.penaltyLevel}`}
                   </span>
                   <button
                     type="button"

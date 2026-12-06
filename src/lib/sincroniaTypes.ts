@@ -1,4 +1,4 @@
-export type SincroniaGameMode = "coop" | "versus" | "quick";
+export type SincroniaGameMode = "coop" | "versus" | "quick" | "teams";
 
 export type SincroniaPenaltyLevel = "suave" | "picante" | "absurda";
 
@@ -10,12 +10,14 @@ export type SincroniaPhase =
   | "game_over";
 
 export interface SincroniaConfig {
-  mode: "coop" | "quick";
+  mode: "coop" | "quick" | "teams";
   initialCredits: 1000 | 1500 | 2000;
   drainPerSecond: 10 | 15 | 25;
   missPenalty: 0 | 50 | 100 | 150;
   acceleratePerRound: boolean;
   penaltyLevel: SincroniaPenaltyLevel;
+  teamsDurationSeconds: 60 | 90 | 120;
+  teamsMissPenalty: 0 | 25 | 50;
 }
 
 export interface SincroniaWordPair {
@@ -34,6 +36,9 @@ export interface SincroniaPlayerPublic {
   isCreator: boolean;
   hasSubmittedWord: boolean;
   acceptedManualSync: boolean;
+  score: number;
+  syncCount: number;
+  missCount: number;
 }
 
 export interface SincroniaPlayerView {
@@ -45,6 +50,7 @@ export interface SincroniaPlayerView {
   creditsAtAnchor: number;
   anchorTimestamp: number;
   countdownEndsAt: number | null;
+  teamsEndsAt: number | null;
   activeDrainPerSecond: number;
   pairStep: number;
   currentPairInputs: {
@@ -57,8 +63,13 @@ export interface SincroniaPlayerView {
     name: string;
     isCreator: boolean;
     acceptedManualSync: boolean;
+    score: number;
+    syncCount: number;
+    missCount: number;
+    missesThisWord: number;
   };
   opponent: SincroniaPlayerPublic | null;
+  players: SincroniaPlayerPublic[];
   lastSyncedWord: string | null;
   assignedPenalty: string | null;
   updatedAt: number;
@@ -70,9 +81,13 @@ export type SincroniaActionPayload =
   | { type: "begin_active_phase" }
   | { type: "submit_word"; word: string }
   | { type: "accept_manual_sync" }
+  | { type: "team_sync_hit" }
+  | { type: "team_miss" }
+  | { type: "teams_time_up" }
   | { type: "next_round" }
   | { type: "timeout_zero" }
   | { type: "reroll_penalty" }
   | { type: "reset_to_lobby" }
+  | { type: "kick_player"; playerId: string }
   | { type: "kick_opponent" }
   | { type: "leave" };

@@ -104,7 +104,7 @@ export default function SincroniaHubPage() {
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-[#71717A] shadow-sm">
             <Zap className="h-3.5 w-3.5 text-[#2563EB]" />
-            <span>Cara a Cara (1 Pantalla) · Salas con 2 Celulares · 2v2</span>
+            <span>Cara a Cara · 2 Celulares · Liga hasta 4 Parejas</span>
           </div>
 
           <h1 className="mt-4 text-3xl font-bold tracking-tight text-[#09090B]">

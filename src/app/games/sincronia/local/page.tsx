@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   ArrowRight,
   Check,
+  Clock,
   Flame,
   Play,
   RefreshCw,
@@ -37,8 +38,16 @@ type LocalPhase =
   | "countdown"
   | "active"
   | "round_won"
-  | "versus_handoff"
+  | "handoff"
   | "finished";
+
+interface TeamResultEntry {
+  index: number;
+  name: string;
+  score: number;
+  syncs: number;
+  misses: number;
+}
 
 const MODE_CARDS: Array<{
   id: SincroniaGameMode;
@@ -53,8 +62,14 @@ const MODE_CARDS: Array<{
     defaultCredits: 2000,
   },
   {
+    id: "teams",
+    title: "Liga por Parejas (Hasta 4)",
+    desc: "2 a 4 parejas juegan contrarreloj: cada palabra adivinada suma puntos y gana quien acumule más.",
+    defaultCredits: 1000,
+  },
+  {
     id: "versus",
-    title: "Duelo 2 vs 2 (Parejas)",
+    title: "Duelo 2 vs 2 (Marca)",
     desc: "La Pareja 1 deja una marca de créditos salvados; la Pareja 2 debe superarla.",
     defaultCredits: 1000,
   },
@@ -87,11 +102,18 @@ export default function SincroniaLocalPage() {
     useState<SincroniaPenaltyLevel>("suave");
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
 
-  // Team names for 2v2 / Coop
-  const [pair1Name, setPair1Name] = useState("Pareja 1");
-  const [pair2Name, setPair2Name] = useState("Pareja 2");
+  // Teams & 2v2 config
+  const [teamCount, setTeamCount] = useState<2 | 3 | 4>(3);
+  const [teamNames, setTeamNames] = useState<string[]>([
+    "Pareja 1",
+    "Pareja 2",
+    "Pareja 3",
+    "Pareja 4",
+  ]);
+  const [teamsDurationSec, setTeamsDurationSec] = useState<60 | 90 | 120>(90);
+  const [teamsMissPenalty, setTeamsMissPenalty] = useState<0 | 25 | 50>(25);
 
-  // Runtime state
+  // Runtime state (Credits modes)
   const [phase, setPhase] = useState<LocalPhase>("setup");
   const [round, setRound] = useState(1);
   const [roundsWon, setRoundsWon] = useState(0);
@@ -102,16 +124,22 @@ export default function SincroniaLocalPage() {
   const [nowMs, setNowMs] = useState<number>(0);
   const [penaltyText, setPenaltyText] = useState<string | null>(null);
 
-  // Versus 2v2 tracking
-  const [activeTeam, setActiveTeam] = useState<1 | 2>(1);
+  // Runtime state (Versus 2v2 & Teams up to 4)
+  const [activeTeamIdx, setActiveTeamIdx] = useState<number>(0);
   const [pair1SavedCredits, setPair1SavedCredits] = useState<number | null>(
     null
   );
   const [pair2SavedCredits, setPair2SavedCredits] = useState<number | null>(
     null
   );
+  const [teamScore, setTeamScore] = useState<number>(0);
+  const [teamSyncs, setTeamSyncs] = useState<number>(0);
+  const [teamMisses, setTeamMisses] = useState<number>(0);
+  const [missesOnWord, setMissesOnWord] = useState<number>(0);
+  const [lastHitBanner, setLastHitBanner] = useState<string | null>(null);
+  const [teamResults, setTeamResults] = useState<TeamResultEntry[]>([]);
 
-  // Optional scratch words so players can jot down base words on screen
+  // Optional scratchpad
   const [baseWordA, setBaseWordA] = useState("");
   const [baseWordB, setBaseWordB] = useState("");
 
@@ -121,7 +149,7 @@ export default function SincroniaLocalPage() {
       : drainPerSec;
 
   const liveCredits =
-    phase === "active"
+    phase === "active" && mode !== "teams"
       ? Math.max(
           0,
           Math.round(
@@ -130,10 +158,26 @@ export default function SincroniaLocalPage() {
         )
       : creditsAnchor;
 
+  const liveTimeLeftSec =
+    phase === "active" && mode === "teams"
+      ? Math.max(
+          0,
+          Math.ceil(teamsDurationSec - (nowMs - anchorTime) / 1000)
+        )
+      : teamsDurationSec;
+
   const pct =
-    initialCredits > 0
-      ? Math.max(0, Math.min(100, Math.round((liveCredits / initialCredits) * 100)))
-      : 0;
+    mode === "teams"
+      ? Math.max(
+          0,
+          Math.min(100, Math.round((liveTimeLeftSec / teamsDurationSec) * 100))
+        )
+      : initialCredits > 0
+        ? Math.max(
+            0,
+            Math.min(100, Math.round((liveCredits / initialCredits) * 100))
+          )
+        : 0;
 
   const soundEnabledRef = useRef(soundEnabled);
   useEffect(() => {
@@ -173,7 +217,7 @@ export default function SincroniaLocalPage() {
     };
   }, [phase]);
 
-  // Live 50ms drain tick + zero check
+  // Live 50ms clock tick + timeout check
   const zeroHandledRef = useRef(false);
   useEffect(() => {
     if (phase !== "active") {
@@ -184,6 +228,33 @@ export default function SincroniaLocalPage() {
     const id = setInterval(() => {
       const now = Date.now();
       setNowMs(now);
+
+      if (mode === "teams") {
+        const remainingMs = teamsDurationSec * 1000 - (now - anchorTime);
+        if (remainingMs <= 0 && !zeroHandledRef.current) {
+          zeroHandledRef.current = true;
+          if (soundEnabledRef.current) playZeroCreditsTone();
+
+          const finishedEntry: TeamResultEntry = {
+            index: activeTeamIdx,
+            name: teamNames[activeTeamIdx]?.trim() || `Pareja ${activeTeamIdx + 1}`,
+            score: teamScore,
+            syncs: teamSyncs,
+            misses: teamMisses,
+          };
+          const nextResults = [...teamResults, finishedEntry];
+          setTeamResults(nextResults);
+
+          if (activeTeamIdx + 1 < teamCount) {
+            setPhase("handoff");
+          } else {
+            setPenaltyText(pickRandomPenalty(penaltyLevel));
+            setPhase("finished");
+          }
+        }
+        return;
+      }
+
       const current = Math.max(
         0,
         Math.round(creditsAnchor - ((now - anchorTime) / 1000) * activeDrain)
@@ -193,10 +264,10 @@ export default function SincroniaLocalPage() {
         setCreditsAnchor(0);
         if (soundEnabledRef.current) playZeroCreditsTone();
 
-        if (mode === "versus" && activeTeam === 1) {
+        if (mode === "versus" && activeTeamIdx === 0) {
           setPair1SavedCredits(0);
-          setPhase("versus_handoff");
-        } else if (mode === "versus" && activeTeam === 2) {
+          setPhase("handoff");
+        } else if (mode === "versus" && activeTeamIdx === 1) {
           setPair2SavedCredits(0);
           setPenaltyText(pickRandomPenalty(penaltyLevel));
           setPhase("finished");
@@ -210,15 +281,22 @@ export default function SincroniaLocalPage() {
     return () => clearInterval(id);
   }, [
     activeDrain,
-    activeTeam,
+    activeTeamIdx,
     anchorTime,
     creditsAnchor,
     mode,
     penaltyLevel,
     phase,
+    teamCount,
+    teamMisses,
+    teamNames,
+    teamResults,
+    teamScore,
+    teamSyncs,
+    teamsDurationSec,
   ]);
 
-  // Progressive audio tick-tock loop
+  // Progressive audio tick-tock
   const lastTickAtRef = useRef(0);
   useEffect(() => {
     if (phase !== "active") return;
@@ -226,11 +304,15 @@ export default function SincroniaLocalPage() {
     const id = setInterval(() => {
       if (!soundEnabledRef.current) return;
       const now = Date.now();
-      const remaining = Math.max(
-        0,
-        creditsAnchor - ((now - anchorTime) / 1000) * activeDrain
-      );
-      const ratio = initialCredits > 0 ? remaining / initialCredits : 0;
+      const ratio =
+        mode === "teams"
+          ? Math.max(0, (teamsDurationSec * 1000 - (now - anchorTime)) / (teamsDurationSec * 1000))
+          : initialCredits > 0
+            ? Math.max(
+                0,
+                creditsAnchor - ((now - anchorTime) / 1000) * activeDrain
+              ) / initialCredits
+            : 0;
 
       const intervalMs = ratio > 0.5 ? 1000 : ratio > 0.2 ? 550 : 280;
       const urgency =
@@ -243,7 +325,15 @@ export default function SincroniaLocalPage() {
     }, 80);
 
     return () => clearInterval(id);
-  }, [activeDrain, anchorTime, creditsAnchor, initialCredits, phase]);
+  }, [
+    activeDrain,
+    anchorTime,
+    creditsAnchor,
+    initialCredits,
+    mode,
+    phase,
+    teamsDurationSec,
+  ]);
 
   const handleSelectMode = (nextMode: SincroniaGameMode) => {
     setMode(nextMode);
@@ -255,6 +345,11 @@ export default function SincroniaLocalPage() {
     setRound(nextRound);
     setMissesThisRound(0);
     setCreditsAnchor(creditsToUse);
+    setTeamScore(0);
+    setTeamSyncs(0);
+    setTeamMisses(0);
+    setMissesOnWord(0);
+    setLastHitBanner(null);
     setBaseWordA("");
     setBaseWordB("");
     setCountdownStep(3);
@@ -263,15 +358,28 @@ export default function SincroniaLocalPage() {
 
   const handleStartMatch = () => {
     setRoundsWon(0);
-    setActiveTeam(1);
+    setActiveTeamIdx(0);
     setPair1SavedCredits(null);
     setPair2SavedCredits(null);
+    setTeamResults([]);
     setPenaltyText(null);
     startRoundCountdown(1, initialCredits);
   };
 
   const handleMissRound = () => {
     if (phase !== "active") return;
+
+    if (mode === "teams") {
+      setTeamMisses((m) => m + 1);
+      setMissesOnWord((w) => w + 1);
+      if (teamsMissPenalty > 0) {
+        setTeamScore((s) => Math.max(0, s - teamsMissPenalty));
+      }
+      setLastHitBanner(null);
+      if (soundEnabled) playMissPenaltyTone();
+      return;
+    }
+
     const now = Date.now();
     const current = Math.max(
       0,
@@ -286,9 +394,9 @@ export default function SincroniaLocalPage() {
 
     if (nextCredits <= 0) {
       if (soundEnabled) playZeroCreditsTone();
-      if (mode === "versus" && activeTeam === 1) {
+      if (mode === "versus" && activeTeamIdx === 0) {
         setPair1SavedCredits(0);
-        setPhase("versus_handoff");
+        setPhase("handoff");
       } else {
         setPair2SavedCredits(mode === "versus" ? 0 : null);
         setPenaltyText(pickRandomPenalty(penaltyLevel));
@@ -301,6 +409,24 @@ export default function SincroniaLocalPage() {
 
   const handleSyncHit = () => {
     if (phase !== "active") return;
+    if (soundEnabled) playSyncSuccessTone();
+
+    if (mode === "teams") {
+      const bonus = missesOnWord === 0 ? 25 : 0;
+      const gained = 100 + bonus;
+      setTeamScore((s) => s + gained);
+      setTeamSyncs((c) => c + 1);
+      setMissesOnWord(0);
+      setBaseWordA("");
+      setBaseWordB("");
+      setLastHitBanner(
+        bonus > 0
+          ? `¡Sincronía al 1er intento! +${gained} pts`
+          : `¡Sincronía lograda! +${gained} pts`
+      );
+      return;
+    }
+
     const now = Date.now();
     const saved = Math.max(
       0,
@@ -308,7 +434,6 @@ export default function SincroniaLocalPage() {
     );
     setCreditsAnchor(saved);
     setNowMs(now);
-    if (soundEnabled) playSyncSuccessTone();
 
     if (mode === "coop") {
       setRoundsWon((w) => w + 1);
@@ -317,9 +442,9 @@ export default function SincroniaLocalPage() {
     }
 
     if (mode === "versus") {
-      if (activeTeam === 1) {
+      if (activeTeamIdx === 0) {
         setPair1SavedCredits(saved);
-        setPhase("versus_handoff");
+        setPhase("handoff");
       } else {
         setPair2SavedCredits(saved);
         const p1 = pair1SavedCredits ?? 0;
@@ -331,13 +456,16 @@ export default function SincroniaLocalPage() {
       return;
     }
 
-    // quick mode
     setRoundsWon(1);
     setPhase("finished");
   };
 
   const barColor =
     pct > 50 ? "bg-[#2563EB]" : pct > 20 ? "bg-amber-500" : "bg-[#DC2626]";
+
+  const currentPairLabel =
+    teamNames[activeTeamIdx]?.trim() || `Pareja ${activeTeamIdx + 1}`;
+  const sortedTeamResults = [...teamResults].sort((a, b) => b.score - a.score);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
@@ -357,15 +485,17 @@ export default function SincroniaLocalPage() {
               <span>
                 {mode === "coop"
                   ? "Cooperativo"
-                  : mode === "versus"
-                    ? "Versus 2 vs 2"
-                    : "Ronda Rápida"}
+                  : mode === "teams"
+                    ? `Liga ${teamCount} Parejas`
+                    : mode === "versus"
+                      ? "Versus 2 vs 2"
+                      : "Ronda Rápida"}
               </span>
             </span>
             {phase !== "setup" ? (
               <span className="text-xs font-medium text-[#71717A]">
-                {mode === "versus"
-                  ? `${activeTeam === 1 ? pair1Name : pair2Name}`
+                {mode === "versus" || mode === "teams"
+                  ? currentPairLabel
                   : `Ronda ${round}`}
                 {mode === "coop" ? ` · Superadas: ${roundsWon}` : ""}
               </span>
@@ -406,7 +536,7 @@ export default function SincroniaLocalPage() {
               <h2 className="text-sm font-semibold text-[#09090B]">
                 1. Elige la modalidad
               </h2>
-              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {MODE_CARDS.map((card) => {
                   const active = mode === card.id;
                   return (
@@ -431,6 +561,53 @@ export default function SincroniaLocalPage() {
                 })}
               </div>
 
+              {mode === "teams" ? (
+                <div className="mt-4 space-y-4 border-t border-zinc-100 pt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-[#09090B]">
+                      Cantidad de parejas (hasta 4)
+                    </p>
+                    <div className="flex gap-2">
+                      {([2, 3, 4] as const).map((cnt) => (
+                        <button
+                          key={cnt}
+                          type="button"
+                          onClick={() => setTeamCount(cnt)}
+                          className={`rounded-lg border px-3.5 py-1.5 text-xs font-semibold ${
+                            teamCount === cnt
+                              ? "border-[#18181B] bg-[#18181B] text-white"
+                              : "border-zinc-200 bg-white text-[#71717A]"
+                          }`}
+                        >
+                          {cnt} Parejas
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {Array.from({ length: teamCount }).map((_, idx) => (
+                      <div key={idx}>
+                        <label className="block text-[11px] font-medium text-[#71717A]">
+                          Nombre Pareja {idx + 1}
+                        </label>
+                        <input
+                          type="text"
+                          maxLength={24}
+                          value={teamNames[idx] ?? ""}
+                          onChange={(e) =>
+                            setTeamNames((prev) =>
+                              prev.map((n, i) => (i === idx ? e.target.value : n))
+                            )
+                          }
+                          className="mt-1 w-full rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#09090B] focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
               {mode === "versus" ? (
                 <div className="mt-4 grid grid-cols-1 gap-3 border-t border-zinc-100 pt-4 sm:grid-cols-2">
                   <div>
@@ -440,8 +617,12 @@ export default function SincroniaLocalPage() {
                     <input
                       type="text"
                       maxLength={24}
-                      value={pair1Name}
-                      onChange={(e) => setPair1Name(e.target.value)}
+                      value={teamNames[0] ?? ""}
+                      onChange={(e) =>
+                        setTeamNames((prev) =>
+                          prev.map((n, i) => (i === 0 ? e.target.value : n))
+                        )
+                      }
                       className="mt-1 w-full rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#09090B] focus:border-[#2563EB] focus:bg-white focus:outline-none"
                     />
                   </div>
@@ -452,8 +633,12 @@ export default function SincroniaLocalPage() {
                     <input
                       type="text"
                       maxLength={24}
-                      value={pair2Name}
-                      onChange={(e) => setPair2Name(e.target.value)}
+                      value={teamNames[1] ?? ""}
+                      onChange={(e) =>
+                        setTeamNames((prev) =>
+                          prev.map((n, i) => (i === 1 ? e.target.value : n))
+                        )
+                      }
                       className="mt-1 w-full rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#09090B] focus:border-[#2563EB] focus:bg-white focus:outline-none"
                     />
                   </div>
@@ -463,138 +648,200 @@ export default function SincroniaLocalPage() {
 
             <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
               <h2 className="text-sm font-semibold text-[#09090B]">
-                2. Créditos, Velocidad del Reloj y Penitencia
+                {mode === "teams"
+                  ? "2. Tiempo por Pareja, Puntos y Penitencia"
+                  : "2. Créditos, Velocidad del Reloj y Penitencia"}
               </h2>
 
-              <div className="mt-4 space-y-4">
-                <div>
-                  <div className="flex items-baseline justify-between">
-                    <p className="text-xs font-semibold text-[#09090B]">
-                      Bolsa inicial de créditos
-                    </p>
-                    <span className="text-[11px] text-[#71717A]">
-                      Puntos con los que arrancan
-                    </span>
-                  </div>
-                  <div className="mt-2 grid grid-cols-3 gap-2">
-                    {[1000, 1500, 2000].map((val) => (
-                      <button
-                        key={val}
-                        type="button"
-                        onClick={() => setInitialCredits(val)}
-                        className={`rounded-lg border px-3 py-2 text-xs font-semibold whitespace-nowrap ${
-                          initialCredits === val
-                            ? "border-[#18181B] bg-[#18181B] text-white"
-                            : "border-zinc-200 bg-white text-[#71717A] hover:text-[#09090B]"
-                        }`}
-                      >
-                        {val.toLocaleString("es-CO")} cr
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex items-baseline justify-between">
-                    <p className="text-xs font-semibold text-[#09090B]">
-                      Velocidad del reloj
-                    </p>
-                    <span className="text-[11px] text-[#71717A]">
-                      Créditos que caen cada segundo
-                    </span>
-                  </div>
-                  <div className="mt-2 grid grid-cols-3 gap-2">
-                    {(
-                      [
-                        { rate: 10, label: "Lento", sub: "-10 cr/s" },
-                        { rate: 15, label: "Normal", sub: "-15 cr/s" },
-                        { rate: 25, label: "Rápido", sub: "-25 cr/s" },
-                      ] as const
-                    ).map((opt) => (
-                      <button
-                        key={opt.rate}
-                        type="button"
-                        onClick={() => setDrainPerSec(opt.rate)}
-                        className={`rounded-lg border px-3 py-2 text-center ${
-                          drainPerSec === opt.rate
-                            ? "border-[#18181B] bg-[#18181B] text-white"
-                            : "border-zinc-200 bg-white text-[#71717A] hover:text-[#09090B]"
-                        }`}
-                      >
-                        <span className="block text-xs font-semibold">
-                          {opt.label}
-                        </span>
-                        <span
-                          className={`block text-[10px] ${
-                            drainPerSec === opt.rate
-                              ? "text-zinc-300"
-                              : "text-[#71717A]"
+              {mode === "teams" ? (
+                <div className="mt-4 space-y-4">
+                  <div>
+                    <div className="flex items-baseline justify-between">
+                      <p className="text-xs font-semibold text-[#09090B]">
+                        Tiempo límite por pareja
+                      </p>
+                      <span className="text-[11px] text-[#71717A]">
+                        +100 pts por palabra (+25 bonus al 1er intento)
+                      </span>
+                    </div>
+                    <div className="mt-2 grid grid-cols-3 gap-2">
+                      {([60, 90, 120] as const).map((secs) => (
+                        <button
+                          key={secs}
+                          type="button"
+                          onClick={() => setTeamsDurationSec(secs)}
+                          className={`rounded-lg border px-3 py-2 text-xs font-semibold ${
+                            teamsDurationSec === secs
+                              ? "border-[#18181B] bg-[#18181B] text-white"
+                              : "border-zinc-200 bg-white text-[#71717A]"
                           }`}
                         >
-                          {opt.sub}
-                        </span>
-                      </button>
-                    ))}
+                          {secs} segundos
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-baseline justify-between">
+                      <p className="text-xs font-semibold text-[#09090B]">
+                        Castigo por intento fallido
+                      </p>
+                      <span className="text-[11px] text-[#71717A]">
+                        Descuento al presionar &ldquo;No Coincidimos&rdquo;
+                      </span>
+                    </div>
+                    <div className="mt-2 grid grid-cols-3 gap-2">
+                      {([0, 25, 50] as const).map((pen) => (
+                        <button
+                          key={pen}
+                          type="button"
+                          onClick={() => setTeamsMissPenalty(pen)}
+                          className={`rounded-lg border px-3 py-2 text-xs font-semibold ${
+                            teamsMissPenalty === pen
+                              ? "border-[#18181B] bg-[#18181B] text-white"
+                              : "border-zinc-200 bg-white text-[#71717A]"
+                          }`}
+                        >
+                          {pen === 0 ? "Sin castigo" : `-${pen} pts`}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
-
-                <div>
-                  <div className="flex items-baseline justify-between">
-                    <p className="text-xs font-semibold text-[#09090B]">
-                      Castigo al fallar intento
-                    </p>
-                    <span className="text-[11px] text-[#71717A]">
-                      Descuento fijo al presionar &ldquo;No Coincidimos&rdquo;
-                    </span>
+              ) : (
+                <div className="mt-4 space-y-4">
+                  <div>
+                    <div className="flex items-baseline justify-between">
+                      <p className="text-xs font-semibold text-[#09090B]">
+                        Bolsa inicial de créditos
+                      </p>
+                      <span className="text-[11px] text-[#71717A]">
+                        Puntos con los que arrancan
+                      </span>
+                    </div>
+                    <div className="mt-2 grid grid-cols-3 gap-2">
+                      {[1000, 1500, 2000].map((val) => (
+                        <button
+                          key={val}
+                          type="button"
+                          onClick={() => setInitialCredits(val)}
+                          className={`rounded-lg border px-3 py-2 text-xs font-semibold whitespace-nowrap ${
+                            initialCredits === val
+                              ? "border-[#18181B] bg-[#18181B] text-white"
+                              : "border-zinc-200 bg-white text-[#71717A] hover:text-[#09090B]"
+                          }`}
+                        >
+                          {val.toLocaleString("es-CO")} cr
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    {([0, 50, 100, 150] as const).map((pen) => (
-                      <button
-                        key={pen}
-                        type="button"
-                        onClick={() => setMissPenalty(pen)}
-                        className={`rounded-lg border px-3 py-2 text-xs font-semibold whitespace-nowrap ${
-                          missPenalty === pen
-                            ? "border-[#18181B] bg-[#18181B] text-white"
-                            : "border-zinc-200 bg-white text-[#71717A] hover:text-[#09090B]"
+
+                  <div>
+                    <div className="flex items-baseline justify-between">
+                      <p className="text-xs font-semibold text-[#09090B]">
+                        Velocidad del reloj
+                      </p>
+                      <span className="text-[11px] text-[#71717A]">
+                        Créditos que caen cada segundo
+                      </span>
+                    </div>
+                    <div className="mt-2 grid grid-cols-3 gap-2">
+                      {(
+                        [
+                          { rate: 10, label: "Lento", sub: "-10 cr/s" },
+                          { rate: 15, label: "Normal", sub: "-15 cr/s" },
+                          { rate: 25, label: "Rápido", sub: "-25 cr/s" },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.rate}
+                          type="button"
+                          onClick={() => setDrainPerSec(opt.rate)}
+                          className={`rounded-lg border px-3 py-2 text-center ${
+                            drainPerSec === opt.rate
+                              ? "border-[#18181B] bg-[#18181B] text-white"
+                              : "border-zinc-200 bg-white text-[#71717A] hover:text-[#09090B]"
+                          }`}
+                        >
+                          <span className="block text-xs font-semibold">
+                            {opt.label}
+                          </span>
+                          <span
+                            className={`block text-[10px] ${
+                              drainPerSec === opt.rate
+                                ? "text-zinc-300"
+                                : "text-[#71717A]"
+                            }`}
+                          >
+                            {opt.sub}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-baseline justify-between">
+                      <p className="text-xs font-semibold text-[#09090B]">
+                        Castigo al fallar intento
+                      </p>
+                      <span className="text-[11px] text-[#71717A]">
+                        Descuento fijo al presionar &ldquo;No Coincidimos&rdquo;
+                      </span>
+                    </div>
+                    <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      {([0, 50, 100, 150] as const).map((pen) => (
+                        <button
+                          key={pen}
+                          type="button"
+                          onClick={() => setMissPenalty(pen)}
+                          className={`rounded-lg border px-3 py-2 text-xs font-semibold whitespace-nowrap ${
+                            missPenalty === pen
+                              ? "border-[#18181B] bg-[#18181B] text-white"
+                              : "border-zinc-200 bg-white text-[#71717A] hover:text-[#09090B]"
+                          }`}
+                        >
+                          {pen === 0 ? "Sin castigo" : `-${pen} cr`}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {mode === "coop" ? (
+                    <button
+                      type="button"
+                      onClick={() => setAcceleratePerRound((a) => !a)}
+                      className="flex w-full items-center justify-between rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3.5 py-2.5 text-left"
+                    >
+                      <div>
+                        <p className="text-xs font-semibold text-[#09090B]">
+                          Acelerar drenaje en rondas avanzadas
+                        </p>
+                        <p className="text-[11px] text-[#71717A]">
+                          Suma +5 créditos/s en cada ronda superada
+                        </p>
+                      </div>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                          acceleratePerRound
+                            ? "bg-blue-50 text-[#2563EB]"
+                            : "bg-zinc-200 text-zinc-600"
                         }`}
                       >
-                        {pen === 0 ? "Sin castigo" : `-${pen} cr`}
-                      </button>
-                    ))}
-                  </div>
+                        {acceleratePerRound ? "Activado" : "Fijo"}
+                      </span>
+                    </button>
+                  ) : null}
                 </div>
-              </div>
-
-              {mode === "coop" ? (
-                <button
-                  type="button"
-                  onClick={() => setAcceleratePerRound((a) => !a)}
-                  className="mt-4 flex w-full items-center justify-between rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3.5 py-2.5 text-left"
-                >
-                  <div>
-                    <p className="text-xs font-semibold text-[#09090B]">
-                      Acelerar drenaje en rondas avanzadas
-                    </p>
-                    <p className="text-[11px] text-[#71717A]">
-                      Suma +5 créditos/s en cada ronda superada
-                    </p>
-                  </div>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                      acceleratePerRound
-                        ? "bg-blue-50 text-[#2563EB]"
-                        : "bg-zinc-200 text-zinc-600"
-                    }`}
-                  >
-                    {acceleratePerRound ? "Activado" : "Fijo"}
-                  </span>
-                </button>
-              ) : null}
+              )}
 
               <div className="mt-4 border-t border-zinc-100 pt-4">
-                <p className="text-xs font-medium text-[#09090B]">
-                  Nivel de penitencia si llegan a 0 créditos
+                <p className="text-xs font-semibold text-[#09090B]">
+                  {mode === "teams"
+                    ? "Penitencia para el último lugar"
+                    : "Penitencia si llegan a 0 créditos"}
                 </p>
                 <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
                   {PENALTY_LEVELS.map((lvl) => (
@@ -635,30 +882,31 @@ export default function SincroniaLocalPage() {
         {phase === "countdown" ? (
           <div className="mt-8 flex flex-1 flex-col items-center justify-center rounded-2xl border border-zinc-200 bg-white p-8 text-center shadow-sm">
             <span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-[#2563EB]">
-              {mode === "versus"
-                ? `Turno de ${activeTeam === 1 ? pair1Name : pair2Name}`
+              {mode === "versus" || mode === "teams"
+                ? `Turno de ${currentPairLabel}`
                 : `Ronda ${round}`}
             </span>
             <p className="mt-6 font-mono text-7xl font-bold tracking-tight text-[#09090B]">
               {countdownStep}
             </p>
             <h2 className="mt-4 text-lg font-bold text-[#09090B]">
-              Mírense a los ojos y preparen su palabra inicial…
+              Mírense a los ojos y preparen su primera palabra…
             </h2>
             <p className="mt-1 text-xs text-[#71717A]">
-              Al terminar la cuenta regresiva dicen su primera palabra al mismo
-              tiempo y arranca el drenaje ({creditsAnchor} créditos).
+              {mode === "teams"
+                ? `Tienen ${teamsDurationSec} segundos para sumar la mayor cantidad de puntos.`
+                : `Al terminar la cuenta regresiva arranca el drenaje (${creditsAnchor} créditos).`}
             </p>
           </div>
         ) : null}
 
-        {/* ==================== ACTIVE DRAIN ==================== */}
+        {/* ==================== ACTIVE ==================== */}
         {phase === "active" ? (
           <div className="mt-5 space-y-5">
-            {mode === "versus" && activeTeam === 2 && pair1SavedCredits !== null ? (
+            {mode === "versus" && activeTeamIdx === 1 && pair1SavedCredits !== null ? (
               <div className="flex items-center justify-between rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-3 text-xs">
                 <span className="font-medium text-[#09090B]">
-                  Meta a superar ({pair1Name}):
+                  Meta a superar ({teamNames[0] || "Pareja 1"}):
                 </span>
                 <span className="font-mono text-sm font-bold text-[#2563EB]">
                   {pair1SavedCredits} créditos salvados
@@ -666,46 +914,76 @@ export default function SincroniaLocalPage() {
               </div>
             ) : null}
 
-            {/* Live Credits Card */}
+            {/* Live Meter Card (Time for teams, Credits for coop/versus/quick) */}
             <div
               className={`rounded-2xl border bg-white p-6 shadow-sm transition-colors ${
                 pct <= 20 ? "border-red-300 bg-red-50/30" : "border-zinc-200"
               }`}
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="text-xs font-medium uppercase tracking-wider text-[#71717A]">
-                    Bolsa restante · -{activeDrain} cr/s
-                  </p>
-                  <p
-                    className={`mt-1 font-mono text-5xl font-bold tracking-tight sm:text-6xl ${
-                      pct <= 20 ? "text-[#DC2626]" : "text-[#09090B]"
-                    }`}
-                  >
-                    {liveCredits}
-                  </p>
-                </div>
+              {mode === "teams" ? (
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-medium uppercase tracking-wider text-[#71717A]">
+                      Puntaje de {currentPairLabel}
+                    </p>
+                    <p className="mt-1 font-mono text-5xl font-bold tracking-tight text-[#2563EB] sm:text-6xl">
+                      {teamScore} <span className="text-2xl">pts</span>
+                    </p>
+                    <p className="mt-1 text-xs text-[#71717A]">
+                      Palabras adivinadas: <strong>{teamSyncs}</strong> ·
+                      Fallos: {teamMisses}
+                    </p>
+                  </div>
 
-                <div className="text-right">
-                  <span
-                    className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${
-                      pct > 50
-                        ? "bg-blue-50 text-[#2563EB]"
-                        : pct > 20
-                          ? "bg-amber-50 text-amber-800"
-                          : "bg-red-100 text-[#DC2626]"
-                    }`}
-                  >
-                    {pct <= 20 ? (
-                      <AlertTriangle className="h-3.5 w-3.5" />
-                    ) : null}
-                    <span>{pct}% disponible</span>
-                  </span>
-                  <p className="mt-2 text-xs text-[#71717A]">
-                    Intentos fallidos: {missesThisRound}
-                  </p>
+                  <div className="text-right">
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-mono text-2xl font-bold ${
+                        pct <= 20
+                          ? "bg-red-100 text-[#DC2626]"
+                          : "bg-[#F8FAFC] text-[#09090B] ring-1 ring-zinc-200"
+                      }`}
+                    >
+                      <Clock className="h-5 w-5" />
+                      <span>{liveTimeLeftSec}s</span>
+                    </span>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-medium uppercase tracking-wider text-[#71717A]">
+                      Bolsa restante · -{activeDrain} cr/s
+                    </p>
+                    <p
+                      className={`mt-1 font-mono text-5xl font-bold tracking-tight sm:text-6xl ${
+                        pct <= 20 ? "text-[#DC2626]" : "text-[#09090B]"
+                      }`}
+                    >
+                      {liveCredits}
+                    </p>
+                  </div>
+
+                  <div className="text-right">
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${
+                        pct > 50
+                          ? "bg-blue-50 text-[#2563EB]"
+                          : pct > 20
+                            ? "bg-amber-50 text-amber-800"
+                            : "bg-red-100 text-[#DC2626]"
+                      }`}
+                    >
+                      {pct <= 20 ? (
+                        <AlertTriangle className="h-3.5 w-3.5" />
+                      ) : null}
+                      <span>{pct}% disponible</span>
+                    </span>
+                    <p className="mt-2 text-xs text-[#71717A]">
+                      Intentos fallidos: {missesThisRound}
+                    </p>
+                  </div>
+                </div>
+              )}
 
               <div className="mt-4 h-3 w-full overflow-hidden rounded-full bg-zinc-100">
                 <div
@@ -714,6 +992,12 @@ export default function SincroniaLocalPage() {
                 />
               </div>
             </div>
+
+            {lastHitBanner && mode === "teams" ? (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-center text-xs font-bold text-emerald-800">
+                {lastHitBanner} — ¡Digan una nueva pareja de palabras!
+              </div>
+            ) : null}
 
             {/* Giant Simultaneous Action Buttons */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
@@ -727,7 +1011,9 @@ export default function SincroniaLocalPage() {
                   <span>¡COINCIDIMOS!</span>
                 </span>
                 <span className="text-xs text-zinc-300">
-                  Detener reloj y guardar {liveCredits} créditos
+                  {mode === "teams"
+                    ? `Sumar +${missesOnWord === 0 ? 125 : 100} puntos y seguir`
+                    : `Detener reloj y guardar ${liveCredits} créditos`}
                 </span>
               </button>
 
@@ -741,18 +1027,21 @@ export default function SincroniaLocalPage() {
                   <span>No Coincidimos</span>
                 </span>
                 <span className="text-xs font-medium text-[#71717A]">
-                  {missPenalty > 0
-                    ? `Castigo inmediato -${missPenalty} créditos`
-                    : "Registrar nuevo intento sin bloqueo"}
+                  {mode === "teams"
+                    ? teamsMissPenalty > 0
+                      ? `Castigo -${teamsMissPenalty} pts`
+                      : "Registrar fallo (pierde bonus)"
+                    : missPenalty > 0
+                      ? `Castigo inmediato -${missPenalty} créditos`
+                      : "Registrar nuevo intento sin bloqueo"}
                 </span>
               </button>
             </div>
 
-            {/* Optional quick scratchpad for base words */}
+            {/* Optional quick scratchpad */}
             <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
               <p className="text-xs font-medium text-[#71717A]">
-                Anotador opcional de las 2 últimas palabras dichas (para no
-                olvidarlas)
+                Anotador opcional de las 2 últimas palabras dichas
               </p>
               <div className="mt-2 grid grid-cols-2 gap-2.5">
                 <input
@@ -805,44 +1094,136 @@ export default function SincroniaLocalPage() {
           </div>
         ) : null}
 
-        {/* ==================== VERSUS 2v2 HANDOFF ==================== */}
-        {phase === "versus_handoff" ? (
-          <div className="mt-6 rounded-2xl border border-zinc-200 bg-white p-8 text-center shadow-sm">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-[#2563EB]">
-              <Users className="h-6 w-6" />
-            </div>
-            <h2 className="mt-4 text-2xl font-bold text-[#09090B]">
-              Turno de {pair1Name} completado
-            </h2>
-            <p className="mt-2 text-sm text-[#71717A]">
-              {pair1Name} dejó una marca de{" "}
-              <strong className="font-mono text-[#2563EB]">
-                {pair1SavedCredits ?? 0} créditos salvados
-              </strong>
-              .
-            </p>
-            <p className="mt-1 text-xs text-[#71717A]">
-              Ahora pasa {pair2Name} al frente para intentar superar esa marca.
-            </p>
+        {/* ==================== HANDOFF (VERSUS 2v2 / TEAMS UP TO 4) ==================== */}
+        {phase === "handoff" ? (
+          <div className="mt-6 space-y-5">
+            <div className="rounded-2xl border border-zinc-200 bg-white p-8 text-center shadow-sm">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-[#2563EB]">
+                <Users className="h-6 w-6" />
+              </div>
+              <h2 className="mt-4 text-2xl font-bold text-[#09090B]">
+                Turno de {currentPairLabel} completado
+              </h2>
 
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTeam(2);
-                startRoundCountdown(1, initialCredits);
-              }}
-              className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-6 py-3.5 text-sm font-semibold text-white hover:bg-blue-700"
-            >
-              <Play className="h-4 w-4" />
-              <span>Iniciar Turno de {pair2Name}</span>
-            </button>
+              {mode === "teams" ? (
+                <p className="mt-2 text-sm text-[#71717A]">
+                  Sumaron{" "}
+                  <strong className="font-mono text-[#2563EB]">
+                    {teamScore} puntos
+                  </strong>{" "}
+                  ({teamSyncs} palabras adivinadas).
+                </p>
+              ) : (
+                <p className="mt-2 text-sm text-[#71717A]">
+                  {teamNames[0] || "Pareja 1"} dejó una marca de{" "}
+                  <strong className="font-mono text-[#2563EB]">
+                    {pair1SavedCredits ?? 0} créditos salvados
+                  </strong>
+                  .
+                </p>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  const nextIdx = activeTeamIdx + 1;
+                  setActiveTeamIdx(nextIdx);
+                  startRoundCountdown(1, initialCredits);
+                }}
+                className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-6 py-3.5 text-sm font-semibold text-white hover:bg-blue-700"
+              >
+                <Play className="h-4 w-4" />
+                <span>
+                  Iniciar Turno de{" "}
+                  {teamNames[activeTeamIdx + 1]?.trim() ||
+                    `Pareja ${activeTeamIdx + 2}`}
+                </span>
+              </button>
+            </div>
+
+            {mode === "teams" && teamResults.length > 0 ? (
+              <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#71717A]">
+                  Tabla parcial
+                </h3>
+                <div className="mt-3 space-y-2">
+                  {sortedTeamResults.map((entry, idx) => (
+                    <div
+                      key={entry.index}
+                      className="flex items-center justify-between rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3.5 py-2.5"
+                    >
+                      <span className="text-xs font-semibold text-[#09090B]">
+                        #{idx + 1} · {entry.name} ({entry.syncs} aciertos)
+                      </span>
+                      <span className="font-mono text-xs font-bold text-[#2563EB]">
+                        {entry.score} pts
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </div>
         ) : null}
 
-        {/* ==================== FINISHED / GAME OVER ==================== */}
+        {/* ==================== FINISHED / PODIUM ==================== */}
         {phase === "finished" ? (
           <div className="mt-6 space-y-5">
-            {mode === "versus" ? (
+            {mode === "teams" ? (
+              <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
+                    <Trophy className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-bold text-[#09090B]">
+                      ¡Ganador: {sortedTeamResults[0]?.name}!
+                    </h2>
+                    <p className="text-xs text-[#71717A]">
+                      Podio final · {teamCount} parejas ({teamsDurationSec}s por
+                      turno)
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-4 space-y-2.5">
+                  {sortedTeamResults.map((entry, idx) => (
+                    <div
+                      key={entry.index}
+                      className={`flex items-center justify-between rounded-xl border px-4 py-3 ${
+                        idx === 0
+                          ? "border-blue-200 bg-blue-50/50"
+                          : "border-zinc-200 bg-[#F8FAFC]"
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
+                            idx === 0
+                              ? "bg-[#2563EB] text-white"
+                              : "bg-white text-[#09090B] ring-1 ring-zinc-200"
+                          }`}
+                        >
+                          {idx + 1}
+                        </span>
+                        <div>
+                          <p className="text-sm font-bold text-[#09090B]">
+                            {entry.name}
+                          </p>
+                          <p className="text-xs text-[#71717A]">
+                            {entry.syncs} palabras adivinadas · {entry.misses}{" "}
+                            fallos
+                          </p>
+                        </div>
+                      </div>
+                      <span className="font-mono text-base font-bold text-[#2563EB]">
+                        {entry.score} pts
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : mode === "versus" ? (
               <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
                 <div className="flex items-center gap-3">
                   <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
@@ -851,9 +1232,9 @@ export default function SincroniaLocalPage() {
                   <div>
                     <h2 className="text-xl font-bold text-[#09090B]">
                       {(pair2SavedCredits ?? 0) > (pair1SavedCredits ?? 0)
-                        ? `¡Gana ${pair2Name}!`
+                        ? `¡Gana ${teamNames[1] || "Pareja 2"}!`
                         : (pair1SavedCredits ?? 0) > (pair2SavedCredits ?? 0)
-                          ? `¡Gana ${pair1Name}!`
+                          ? `¡Gana ${teamNames[0] || "Pareja 1"}!`
                           : "¡Empate exacto!"}
                     </h2>
                     <p className="text-xs text-[#71717A]">
@@ -865,7 +1246,7 @@ export default function SincroniaLocalPage() {
                 <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="rounded-xl border border-zinc-200 bg-[#F8FAFC] p-4">
                     <p className="text-xs font-semibold text-[#71717A]">
-                      {pair1Name}
+                      {teamNames[0] || "Pareja 1"}
                     </p>
                     <p className="mt-1 font-mono text-2xl font-bold text-[#09090B]">
                       {pair1SavedCredits ?? 0} cr
@@ -873,7 +1254,7 @@ export default function SincroniaLocalPage() {
                   </div>
                   <div className="rounded-xl border border-zinc-200 bg-[#F8FAFC] p-4">
                     <p className="text-xs font-semibold text-[#71717A]">
-                      {pair2Name}
+                      {teamNames[1] || "Pareja 2"}
                     </p>
                     <p className="mt-1 font-mono text-2xl font-bold text-[#09090B]">
                       {pair2SavedCredits ?? 0} cr
@@ -912,7 +1293,9 @@ export default function SincroniaLocalPage() {
               <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-6 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-800 ring-1 ring-amber-200">
-                    Penitencia · Nivel {penaltyLevel}
+                    {mode === "teams"
+                      ? `Penitencia para ${sortedTeamResults[sortedTeamResults.length - 1]?.name ?? "último lugar"} · ${penaltyLevel}`
+                      : `Penitencia · Nivel ${penaltyLevel}`}
                   </span>
                   <button
                     type="button"

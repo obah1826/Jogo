@@ -135,10 +135,10 @@ const MINIGAMES: MinigameCard[] = [
     id: "sincronia",
     title: "Sincronía Mental",
     description:
-      "Conecten dos palabras en silencio mientras sus créditos se drenan cada segundo. Modo cara a cara, 2 celulares, 2 vs 2 y penitencias.",
+      "Conecten dos palabras en silencio mientras sus créditos se drenan o compitan por puntos hasta 4 parejas contrarreloj.",
     href: "/games/sincronia",
     available: true,
-    playersLabel: "2 o 2v2 · Cara a Cara y Celulares",
+    playersLabel: "2 jugadores o hasta 4 parejas",
     icon: Zap,
   },
   {

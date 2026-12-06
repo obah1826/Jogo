@@ -16,6 +16,10 @@ interface ServerSincroniaPlayer {
   isCreator: boolean;
   pendingWord: string | null;
   acceptedManualSync: boolean;
+  score: number;
+  syncCount: number;
+  missCount: number;
+  missesThisWord: number;
 }
 
 interface ServerSincroniaRoom {
@@ -28,6 +32,7 @@ interface ServerSincroniaRoom {
   creditsAtAnchor: number;
   anchorTimestamp: number;
   countdownEndsAt: number | null;
+  teamsEndsAt: number | null;
   activeDrainPerSecond: number;
   pairStep: number;
   pairHistory: SincroniaWordPair[];
@@ -55,6 +60,7 @@ globalStore.__jogoSincroniaListeners = listeners;
 
 const ROOM_TTL_MS = 2 * 60 * 60 * 1000;
 const MAX_ROOMS = 250;
+const MAX_PLAYERS = 4;
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 export class SincroniaRoomError extends Error {
@@ -156,7 +162,7 @@ export function subscribeToSincroniaRoom(
 }
 
 function computeLiveCredits(room: ServerSincroniaRoom, now = Date.now()): number {
-  if (room.phase !== "active") {
+  if (room.phase !== "active" || room.config.mode === "teams") {
     return room.creditsAtAnchor;
   }
   const elapsedSec = Math.max(0, (now - room.anchorTimestamp) / 1000);
@@ -178,19 +184,33 @@ function syncRoomClock(room: ServerSincroniaRoom): boolean {
     room.phase = "active";
     room.anchorTimestamp = room.countdownEndsAt;
     room.countdownEndsAt = null;
+    if (room.config.mode === "teams") {
+      room.teamsEndsAt =
+        room.anchorTimestamp + room.config.teamsDurationSeconds * 1000;
+    }
     changed = true;
   }
 
   if (room.phase === "active") {
-    const live = computeLiveCredits(room, now);
-    if (live <= 0) {
-      room.creditsAtAnchor = 0;
-      room.anchorTimestamp = now;
-      room.phase = "game_over";
-      if (!room.assignedPenalty) {
-        room.assignedPenalty = pickRandomPenalty(room.config.penaltyLevel);
+    if (room.config.mode === "teams") {
+      if (room.teamsEndsAt !== null && now >= room.teamsEndsAt) {
+        room.phase = "game_over";
+        if (!room.assignedPenalty) {
+          room.assignedPenalty = pickRandomPenalty(room.config.penaltyLevel);
+        }
+        changed = true;
       }
-      changed = true;
+    } else {
+      const live = computeLiveCredits(room, now);
+      if (live <= 0) {
+        room.creditsAtAnchor = 0;
+        room.anchorTimestamp = now;
+        room.phase = "game_over";
+        if (!room.assignedPenalty) {
+          room.assignedPenalty = pickRandomPenalty(room.config.penaltyLevel);
+        }
+        changed = true;
+      }
     }
   }
 
@@ -213,6 +233,7 @@ function startCountdownRound(
   room.creditsAtAnchor = startingCredits;
   room.anchorTimestamp = now;
   room.countdownEndsAt = now + 3200;
+  room.teamsEndsAt = null;
   room.activeDrainPerSecond = getDrainForRound(room.config, roundNumber);
   room.pairStep = 1;
   room.pairHistory = [];
@@ -222,6 +243,12 @@ function startCountdownRound(
   for (const p of room.players) {
     p.pendingWord = null;
     p.acceptedManualSync = false;
+    if (roundNumber === 1) {
+      p.score = 0;
+      p.syncCount = 0;
+      p.missCount = 0;
+      p.missesThisWord = 0;
+    }
   }
 }
 
@@ -231,15 +258,16 @@ function buildPlayerView(
 ): SincroniaPlayerView {
   const opponentRaw = room.players.find((p) => p.id !== player.id) ?? null;
 
-  const opponent: SincroniaPlayerPublic | null = opponentRaw
-    ? {
-        id: opponentRaw.id,
-        name: opponentRaw.name,
-        isCreator: opponentRaw.isCreator,
-        hasSubmittedWord: opponentRaw.pendingWord !== null,
-        acceptedManualSync: opponentRaw.acceptedManualSync,
-      }
-    : null;
+  const toPublic = (p: ServerSincroniaPlayer): SincroniaPlayerPublic => ({
+    id: p.id,
+    name: p.name,
+    isCreator: p.isCreator,
+    hasSubmittedWord: p.pendingWord !== null,
+    acceptedManualSync: p.acceptedManualSync,
+    score: p.score,
+    syncCount: p.syncCount,
+    missCount: p.missCount,
+  });
 
   return {
     code: room.code,
@@ -250,6 +278,7 @@ function buildPlayerView(
     creditsAtAnchor: room.creditsAtAnchor,
     anchorTimestamp: room.anchorTimestamp,
     countdownEndsAt: room.countdownEndsAt,
+    teamsEndsAt: room.teamsEndsAt,
     activeDrainPerSecond: room.activeDrainPerSecond,
     pairStep: room.pairStep,
     currentPairInputs: {
@@ -262,8 +291,13 @@ function buildPlayerView(
       name: player.name,
       isCreator: player.isCreator,
       acceptedManualSync: player.acceptedManualSync,
+      score: player.score,
+      syncCount: player.syncCount,
+      missCount: player.missCount,
+      missesThisWord: player.missesThisWord,
     },
-    opponent,
+    opponent: opponentRaw ? toPublic(opponentRaw) : null,
+    players: room.players.map(toPublic),
     lastSyncedWord: room.lastSyncedWord,
     assignedPenalty: room.assignedPenalty,
     updatedAt: room.updatedAt,
@@ -307,6 +341,10 @@ export function createSincroniaRoom(rawName: string): {
     isCreator: true,
     pendingWord: null,
     acceptedManualSync: false,
+    score: 0,
+    syncCount: 0,
+    missCount: 0,
+    missesThisWord: 0,
   };
 
   const now = Date.now();
@@ -322,11 +360,14 @@ export function createSincroniaRoom(rawName: string): {
       missPenalty: 100,
       acceleratePerRound: true,
       penaltyLevel: "suave",
+      teamsDurationSeconds: 90,
+      teamsMissPenalty: 25,
     },
     players: [player],
     creditsAtAnchor: 2000,
     anchorTimestamp: now,
     countdownEndsAt: null,
+    teamsEndsAt: null,
     activeDrainPerSecond: 15,
     pairStep: 1,
     pairHistory: [],
@@ -361,8 +402,14 @@ export function joinSincroniaRoom(
     }
   }
 
-  if (room.players.length >= 2) {
-    throw new SincroniaRoomError("La sala ya tiene 2 jugadores conectados.", 409);
+  const maxAllowed = room.config.mode === "teams" ? MAX_PLAYERS : 2;
+  if (room.players.length >= maxAllowed) {
+    throw new SincroniaRoomError(
+      room.config.mode === "teams"
+        ? `La sala ya alcanzó el máximo de ${MAX_PLAYERS} parejas.`
+        : "La sala ya tiene 2 jugadores conectados (cambia a Liga de 4 Parejas para aceptar más).",
+      409
+    );
   }
 
   const name = rawName.trim().slice(0, 20);
@@ -375,7 +422,7 @@ export function joinSincroniaRoom(
 
   if (room.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) {
     throw new SincroniaRoomError(
-      "Ya existe un jugador con ese nombre en la sala.",
+      "Ya existe un participante con ese nombre en la sala.",
       409
     );
   }
@@ -388,6 +435,10 @@ export function joinSincroniaRoom(
     isCreator: false,
     pendingWord: null,
     acceptedManualSync: false,
+    score: 0,
+    syncCount: 0,
+    missCount: 0,
+    missesThisWord: 0,
   };
 
   room.players.push(player);
@@ -415,7 +466,11 @@ function applyConfigUpdate(
   partial?: Partial<SincroniaConfig>
 ) {
   if (!partial) return;
-  if (partial.mode === "coop" || partial.mode === "quick") {
+  if (
+    partial.mode === "coop" ||
+    partial.mode === "quick" ||
+    partial.mode === "teams"
+  ) {
     room.config.mode = partial.mode;
   }
   if (
@@ -449,6 +504,20 @@ function applyConfigUpdate(
     partial.penaltyLevel === "absurda"
   ) {
     room.config.penaltyLevel = partial.penaltyLevel;
+  }
+  if (
+    partial.teamsDurationSeconds === 60 ||
+    partial.teamsDurationSeconds === 90 ||
+    partial.teamsDurationSeconds === 120
+  ) {
+    room.config.teamsDurationSeconds = partial.teamsDurationSeconds;
+  }
+  if (
+    partial.teamsMissPenalty === 0 ||
+    partial.teamsMissPenalty === 25 ||
+    partial.teamsMissPenalty === 50
+  ) {
+    room.config.teamsMissPenalty = partial.teamsMissPenalty;
   }
 }
 
@@ -488,13 +557,22 @@ export function handleSincroniaAction(
           403
         );
       }
-      if (room.players.length !== 2) {
+      applyConfigUpdate(room, action.config);
+
+      if (room.config.mode === "teams") {
+        if (room.players.length < 2 || room.players.length > MAX_PLAYERS) {
+          throw new SincroniaRoomError(
+            "Se necesitan entre 2 y 4 parejas conectadas.",
+            400
+          );
+        }
+      } else if (room.players.length !== 2) {
         throw new SincroniaRoomError(
-          "Se necesitan 2 jugadores conectados para el modo con celulares.",
+          "El modo de palabras secretas requiere exactamente 2 jugadores.",
           400
         );
       }
-      applyConfigUpdate(room, action.config);
+
       room.roundsWon = 0;
       startCountdownRound(room, 1, room.config.initialCredits);
       notifyRoom(room);
@@ -507,13 +585,16 @@ export function handleSincroniaAction(
         room.phase = "active";
         room.anchorTimestamp = now;
         room.countdownEndsAt = null;
+        if (room.config.mode === "teams") {
+          room.teamsEndsAt = now + room.config.teamsDurationSeconds * 1000;
+        }
         notifyRoom(room);
       }
       return buildPlayerView(room, player);
     }
 
     case "submit_word": {
-      if (room.phase !== "active") {
+      if (room.phase !== "active" || room.config.mode === "teams") {
         throw new SincroniaRoomError("La ronda no está activa.", 400);
       }
       const word = action.word.trim().slice(0, 40);
@@ -557,7 +638,6 @@ export function handleSincroniaAction(
           room.roundsWon += 1;
           room.phase = "round_won";
         } else {
-          // Skip penalty on the very first opening pair (the initial random words!)
           const penalty = room.pairStep === 1 ? 0 : room.config.missPenalty;
           const afterPenalty = Math.max(0, currentCredits - penalty);
 
@@ -587,7 +667,11 @@ export function handleSincroniaAction(
     }
 
     case "accept_manual_sync": {
-      if (room.phase !== "active" || room.pairHistory.length === 0) {
+      if (
+        room.phase !== "active" ||
+        room.config.mode === "teams" ||
+        room.pairHistory.length === 0
+      ) {
         throw new SincroniaRoomError(
           "No hay una pareja reciente de palabras para validar.",
           400
@@ -606,7 +690,6 @@ export function handleSincroniaAction(
       if (allAgreed) {
         const now = Date.now();
         const currentCredits = computeLiveCredits(room, now);
-        // Refund the miss penalty from that pair since both accepted it as a match
         const refunded = Math.min(
           room.config.initialCredits,
           currentCredits + lastPair.penaltyApplied
@@ -629,6 +712,47 @@ export function handleSincroniaAction(
       return buildPlayerView(room, player);
     }
 
+    case "team_sync_hit": {
+      if (room.phase !== "active" || room.config.mode !== "teams") {
+        throw new SincroniaRoomError("El modo por parejas no está activo.", 400);
+      }
+      const bonus = player.missesThisWord === 0 ? 25 : 0;
+      player.score += 100 + bonus;
+      player.syncCount += 1;
+      player.missesThisWord = 0;
+      notifyRoom(room);
+      return buildPlayerView(room, player);
+    }
+
+    case "team_miss": {
+      if (room.phase !== "active" || room.config.mode !== "teams") {
+        throw new SincroniaRoomError("El modo por parejas no está activo.", 400);
+      }
+      player.missCount += 1;
+      player.missesThisWord += 1;
+      if (room.config.teamsMissPenalty > 0) {
+        player.score = Math.max(0, player.score - room.config.teamsMissPenalty);
+      }
+      notifyRoom(room);
+      return buildPlayerView(room, player);
+    }
+
+    case "teams_time_up": {
+      if (
+        room.phase === "active" &&
+        room.config.mode === "teams" &&
+        room.teamsEndsAt !== null &&
+        Date.now() >= room.teamsEndsAt
+      ) {
+        room.phase = "game_over";
+        if (!room.assignedPenalty) {
+          room.assignedPenalty = pickRandomPenalty(room.config.penaltyLevel);
+        }
+        notifyRoom(room);
+      }
+      return buildPlayerView(room, player);
+    }
+
     case "next_round": {
       if (room.phase !== "round_won") {
         throw new SincroniaRoomError("La ronda actual aún no ha terminado.", 400);
@@ -643,7 +767,11 @@ export function handleSincroniaAction(
     }
 
     case "timeout_zero": {
-      if (room.phase === "active" && computeLiveCredits(room) <= 0) {
+      if (
+        room.phase === "active" &&
+        room.config.mode !== "teams" &&
+        computeLiveCredits(room) <= 0
+      ) {
         room.creditsAtAnchor = 0;
         room.anchorTimestamp = Date.now();
         room.phase = "game_over";
@@ -679,6 +807,7 @@ export function handleSincroniaAction(
       room.roundsWon = 0;
       room.creditsAtAnchor = room.config.initialCredits;
       room.countdownEndsAt = null;
+      room.teamsEndsAt = null;
       room.pairStep = 1;
       room.pairHistory = [];
       room.lastSyncedWord = null;
@@ -686,6 +815,29 @@ export function handleSincroniaAction(
       for (const p of room.players) {
         p.pendingWord = null;
         p.acceptedManualSync = false;
+        p.score = 0;
+        p.syncCount = 0;
+        p.missCount = 0;
+        p.missesThisWord = 0;
+      }
+      notifyRoom(room);
+      return buildPlayerView(room, player);
+    }
+
+    case "kick_player": {
+      if (!player.isCreator) {
+        throw new SincroniaRoomError(
+          "Solo el anfitrión puede expulsar participantes.",
+          403
+        );
+      }
+      if (action.playerId === player.id) {
+        throw new SincroniaRoomError("No puedes expulsarte a ti mismo.", 400);
+      }
+      room.players = room.players.filter((p) => p.id !== action.playerId);
+      if (room.phase !== "lobby" && room.players.length < 2) {
+        room.phase = "lobby";
+        room.round = 0;
       }
       notifyRoom(room);
       return buildPlayerView(room, player);
@@ -714,9 +866,11 @@ export function handleSincroniaAction(
         return { left: true };
       }
       room.players[0].isCreator = true;
-      room.phase = "lobby";
-      room.round = 0;
-      room.roundsWon = 0;
+      if (room.players.length < 2) {
+        room.phase = "lobby";
+        room.round = 0;
+        room.roundsWon = 0;
+      }
       notifyRoom(room);
       return { left: true };
     }
