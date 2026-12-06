@@ -382,6 +382,9 @@ function TierListRoomContent() {
   const maxVotes = Math.max(...room.players.map((p) => p.votes), 0);
   const winners =
     maxVotes > 0 ? room.players.filter((p) => p.votes === maxVotes) : [];
+  const tiebreakWinner = room.tiebreakWinnerId
+    ? room.players.find((p) => p.id === room.tiebreakWinnerId) ?? null
+    : null;
   const allAssigned =
     room.items.length > 0 &&
     Object.keys(room.me.assignments).length === room.items.length;
@@ -993,12 +996,19 @@ function TierListRoomContent() {
                 <Trophy className="h-6 w-6" />
               </div>
               <h2 className="mt-3 text-2xl font-bold text-[#09090B]">
-                {winners.length === 1
-                  ? `¡Ganador: ${winners[0].name}!`
-                  : winners.length > 1
-                    ? `¡Empate entre ${winners.map((w) => w.name).join(" y ")}!`
-                    : "Batalla completada"}
+                {tiebreakWinner
+                  ? `¡Ganador por desempate: ${tiebreakWinner.name}!`
+                  : winners.length === 1
+                    ? `¡Ganador: ${winners[0].name}!`
+                    : winners.length > 1
+                      ? `¡Empate entre ${winners.map((w) => w.name).join(" y ")}!`
+                      : "Batalla completada"}
               </h2>
+              {tiebreakWinner ? (
+                <p className="mt-1 inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-3 py-0.5 text-[11px] font-semibold text-amber-900">
+                  Sin consenso en votación · Resuelto por sorteo aleatorio
+                </p>
+              ) : null}
               <p className="mt-1 text-xs text-[#71717A]">
                 Temática: {room.themeLabel} · Criterio: {room.config.criterion}
               </p>
@@ -1024,20 +1034,31 @@ function TierListRoomContent() {
               <div className="mx-auto mt-4 flex max-w-md flex-wrap justify-center gap-2">
                 {room.players
                   .slice()
-                  .sort((a, b) => b.votes - a.votes)
-                  .map((p, idx) => (
-                    <span
-                      key={p.id}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-[#F8FAFC] px-3 py-1 text-xs font-semibold text-[#09090B]"
-                    >
-                      {idx === 0 && p.votes > 0 ? (
-                        <Crown className="h-3.5 w-3.5 text-amber-600" />
-                      ) : null}
-                      <span>
-                        {p.name}: {p.votes} {p.votes === 1 ? "voto" : "votos"}
+                  .sort((a, b) => {
+                    if (tiebreakWinner) {
+                      if (a.id === tiebreakWinner.id) return -1;
+                      if (b.id === tiebreakWinner.id) return 1;
+                    }
+                    return b.votes - a.votes;
+                  })
+                  .map((p, idx) => {
+                    const showCrown = tiebreakWinner
+                      ? p.id === tiebreakWinner.id
+                      : idx === 0 && p.votes > 0;
+                    return (
+                      <span
+                        key={p.id}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-[#F8FAFC] px-3 py-1 text-xs font-semibold text-[#09090B]"
+                      >
+                        {showCrown ? (
+                          <Crown className="h-3.5 w-3.5 text-amber-600" />
+                        ) : null}
+                        <span>
+                          {p.name}: {p.votes} {p.votes === 1 ? "voto" : "votos"}
+                        </span>
                       </span>
-                    </span>
-                  ))}
+                    );
+                  })}
               </div>
 
               {room.me.isCreator ? (

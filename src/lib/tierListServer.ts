@@ -31,6 +31,7 @@ interface ServerTLRoom {
   items: TierListItem[];
   presenterIndex: number;
   defenseEndsAt: number | null;
+  tiebreakWinnerId: string | null;
   players: ServerTLPlayer[];
   createdAt: number;
   updatedAt: number;
@@ -267,6 +268,7 @@ function buildPlayerView(
     items: room.items,
     presenterIndex: room.presenterIndex,
     defenseEndsAt: room.defenseEndsAt,
+    tiebreakWinnerId: room.tiebreakWinnerId,
     me: {
       id: player.id,
       name: player.name,
@@ -321,6 +323,7 @@ export function createTierListRoom(rawName: string): {
     items: [],
     presenterIndex: 0,
     defenseEndsAt: null,
+    tiebreakWinnerId: null,
     players: [player],
     createdAt: now,
     updatedAt: now,
@@ -443,6 +446,31 @@ function startPresentationPhase(room: ServerTLRoom) {
       : null;
 }
 
+function finalizeVotingWithTiebreaker(room: ServerTLRoom) {
+  const voteCounts = new Map<string, number>();
+  for (const p of room.players) {
+    if (p.votedForPlayerId) {
+      voteCounts.set(
+        p.votedForPlayerId,
+        (voteCounts.get(p.votedForPlayerId) ?? 0) + 1
+      );
+    }
+  }
+  const maxVotes = Math.max(...room.players.map((p) => voteCounts.get(p.id) ?? 0), 0);
+  const tiedTop =
+    maxVotes > 0
+      ? room.players.filter((p) => (voteCounts.get(p.id) ?? 0) === maxVotes)
+      : [];
+
+  if (tiedTop.length > 1) {
+    const winner = tiedTop[crypto.randomInt(0, tiedTop.length)];
+    room.tiebreakWinnerId = winner?.id ?? null;
+  } else {
+    room.tiebreakWinnerId = null;
+  }
+  room.phase = "finished";
+}
+
 export function handleTierListAction(
   rawCode: string,
   token: string,
@@ -504,6 +532,7 @@ export function handleTierListAction(
       room.phase = "ranking";
       room.presenterIndex = 0;
       room.defenseEndsAt = null;
+      room.tiebreakWinnerId = null;
       for (const p of room.players) {
         p.assignments = {};
         p.locked = false;
@@ -615,7 +644,7 @@ export function handleTierListAction(
       }
       player.votedForPlayerId = action.targetPlayerId;
       if (room.players.every((p) => p.votedForPlayerId !== null)) {
-        room.phase = "finished";
+        finalizeVotingWithTiebreaker(room);
       }
       notifyRoom(room);
       return buildPlayerView(room, player);
@@ -629,7 +658,7 @@ export function handleTierListAction(
         );
       }
       if (room.phase === "voting") {
-        room.phase = "finished";
+        finalizeVotingWithTiebreaker(room);
         notifyRoom(room);
       }
       return buildPlayerView(room, player);
@@ -646,6 +675,7 @@ export function handleTierListAction(
       room.items = [];
       room.presenterIndex = 0;
       room.defenseEndsAt = null;
+      room.tiebreakWinnerId = null;
       for (const p of room.players) {
         p.assignments = {};
         p.locked = false;
