@@ -590,12 +590,17 @@ function SincroniaRoomContent() {
                 </button>
               </div>
 
-              <div className="mt-4 grid grid-cols-1 gap-4 border-t border-zinc-100 pt-4 sm:grid-cols-3">
+              <div className="mt-4 space-y-4 border-t border-zinc-100 pt-4">
                 <div>
-                  <p className="text-xs font-medium text-[#09090B]">
-                    Créditos
-                  </p>
-                  <div className="mt-2 flex gap-1.5">
+                  <div className="flex items-baseline justify-between">
+                    <p className="text-xs font-semibold text-[#09090B]">
+                      Bolsa inicial de créditos
+                    </p>
+                    <span className="text-[11px] text-[#71717A]">
+                      Puntos con los que arrancan
+                    </span>
+                  </div>
+                  <div className="mt-2 grid grid-cols-3 gap-2">
                     {([1000, 1500, 2000] as const).map((val) => (
                       <button
                         key={val}
@@ -604,72 +609,130 @@ function SincroniaRoomContent() {
                         onClick={() =>
                           handleUpdateConfig({ initialCredits: val })
                         }
-                        className={`flex-1 rounded-lg border px-2 py-1.5 text-xs font-semibold ${
+                        className={`rounded-lg border px-3 py-2 text-xs font-semibold whitespace-nowrap transition-colors ${
                           room.config.initialCredits === val
                             ? "border-[#18181B] bg-[#18181B] text-white"
-                            : "border-zinc-200 bg-white text-[#71717A]"
+                            : "border-zinc-200 bg-white text-[#71717A] hover:text-[#09090B]"
                         }`}
                       >
-                        {val}
+                        {val.toLocaleString("es-CO")} cr
                       </button>
                     ))}
                   </div>
                 </div>
 
                 <div>
-                  <p className="text-xs font-medium text-[#09090B]">
-                    Drenaje
-                  </p>
-                  <div className="mt-2 flex gap-1.5">
-                    {([10, 15, 25] as const).map((d) => (
+                  <div className="flex items-baseline justify-between">
+                    <p className="text-xs font-semibold text-[#09090B]">
+                      Velocidad del reloj
+                    </p>
+                    <span className="text-[11px] text-[#71717A]">
+                      Créditos que caen cada segundo
+                    </span>
+                  </div>
+                  <div className="mt-2 grid grid-cols-3 gap-2">
+                    {(
+                      [
+                        { val: 10, label: "Lento", sub: "-10 cr/s" },
+                        { val: 15, label: "Normal", sub: "-15 cr/s" },
+                        { val: 25, label: "Rápido", sub: "-25 cr/s" },
+                      ] as const
+                    ).map((opt) => (
                       <button
-                        key={d}
+                        key={opt.val}
                         type="button"
                         disabled={!room.me.isCreator || isActing}
                         onClick={() =>
-                          handleUpdateConfig({ drainPerSecond: d })
+                          handleUpdateConfig({ drainPerSecond: opt.val })
                         }
-                        className={`flex-1 rounded-lg border px-2 py-1.5 text-xs font-semibold ${
-                          room.config.drainPerSecond === d
+                        className={`rounded-lg border px-2.5 py-2 text-center transition-colors ${
+                          room.config.drainPerSecond === opt.val
                             ? "border-[#18181B] bg-[#18181B] text-white"
-                            : "border-zinc-200 bg-white text-[#71717A]"
+                            : "border-zinc-200 bg-white text-[#71717A] hover:text-[#09090B]"
                         }`}
                       >
-                        -{d}/s
+                        <span className="block text-xs font-semibold">
+                          {opt.label}
+                        </span>
+                        <span
+                          className={`block text-[10px] ${
+                            room.config.drainPerSecond === opt.val
+                              ? "text-zinc-300"
+                              : "text-[#71717A]"
+                          }`}
+                        >
+                          {opt.sub}
+                        </span>
                       </button>
                     ))}
                   </div>
                 </div>
 
                 <div>
-                  <p className="text-xs font-medium text-[#09090B]">
-                    Penalización fallo
-                  </p>
-                  <div className="mt-2 flex gap-1">
+                  <div className="flex items-baseline justify-between">
+                    <p className="text-xs font-semibold text-[#09090B]">
+                      Castigo por intento fallido
+                    </p>
+                    <span className="text-[11px] text-[#71717A]">
+                      Descuento extra si no coinciden
+                    </span>
+                  </div>
+                  <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {([0, 50, 100, 150] as const).map((m) => (
                       <button
                         key={m}
                         type="button"
                         disabled={!room.me.isCreator || isActing}
                         onClick={() => handleUpdateConfig({ missPenalty: m })}
-                        className={`flex-1 rounded-lg border px-1 py-1.5 text-xs font-semibold ${
+                        className={`rounded-lg border px-2.5 py-2 text-xs font-semibold whitespace-nowrap transition-colors ${
                           room.config.missPenalty === m
                             ? "border-[#18181B] bg-[#18181B] text-white"
-                            : "border-zinc-200 bg-white text-[#71717A]"
+                            : "border-zinc-200 bg-white text-[#71717A] hover:text-[#09090B]"
                         }`}
                       >
-                        {m === 0 ? "0" : `-${m}`}
+                        {m === 0 ? "Sin castigo" : `-${m} cr`}
                       </button>
                     ))}
                   </div>
                 </div>
+
+                {room.config.mode === "coop" ? (
+                  <button
+                    type="button"
+                    disabled={!room.me.isCreator || isActing}
+                    onClick={() =>
+                      handleUpdateConfig({
+                        acceleratePerRound: !room.config.acceleratePerRound,
+                      })
+                    }
+                    className="flex w-full items-center justify-between rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3.5 py-2.5 text-left"
+                  >
+                    <div>
+                      <p className="text-xs font-semibold text-[#09090B]">
+                        Acelerar reloj cada ronda
+                      </p>
+                      <p className="text-[11px] text-[#71717A]">
+                        Suma +5 cr/s en cada ronda superada
+                      </p>
+                    </div>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                        room.config.acceleratePerRound
+                          ? "bg-blue-50 text-[#2563EB]"
+                          : "bg-zinc-200 text-zinc-600"
+                      }`}
+                    >
+                      {room.config.acceleratePerRound ? "Activado" : "Fijo"}
+                    </span>
+                  </button>
+                ) : null}
               </div>
 
               <div className="mt-4 border-t border-zinc-100 pt-4">
-                <p className="text-xs font-medium text-[#09090B]">
-                  Penitencia si llegan a 0
+                <p className="text-xs font-semibold text-[#09090B]">
+                  Penitencia si llegan a 0 créditos
                 </p>
-                <div className="mt-2 flex gap-2">
+                <div className="mt-2 grid grid-cols-3 gap-2">
                   {PENALTY_OPTIONS.map((opt) => (
                     <button
                       key={opt.id}

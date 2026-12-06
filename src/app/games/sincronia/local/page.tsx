@@ -463,71 +463,103 @@ export default function SincroniaLocalPage() {
 
             <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
               <h2 className="text-sm font-semibold text-[#09090B]">
-                2. Créditos, Drenaje y Penitencia
+                2. Créditos, Velocidad del Reloj y Penitencia
               </h2>
 
-              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="mt-4 space-y-4">
                 <div>
-                  <p className="text-xs font-medium text-[#09090B]">
-                    Bolsa inicial
-                  </p>
-                  <div className="mt-2 flex gap-1.5">
+                  <div className="flex items-baseline justify-between">
+                    <p className="text-xs font-semibold text-[#09090B]">
+                      Bolsa inicial de créditos
+                    </p>
+                    <span className="text-[11px] text-[#71717A]">
+                      Puntos con los que arrancan
+                    </span>
+                  </div>
+                  <div className="mt-2 grid grid-cols-3 gap-2">
                     {[1000, 1500, 2000].map((val) => (
                       <button
                         key={val}
                         type="button"
                         onClick={() => setInitialCredits(val)}
-                        className={`flex-1 rounded-lg border px-2 py-2 text-xs font-semibold ${
+                        className={`rounded-lg border px-3 py-2 text-xs font-semibold whitespace-nowrap ${
                           initialCredits === val
                             ? "border-[#18181B] bg-[#18181B] text-white"
-                            : "border-zinc-200 bg-white text-[#71717A]"
+                            : "border-zinc-200 bg-white text-[#71717A] hover:text-[#09090B]"
                         }`}
                       >
-                        {val}
+                        {val.toLocaleString("es-CO")} cr
                       </button>
                     ))}
                   </div>
                 </div>
 
                 <div>
-                  <p className="text-xs font-medium text-[#09090B]">
-                    Drenaje por segundo
-                  </p>
-                  <div className="mt-2 flex gap-1.5">
-                    {([10, 15, 25] as const).map((rate) => (
+                  <div className="flex items-baseline justify-between">
+                    <p className="text-xs font-semibold text-[#09090B]">
+                      Velocidad del reloj
+                    </p>
+                    <span className="text-[11px] text-[#71717A]">
+                      Créditos que caen cada segundo
+                    </span>
+                  </div>
+                  <div className="mt-2 grid grid-cols-3 gap-2">
+                    {(
+                      [
+                        { rate: 10, label: "Lento", sub: "-10 cr/s" },
+                        { rate: 15, label: "Normal", sub: "-15 cr/s" },
+                        { rate: 25, label: "Rápido", sub: "-25 cr/s" },
+                      ] as const
+                    ).map((opt) => (
                       <button
-                        key={rate}
+                        key={opt.rate}
                         type="button"
-                        onClick={() => setDrainPerSec(rate)}
-                        className={`flex-1 rounded-lg border px-2 py-2 text-xs font-semibold ${
-                          drainPerSec === rate
+                        onClick={() => setDrainPerSec(opt.rate)}
+                        className={`rounded-lg border px-3 py-2 text-center ${
+                          drainPerSec === opt.rate
                             ? "border-[#18181B] bg-[#18181B] text-white"
-                            : "border-zinc-200 bg-white text-[#71717A]"
+                            : "border-zinc-200 bg-white text-[#71717A] hover:text-[#09090B]"
                         }`}
                       >
-                        -{rate}/s
+                        <span className="block text-xs font-semibold">
+                          {opt.label}
+                        </span>
+                        <span
+                          className={`block text-[10px] ${
+                            drainPerSec === opt.rate
+                              ? "text-zinc-300"
+                              : "text-[#71717A]"
+                          }`}
+                        >
+                          {opt.sub}
+                        </span>
                       </button>
                     ))}
                   </div>
                 </div>
 
                 <div>
-                  <p className="text-xs font-medium text-[#09090B]">
-                    Castigo al fallar intento
-                  </p>
-                  <div className="mt-2 flex gap-1.5">
+                  <div className="flex items-baseline justify-between">
+                    <p className="text-xs font-semibold text-[#09090B]">
+                      Castigo al fallar intento
+                    </p>
+                    <span className="text-[11px] text-[#71717A]">
+                      Descuento fijo al presionar &ldquo;No Coincidimos&rdquo;
+                    </span>
+                  </div>
+                  <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {([0, 50, 100, 150] as const).map((pen) => (
                       <button
                         key={pen}
                         type="button"
                         onClick={() => setMissPenalty(pen)}
-                        className={`flex-1 rounded-lg border px-1.5 py-2 text-xs font-semibold ${
+                        className={`rounded-lg border px-3 py-2 text-xs font-semibold whitespace-nowrap ${
                           missPenalty === pen
                             ? "border-[#18181B] bg-[#18181B] text-white"
-                            : "border-zinc-200 bg-white text-[#71717A]"
+                            : "border-zinc-200 bg-white text-[#71717A] hover:text-[#09090B]"
                         }`}
                       >
-                        {pen === 0 ? "0" : `-${pen}`}
+                        {pen === 0 ? "Sin castigo" : `-${pen} cr`}
                       </button>
                     ))}
                   </div>
