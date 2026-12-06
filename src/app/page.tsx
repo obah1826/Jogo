@@ -16,6 +16,7 @@ import {
   TrendingUp,
   Trophy,
   Users,
+  Zap,
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
 
@@ -129,6 +130,16 @@ const MINIGAMES: MinigameCard[] = [
     available: true,
     playersLabel: "2 jugadores · Draft con presupuesto",
     icon: Gavel,
+  },
+  {
+    id: "sincronia",
+    title: "Sincronía Mental",
+    description:
+      "Conecten dos palabras en silencio mientras sus créditos se drenan cada segundo. Modo cara a cara, 2 celulares, 2 vs 2 y penitencias.",
+    href: "/games/sincronia",
+    available: true,
+    playersLabel: "2 o 2v2 · Cara a Cara y Celulares",
+    icon: Zap,
   },
   {
     id: "tier-list",

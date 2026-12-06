@@ -1,0 +1,1045 @@
+"use client";
+
+import {
+  FormEvent,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { useParams, useRouter } from "next/navigation";
+import QRCode from "qrcode";
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowRight,
+  Check,
+  Copy,
+  Flame,
+  Loader2,
+  Lock,
+  LogOut,
+  Play,
+  RefreshCw,
+  RotateCcw,
+  Send,
+  Skull,
+  Trash2,
+  Users,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
+import { TopNav } from "@/components/layout/TopNav";
+import {
+  playCountdownTone,
+  playMissPenaltyTone,
+  playSyncSuccessTone,
+  playTickTone,
+  playZeroCreditsTone,
+} from "@/lib/sincroniaAudio";
+import {
+  SincroniaActionPayload,
+  SincroniaConfig,
+  SincroniaPenaltyLevel,
+  SincroniaPlayerView,
+} from "@/lib/sincroniaTypes";
+import {
+  setClientStorageItem,
+  useClientStorageItem,
+  useSseRoomSync,
+} from "@/lib/useImpostorSync";
+
+const PENALTY_OPTIONS: Array<{ id: SincroniaPenaltyLevel; label: string }> = [
+  { id: "suave", label: "Suave" },
+  { id: "picante", label: "Picante" },
+  { id: "absurda", label: "Absurda" },
+];
+
+export default function SincroniaRoomPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
+          <TopNav title="Sincronía Mental" showBackToLobby />
+          <div className="flex flex-1 items-center justify-center">
+            <Loader2 className="h-6 w-6 animate-spin text-[#2563EB]" />
+          </div>
+        </div>
+      }
+    >
+      <SincroniaRoomContent />
+    </Suspense>
+  );
+}
+
+function SincroniaRoomContent() {
+  const params = useParams<{ code: string }>();
+  const router = useRouter();
+  const code = (params.code ?? "").toUpperCase();
+
+  const storageKey = `jogo-sincronia-player-${code}`;
+  const { value: playerToken, hydrated: tokenChecked } =
+    useClientStorageItem(storageKey);
+
+  const [nickname, setNickname] = useState("");
+  const [isJoining, setIsJoining] = useState(false);
+  const [joinError, setJoinError] = useState<string | null>(null);
+
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const [wordInput, setWordInput] = useState("");
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [isActing, setIsActing] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState(0);
+
+  const handleAuthInvalid = useCallback(() => {
+    setClientStorageItem(storageKey, null);
+  }, [storageKey]);
+
+  const encoded = encodeURIComponent(code);
+  const {
+    data: room,
+    setData,
+    error: syncError,
+    isLoading,
+    isConnected,
+  } = useSseRoomSync<SincroniaPlayerView>({
+    fetchUrl: code ? `/api/sincronia/rooms/${encoded}` : "",
+    eventsUrl: code ? `/api/sincronia/rooms/${encoded}/events` : "",
+    token: playerToken,
+    enabled: tokenChecked && Boolean(playerToken) && Boolean(code),
+    onAuthInvalid: handleAuthInvalid,
+  });
+
+  const joinUrl = useMemo(() => {
+    if (typeof window === "undefined") return "";
+    return `${window.location.origin}/games/sincronia/${code}`;
+  }, [code]);
+
+  useEffect(() => {
+    if (!joinUrl) return;
+    QRCode.toDataURL(joinUrl, {
+      width: 220,
+      margin: 1,
+      color: { dark: "#09090B", light: "#FFFFFF" },
+    })
+      .then(setQrDataUrl)
+      .catch(() => setQrDataUrl(null));
+  }, [joinUrl]);
+
+  const sendAction = useCallback(
+    async (action: SincroniaActionPayload, silent = false) => {
+      if (!playerToken) return;
+      if (!silent) {
+        setActionError(null);
+        setIsActing(true);
+      }
+      try {
+        const res = await fetch(`/api/sincronia/rooms/${encoded}/action`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-room-token": playerToken,
+          },
+          body: JSON.stringify({ action }),
+        });
+        const payload = (await res.json()) as
+          | (SincroniaPlayerView & { error?: string })
+          | { left: true; error?: string };
+        if (!res.ok) {
+          throw new Error(
+            ("error" in payload && payload.error) ||
+              "No se pudo ejecutar la acción."
+          );
+        }
+        if ("left" in payload && payload.left) {
+          setClientStorageItem(storageKey, null);
+          router.push("/games/sincronia");
+          return;
+        }
+        setData(payload as SincroniaPlayerView);
+      } catch (err) {
+        if (!silent) {
+          setActionError(
+            err instanceof Error ? err.message : "Error de conexión."
+          );
+        }
+      } finally {
+        if (!silent) {
+          setIsActing(false);
+        }
+      }
+    },
+    [encoded, playerToken, router, setData, storageKey]
+  );
+
+  const soundEnabledRef = useRef(soundEnabled);
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
+
+  // Countdown tick & trigger active phase
+  useEffect(() => {
+    if (!room || room.phase !== "countdown" || !room.countdownEndsAt) return;
+    if (soundEnabledRef.current) playCountdownTone(false);
+
+    const id = setInterval(() => {
+      const now = Date.now();
+      setNowMs(now);
+      if (room.countdownEndsAt && now >= room.countdownEndsAt) {
+        clearInterval(id);
+        if (soundEnabledRef.current) playCountdownTone(true);
+        if (room.me.isCreator) {
+          sendAction({ type: "begin_active_phase" }, true);
+        }
+      }
+    }, 100);
+
+    return () => clearInterval(id);
+  }, [room, sendAction]);
+
+  // Live credit interpolation + progressive tick-tock + timeout sync
+  const zeroSentRef = useRef(false);
+  const lastTickRef = useRef(0);
+  useEffect(() => {
+    if (!room || room.phase !== "active") {
+      zeroSentRef.current = false;
+      return;
+    }
+
+    const id = setInterval(() => {
+      const now = Date.now();
+      setNowMs(now);
+      const elapsedSec = Math.max(0, (now - room.anchorTimestamp) / 1000);
+      const current = Math.max(
+        0,
+        Math.round(room.creditsAtAnchor - elapsedSec * room.activeDrainPerSecond)
+      );
+
+      if (soundEnabledRef.current && current > 0) {
+        const ratio =
+          room.config.initialCredits > 0
+            ? current / room.config.initialCredits
+            : 0;
+        const intervalMs = ratio > 0.5 ? 1000 : ratio > 0.2 ? 550 : 280;
+        const urgency =
+          ratio > 0.5 ? "calm" : ratio > 0.2 ? "medium" : "critical";
+        if (now - lastTickRef.current >= intervalMs) {
+          lastTickRef.current = now;
+          playTickTone(urgency);
+        }
+      }
+
+      if (current <= 0 && !zeroSentRef.current) {
+        zeroSentRef.current = true;
+        if (soundEnabledRef.current) playZeroCreditsTone();
+        sendAction({ type: "timeout_zero" }, true);
+      }
+    }, 80);
+
+    return () => clearInterval(id);
+  }, [room, sendAction]);
+
+  // Phase/pair audio feedback
+  const prevPhaseRef = useRef<string | null>(null);
+  const prevHistoryLenRef = useRef<number>(0);
+  useEffect(() => {
+    if (!room) return;
+    if (soundEnabledRef.current) {
+      if (room.phase === "round_won" && prevPhaseRef.current !== "round_won") {
+        playSyncSuccessTone();
+      } else if (
+        room.phase === "game_over" &&
+        prevPhaseRef.current !== "game_over"
+      ) {
+        playZeroCreditsTone();
+      } else if (
+        room.phase === "active" &&
+        room.pairHistory.length > prevHistoryLenRef.current
+      ) {
+        const last = room.pairHistory[room.pairHistory.length - 1];
+        if (last && !last.matched && last.penaltyApplied > 0) {
+          playMissPenaltyTone();
+        }
+      }
+    }
+    prevPhaseRef.current = room.phase;
+    prevHistoryLenRef.current = room.pairHistory.length;
+  }, [room]);
+
+  const handleCopyJoinUrl = async () => {
+    if (!joinUrl) return;
+    try {
+      await navigator.clipboard.writeText(joinUrl);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
+
+  const handleJoin = async (e: FormEvent) => {
+    e.preventDefault();
+    setJoinError(null);
+    setIsJoining(true);
+    try {
+      const res = await fetch(`/api/sincronia/rooms/${encoded}/join`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: nickname,
+          playerToken: playerToken ?? undefined,
+        }),
+      });
+      const payload = (await res.json()) as {
+        playerToken?: string;
+        error?: string;
+      };
+      if (!res.ok || !payload.playerToken) {
+        throw new Error(payload.error || "No se pudo unir a la sala.");
+      }
+
+      setClientStorageItem(storageKey, payload.playerToken);
+      setClientStorageItem(
+        "jogo-sincronia-last-session",
+        JSON.stringify({
+          code,
+          label: `${nickname.trim()} · Sala ${code}`,
+        })
+      );
+    } catch (err) {
+      setJoinError(
+        err instanceof Error ? err.message : "Error al entrar a la sala."
+      );
+    } finally {
+      setIsJoining(false);
+    }
+  };
+
+  const handleSubmitWord = async (e: FormEvent) => {
+    e.preventDefault();
+    const clean = wordInput.trim();
+    if (!clean || isActing) return;
+    setWordInput("");
+    await sendAction({ type: "submit_word", word: clean });
+  };
+
+  const handleUpdateConfig = (partial: Partial<SincroniaConfig>) => {
+    sendAction({ type: "update_config", config: partial });
+  };
+
+  if (!tokenChecked || (playerToken && isLoading)) {
+    return (
+      <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
+        <TopNav title={`Sincronía · ${code}`} showBackToLobby />
+        <div className="flex flex-1 items-center justify-center">
+          <Loader2 className="h-6 w-6 animate-spin text-[#2563EB]" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!playerToken) {
+    return (
+      <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
+        <TopNav title={`Sincronía · ${code}`} showBackToLobby />
+        <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-8">
+          <form
+            onSubmit={handleJoin}
+            className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm"
+          >
+            <span className="inline-flex items-center rounded-lg bg-[#18181B] px-3 py-1 font-mono text-sm font-bold tracking-widest text-white">
+              {code}
+            </span>
+            <h1 className="mt-4 text-xl font-bold tracking-tight text-[#09090B]">
+              Entrar a Sincronía Mental
+            </h1>
+            <p className="mt-1 text-xs text-[#71717A]">
+              Escribe tu nombre para enviar palabras en secreto desde tu celular.
+            </p>
+
+            {joinError ? (
+              <p className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                {joinError}
+              </p>
+            ) : null}
+
+            <div className="mt-4">
+              <label
+                htmlFor="sincronia-player-name"
+                className="block text-xs font-medium text-[#09090B]"
+              >
+                Tu nombre
+              </label>
+              <input
+                id="sincronia-player-name"
+                type="text"
+                maxLength={20}
+                value={nickname}
+                onChange={(e) => setNickname(e.target.value)}
+                placeholder="Ej: Camilo"
+                className="mt-1.5 w-full rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#09090B] placeholder:text-zinc-400 focus:border-[#2563EB] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={isJoining || nickname.trim().length < 2}
+              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
+            >
+              {isJoining ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Entrando…</span>
+                </>
+              ) : (
+                <span>Unirme a la Sala</span>
+              )}
+            </button>
+          </form>
+        </main>
+      </div>
+    );
+  }
+
+  if (!room) {
+    return (
+      <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
+        <TopNav title={`Sincronía · ${code}`} showBackToLobby />
+        <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-4 text-center">
+          <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
+            <AlertCircle className="mx-auto h-7 w-7 text-red-500" />
+            <h1 className="mt-3 text-base font-semibold text-[#09090B]">
+              No pudimos conectar con la sala
+            </h1>
+            <p className="mt-1 text-xs text-[#71717A]">
+              {syncError || "La sala pudo haber expirado."}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setClientStorageItem(storageKey, null);
+                router.push("/games/sincronia");
+              }}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#18181B] px-4 py-2 text-xs font-semibold text-white"
+            >
+              Volver al inicio
+            </button>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  const liveCredits =
+    room.phase === "active"
+      ? Math.max(
+          0,
+          Math.round(
+            room.creditsAtAnchor -
+              (Math.max(0, (nowMs || room.anchorTimestamp) - room.anchorTimestamp) /
+                1000) *
+                room.activeDrainPerSecond
+          )
+        )
+      : room.creditsAtAnchor;
+
+  const pct =
+    room.config.initialCredits > 0
+      ? Math.max(
+          0,
+          Math.min(100, Math.round((liveCredits / room.config.initialCredits) * 100))
+        )
+      : 0;
+
+  const barColor =
+    pct > 50 ? "bg-[#2563EB]" : pct > 20 ? "bg-amber-500" : "bg-[#DC2626]";
+
+  const countdownSec =
+    room.phase === "countdown" && room.countdownEndsAt
+      ? Math.max(
+          1,
+          Math.ceil((room.countdownEndsAt - (nowMs || room.anchorTimestamp)) / 1000)
+        )
+      : 3;
+
+  const latestPair =
+    room.pairHistory.length > 0
+      ? room.pairHistory[room.pairHistory.length - 1]
+      : null;
+
+  return (
+    <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
+      <TopNav title={`Sincronía · ${code}`} showBackToLobby />
+
+      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 py-6 sm:px-6">
+        {/* Top Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 shadow-sm">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="inline-flex items-center rounded-lg bg-[#18181B] px-2.5 py-1 font-mono text-xs font-bold tracking-widest text-white">
+              {room.code}
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#71717A]">
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  isConnected ? "bg-emerald-500" : "bg-amber-500"
+                }`}
+              />
+              {isConnected ? "En vivo" : "Sincronizando"}
+            </span>
+            <span className="text-xs font-medium text-[#09090B]">
+              {room.me.name}
+              {room.round > 0 ? ` · Ronda ${room.round} · Superadas: ${room.roundsWon}` : ""}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSoundEnabled((s) => !s)}
+              className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-2.5 py-1.5 text-xs font-medium text-[#09090B]"
+            >
+              {soundEnabled ? (
+                <Volume2 className="h-3.5 w-3.5 text-[#2563EB]" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5 text-zinc-400" />
+              )}
+            </button>
+
+            {room.phase !== "lobby" && room.me.isCreator ? (
+              <button
+                type="button"
+                onClick={() => sendAction({ type: "reset_to_lobby" })}
+                disabled={isActing}
+                className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-[#71717A] hover:text-[#09090B]"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Lobby</span>
+              </button>
+            ) : null}
+
+            <button
+              type="button"
+              onClick={() => sendAction({ type: "leave" })}
+              disabled={isActing}
+              className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-[#71717A] hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>Salir</span>
+            </button>
+          </div>
+        </div>
+
+        {actionError ? (
+          <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
+            {actionError}
+          </div>
+        ) : null}
+
+        {/* ==================== LOBBY ==================== */}
+        {room.phase === "lobby" ? (
+          <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
+            <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm lg:col-span-7">
+              <h2 className="text-sm font-semibold text-[#09090B]">
+                Configuración de la Partida
+              </h2>
+
+              <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <button
+                  type="button"
+                  disabled={!room.me.isCreator || isActing}
+                  onClick={() =>
+                    handleUpdateConfig({ mode: "coop", initialCredits: 2000 })
+                  }
+                  className={`rounded-lg border p-3 text-left ${
+                    room.config.mode === "coop"
+                      ? "border-[#2563EB] bg-blue-50/50"
+                      : "border-zinc-200 bg-white"
+                  }`}
+                >
+                  <p className="text-xs font-semibold text-[#09090B]">
+                    Cooperativo (Supervivencia)
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#71717A]">
+                    Bolsa única de créditos compartida entre rondas
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!room.me.isCreator || isActing}
+                  onClick={() =>
+                    handleUpdateConfig({ mode: "quick", initialCredits: 1000 })
+                  }
+                  className={`rounded-lg border p-3 text-left ${
+                    room.config.mode === "quick"
+                      ? "border-[#2563EB] bg-blue-50/50"
+                      : "border-zinc-200 bg-white"
+                  }`}
+                >
+                  <p className="text-xs font-semibold text-[#09090B]">
+                    Ronda Rápida
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#71717A]">
+                    Bolsa fresca en cada ronda
+                  </p>
+                </button>
+              </div>
+
+              <div className="mt-4 grid grid-cols-1 gap-4 border-t border-zinc-100 pt-4 sm:grid-cols-3">
+                <div>
+                  <p className="text-xs font-medium text-[#09090B]">
+                    Créditos
+                  </p>
+                  <div className="mt-2 flex gap-1.5">
+                    {([1000, 1500, 2000] as const).map((val) => (
+                      <button
+                        key={val}
+                        type="button"
+                        disabled={!room.me.isCreator || isActing}
+                        onClick={() =>
+                          handleUpdateConfig({ initialCredits: val })
+                        }
+                        className={`flex-1 rounded-lg border px-2 py-1.5 text-xs font-semibold ${
+                          room.config.initialCredits === val
+                            ? "border-[#18181B] bg-[#18181B] text-white"
+                            : "border-zinc-200 bg-white text-[#71717A]"
+                        }`}
+                      >
+                        {val}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <p className="text-xs font-medium text-[#09090B]">
+                    Drenaje
+                  </p>
+                  <div className="mt-2 flex gap-1.5">
+                    {([10, 15, 25] as const).map((d) => (
+                      <button
+                        key={d}
+                        type="button"
+                        disabled={!room.me.isCreator || isActing}
+                        onClick={() =>
+                          handleUpdateConfig({ drainPerSecond: d })
+                        }
+                        className={`flex-1 rounded-lg border px-2 py-1.5 text-xs font-semibold ${
+                          room.config.drainPerSecond === d
+                            ? "border-[#18181B] bg-[#18181B] text-white"
+                            : "border-zinc-200 bg-white text-[#71717A]"
+                        }`}
+                      >
+                        -{d}/s
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <p className="text-xs font-medium text-[#09090B]">
+                    Penalización fallo
+                  </p>
+                  <div className="mt-2 flex gap-1">
+                    {([0, 50, 100, 150] as const).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        disabled={!room.me.isCreator || isActing}
+                        onClick={() => handleUpdateConfig({ missPenalty: m })}
+                        className={`flex-1 rounded-lg border px-1 py-1.5 text-xs font-semibold ${
+                          room.config.missPenalty === m
+                            ? "border-[#18181B] bg-[#18181B] text-white"
+                            : "border-zinc-200 bg-white text-[#71717A]"
+                        }`}
+                      >
+                        {m === 0 ? "0" : `-${m}`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-4 border-t border-zinc-100 pt-4">
+                <p className="text-xs font-medium text-[#09090B]">
+                  Penitencia si llegan a 0
+                </p>
+                <div className="mt-2 flex gap-2">
+                  {PENALTY_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      disabled={!room.me.isCreator || isActing}
+                      onClick={() =>
+                        handleUpdateConfig({ penaltyLevel: opt.id })
+                      }
+                      className={`flex-1 rounded-lg border px-3 py-2 text-xs font-semibold ${
+                        room.config.penaltyLevel === opt.id
+                          ? "border-[#2563EB] bg-blue-50 text-[#2563EB]"
+                          : "border-zinc-200 bg-white text-[#71717A]"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm lg:col-span-5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Users className="h-4 w-4 text-[#2563EB]" />
+                  <h2 className="text-sm font-semibold text-[#09090B]">
+                    Jugadores ({room.opponent ? "2/2" : "1/2"})
+                  </h2>
+                </div>
+              </div>
+
+              <div className="mt-3 space-y-2">
+                <div className="flex items-center justify-between rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2">
+                  <span className="text-xs font-semibold text-[#09090B]">
+                    {room.me.name} (Tú)
+                  </span>
+                  {room.me.isCreator ? (
+                    <span className="rounded bg-zinc-200 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-700">
+                      Anfitrión
+                    </span>
+                  ) : null}
+                </div>
+
+                {room.opponent ? (
+                  <div className="flex items-center justify-between rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2">
+                    <span className="text-xs font-semibold text-[#09090B]">
+                      {room.opponent.name}
+                    </span>
+                    {room.me.isCreator ? (
+                      <button
+                        type="button"
+                        onClick={() => sendAction({ type: "kick_opponent" })}
+                        className="rounded p-1 text-zinc-400 hover:bg-red-50 hover:text-red-600"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    ) : null}
+                  </div>
+                ) : (
+                  <div className="rounded-lg border border-dashed border-zinc-300 bg-[#F8FAFC] px-3 py-3 text-center text-xs text-[#71717A]">
+                    Esperando al segundo jugador…
+                  </div>
+                )}
+              </div>
+
+              {!room.opponent ? (
+                <div className="mt-4 border-t border-zinc-100 pt-4">
+                  <div className="flex items-center gap-3">
+                    {qrDataUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={qrDataUrl}
+                        alt={`QR sala ${room.code}`}
+                        className="h-24 w-24 rounded-lg border border-zinc-200 bg-white p-1"
+                      />
+                    ) : null}
+                    <div className="flex-1 space-y-2">
+                      <p className="font-mono text-lg font-bold tracking-widest text-[#09090B]">
+                        {room.code}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleCopyJoinUrl}
+                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-[#09090B]"
+                      >
+                        {copiedLink ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 text-emerald-600" />
+                            <span>Copiado</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5" />
+                            <span>Copiar enlace</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+
+              {room.me.isCreator ? (
+                <button
+                  type="button"
+                  disabled={isActing || !room.opponent}
+                  onClick={() => sendAction({ type: "start_match" })}
+                  className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#18181B] px-4 py-3 text-sm font-semibold text-white hover:bg-zinc-800 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
+                >
+                  <Play className="h-4 w-4" />
+                  <span>
+                    {room.opponent ? "Iniciar Partida" : "Esperando rival…"}
+                  </span>
+                </button>
+              ) : (
+                <p className="mt-5 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2.5 text-center text-xs text-[#71717A]">
+                  Esperando a que el anfitrión inicie…
+                </p>
+              )}
+            </div>
+          </div>
+        ) : null}
+
+        {/* ==================== COUNTDOWN ==================== */}
+        {room.phase === "countdown" ? (
+          <div className="mt-8 flex flex-1 flex-col items-center justify-center rounded-2xl border border-zinc-200 bg-white p-8 text-center shadow-sm">
+            <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-[#2563EB]">
+              Ronda {room.round}
+            </span>
+            <p className="mt-6 font-mono text-7xl font-bold text-[#09090B]">
+              {countdownSec}
+            </p>
+            <p className="mt-3 text-sm font-medium text-[#71717A]">
+              Prepárense para escribir su primera palabra en secreto…
+            </p>
+          </div>
+        ) : null}
+
+        {/* ==================== ACTIVE SECRET CONVERGENCE ==================== */}
+        {room.phase === "active" ? (
+          <div className="mt-5 space-y-5">
+            {/* Credits Drain Card */}
+            <div
+              className={`rounded-2xl border bg-white p-5 shadow-sm ${
+                pct <= 20 ? "border-red-300 bg-red-50/30" : "border-zinc-200"
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-medium uppercase tracking-wider text-[#71717A]">
+                    Bolsa compartida · -{room.activeDrainPerSecond} cr/s
+                  </p>
+                  <p
+                    className={`mt-1 font-mono text-4xl font-bold sm:text-5xl ${
+                      pct <= 20 ? "text-[#DC2626]" : "text-[#09090B]"
+                    }`}
+                  >
+                    {liveCredits}
+                  </p>
+                </div>
+
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${
+                    pct > 50
+                      ? "bg-blue-50 text-[#2563EB]"
+                      : pct > 20
+                        ? "bg-amber-50 text-amber-800"
+                        : "bg-red-100 text-[#DC2626]"
+                  }`}
+                >
+                  {pct <= 20 ? (
+                    <AlertTriangle className="h-3.5 w-3.5" />
+                  ) : null}
+                  <span>{pct}%</span>
+                </span>
+              </div>
+              <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-zinc-100">
+                <div
+                  className={`h-full rounded-full transition-all duration-75 ${barColor}`}
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+            </div>
+
+            {/* Latest revealed pair */}
+            {latestPair ? (
+              <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-[#71717A]">
+                    Última pareja revelada (Intento #{latestPair.step})
+                  </p>
+                  {latestPair.penaltyApplied > 0 ? (
+                    <span className="rounded bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-[#DC2626]">
+                      -{latestPair.penaltyApplied} cr
+                    </span>
+                  ) : null}
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  <div className="rounded-xl border border-zinc-200 bg-[#F8FAFC] p-3.5 text-center">
+                    <p className="text-[11px] font-medium text-[#71717A]">
+                      {latestPair.playerAName}
+                    </p>
+                    <p className="mt-1 text-lg font-bold text-[#09090B]">
+                      {latestPair.wordA}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-zinc-200 bg-[#F8FAFC] p-3.5 text-center">
+                    <p className="text-[11px] font-medium text-[#71717A]">
+                      {latestPair.playerBName}
+                    </p>
+                    <p className="mt-1 text-lg font-bold text-[#09090B]">
+                      {latestPair.wordB}
+                    </p>
+                  </div>
+                </div>
+
+                {latestPair.step >= 2 ? (
+                  <button
+                    type="button"
+                    disabled={isActing || room.me.acceptedManualSync}
+                    onClick={() => sendAction({ type: "accept_manual_sync" })}
+                    className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-[#09090B] hover:bg-zinc-50 disabled:opacity-60"
+                  >
+                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    <span>
+                      {room.me.acceptedManualSync
+                        ? "Aceptaste que son equivalentes (esperando al rival)"
+                        : "¿Significan lo mismo? Validar Sincronía"}
+                    </span>
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+
+            {/* Secret Input Card */}
+            <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
+              {room.currentPairInputs.myWord !== null ? (
+                <div className="py-3 text-center">
+                  <Lock className="mx-auto h-6 w-6 text-[#2563EB]" />
+                  <p className="mt-2 text-sm font-bold text-[#09090B]">
+                    Palabra enviada en secreto: &ldquo;
+                    {room.currentPairInputs.myWord}&rdquo;
+                  </p>
+                  <p className="mt-1 text-xs text-[#71717A]">
+                    Esperando a que {room.opponent?.name} envíe la suya para
+                    revelarlas a la vez…
+                  </p>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmitWord} className="space-y-3">
+                  <div>
+                    <p className="text-xs font-semibold text-[#09090B]">
+                      {room.pairStep === 1
+                        ? "Paso 1 · Escribe cualquier palabra aleatoria en secreto"
+                        : `Paso ${room.pairStep} · Escribe una palabra que conecte "${latestPair?.wordA}" y "${latestPair?.wordB}"`}
+                    </p>
+                    {room.currentPairInputs.opponentSubmitted ? (
+                      <p className="mt-1 text-xs font-medium text-[#2563EB]">
+                        ¡{room.opponent?.name} ya envió su palabra! Dispara la
+                        tuya.
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      maxLength={40}
+                      autoFocus
+                      value={wordInput}
+                      onChange={(e) => setWordInput(e.target.value)}
+                      placeholder="Tu palabra secreta…"
+                      className="flex-1 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#09090B] focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      disabled={isActing || !wordInput.trim()}
+                      className="inline-flex items-center gap-2 rounded-lg bg-[#18181B] px-5 py-2.5 text-sm font-semibold text-white hover:bg-zinc-800 disabled:bg-zinc-200 disabled:text-zinc-500"
+                    >
+                      <Send className="h-4 w-4" />
+                      <span>Enviar</span>
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          </div>
+        ) : null}
+
+        {/* ==================== ROUND WON ==================== */}
+        {room.phase === "round_won" ? (
+          <div className="mt-6 rounded-2xl border border-emerald-200 bg-white p-8 text-center shadow-sm">
+            <Flame className="mx-auto h-10 w-10 text-emerald-600" />
+            <h2 className="mt-3 text-2xl font-bold text-[#09090B]">
+              ¡Sincronía Perfecta!
+            </h2>
+            {room.lastSyncedWord ? (
+              <p className="mt-1 text-base font-semibold text-emerald-700">
+                &ldquo;{room.lastSyncedWord}&rdquo;
+              </p>
+            ) : null}
+            <p className="mt-2 text-sm text-[#71717A]">
+              Créditos salvados:{" "}
+              <strong className="font-mono text-[#09090B]">
+                {room.creditsAtAnchor}
+              </strong>
+            </p>
+
+            <button
+              type="button"
+              disabled={isActing}
+              onClick={() => sendAction({ type: "next_round" })}
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#18181B] px-6 py-3.5 text-sm font-semibold text-white hover:bg-zinc-800"
+            >
+              <span>Siguiente Ronda (#{room.round + 1})</span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+        ) : null}
+
+        {/* ==================== GAME OVER ==================== */}
+        {room.phase === "game_over" ? (
+          <div className="mt-6 space-y-5">
+            <div className="rounded-2xl border border-red-200 bg-white p-8 text-center shadow-sm">
+              <Skull className="mx-auto h-10 w-10 text-[#DC2626]" />
+              <h2 className="mt-3 text-2xl font-bold text-[#09090B]">
+                ¡Se agotó la bolsa (0 créditos)!
+              </h2>
+              <p className="mt-1 text-sm text-[#71717A]">
+                Rondas superadas: <strong>{room.roundsWon}</strong>
+              </p>
+            </div>
+
+            {room.assignedPenalty ? (
+              <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-6 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-800 ring-1 ring-amber-200">
+                    Penitencia · Nivel {room.config.penaltyLevel}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={isActing}
+                    onClick={() => sendAction({ type: "reroll_penalty" })}
+                    className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-white px-2.5 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+                  >
+                    <RefreshCw className="h-3 w-3" />
+                    <span>Otra penitencia</span>
+                  </button>
+                </div>
+                <p className="mt-3 text-base font-bold text-[#09090B]">
+                  {room.assignedPenalty}
+                </p>
+              </div>
+            ) : null}
+
+            {room.me.isCreator ? (
+              <button
+                type="button"
+                disabled={isActing}
+                onClick={() => sendAction({ type: "start_match" })}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#18181B] px-5 py-3.5 text-sm font-semibold text-white hover:bg-zinc-800"
+              >
+                <Play className="h-4 w-4" />
+                <span>Jugar Otra Vez</span>
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+      </main>
+    </div>
+  );
+}
