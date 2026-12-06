@@ -45,6 +45,7 @@ export interface TierListPlayerView {
   presenterIndex: number;
   defenseEndsAt: number | null;
   tiebreakWinnerId: string | null;
+  tiebreakReason: string | null;
   me: {
     id: string;
     name: string;

@@ -23,6 +23,7 @@ import {
   Users,
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
+import { GameHowToPlay } from "@/components/layout/GameHowToPlay";
 import { ImpostorThemeSelector } from "@/components/impostor/ImpostorThemeSelector";
 import {
   CharadasActionPayload,
@@ -402,6 +403,10 @@ function CharadasRoomContent() {
           <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-red-700">
             {actionError}
           </div>
+        ) : null}
+
+        {room.phase === "lobby" ? (
+          <GameHowToPlay gameId="charadas" className="mb-4" />
         ) : null}
 
         {/* LOBBY */}

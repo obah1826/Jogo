@@ -4,6 +4,7 @@ import { recordPartyMatchResult } from "./partyScoreboard";
 import {
   BombaActionPayload,
   BombaConfig,
+  BombaLastPass,
   BombaPace,
   BombaPhase,
   BombaPlayerPublic,
@@ -31,6 +32,10 @@ interface ServerBombaRoom {
   currentPrompt: string;
   holderPlayerId: string | null;
   usedWords: string[];
+  rejectedWords: string[];
+  lastPass: BombaLastPass | null;
+  challengeVotes: string[];
+  lastEvent: string | null;
   lastVictimName: string | null;
   lastSurvivorName: string | null;
   roundStartedAt: number | null;
@@ -215,6 +220,10 @@ function startNewRound(room: ServerBombaRoom, roundNum: number) {
   room.currentPrompt = nextPromptForRoom(room);
   room.holderPlayerId = starter ? starter.id : null;
   room.usedWords = [];
+  room.rejectedWords = [];
+  room.lastPass = null;
+  room.challengeVotes = [];
+  room.lastEvent = null;
   room.lastVictimName = null;
   room.roundStartedAt = now;
   room.explosionAt = now + randomFuseMs(room.config.pace);
@@ -311,6 +320,14 @@ function buildPlayerView(
     explosionsCount: p.explosionsCount,
   });
 
+  const aliveNonPassers = room.lastPass
+    ? getAlivePlayers(room).filter((p) => p.id !== room.lastPass!.byPlayerId)
+    : [];
+  const challengeRequiredCount = Math.max(
+    1,
+    Math.min(2, aliveNonPassers.length)
+  );
+
   return {
     code: room.code,
     phase: room.phase,
@@ -324,6 +341,12 @@ function buildPlayerView(
     holderPlayerId: room.holderPlayerId,
     holderName: holder?.name ?? null,
     usedWords: [...room.usedWords],
+    rejectedWords: [...room.rejectedWords],
+    lastPass: room.lastPass ? { ...room.lastPass } : null,
+    challengeVoteCount: room.challengeVotes.length,
+    challengeRequiredCount,
+    hasChallengedLastPass: room.challengeVotes.includes(player.id),
+    lastEvent: room.lastEvent,
     lastVictimName: room.lastVictimName,
     lastSurvivorName: room.lastSurvivorName,
     roundStartedAt: room.roundStartedAt,
@@ -383,6 +406,10 @@ export function createBombaRoom(rawName: string): {
     currentPrompt: "",
     holderPlayerId: null,
     usedWords: [],
+    rejectedWords: [],
+    lastPass: null,
+    challengeVotes: [],
+    lastEvent: null,
     lastVictimName: null,
     lastSurvivorName: null,
     roundStartedAt: null,
@@ -585,6 +612,12 @@ export function handleBombaAction(
       const cleanWord = (action.word ?? "").trim().slice(0, 40);
       if (cleanWord) {
         const lower = cleanWord.toLowerCase();
+        if (room.rejectedWords.some((w) => w.toLowerCase() === lower)) {
+          throw new BombaRoomError(
+            "Esa respuesta ya fue rechazada en esta ronda.",
+            400
+          );
+        }
         if (room.usedWords.some((w) => w.toLowerCase() === lower)) {
           throw new BombaRoomError(
             "Esa palabra ya se usó en esta ronda.",
@@ -595,6 +628,13 @@ export function handleBombaAction(
       }
 
       player.passesCount += 1;
+      room.lastPass = {
+        word: cleanWord || "(respuesta por voz)",
+        byPlayerId: player.id,
+        byPlayerName: player.name,
+      };
+      room.challengeVotes = [];
+      room.lastEvent = null;
 
       const alive = getAlivePlayers(room);
       if (alive.length > 1) {
@@ -603,6 +643,74 @@ export function handleBombaAction(
         if (nextPlayer) {
           room.holderPlayerId = nextPlayer.id;
         }
+      }
+
+      notifyRoom(room);
+      return buildPlayerView(room, player);
+    }
+
+    case "challenge_last_pass": {
+      if (clockChanged) {
+        notifyRoom(room);
+        return buildPlayerView(room, player);
+      }
+      if (room.phase !== "active" || !room.lastPass) {
+        throw new BombaRoomError(
+          "No hay ninguna respuesta reciente para impugnar.",
+          400
+        );
+      }
+      if (player.eliminated || player.lives <= 0) {
+        throw new BombaRoomError(
+          "Los jugadores eliminados no pueden impugnar.",
+          403
+        );
+      }
+      if (player.id === room.lastPass.byPlayerId) {
+        throw new BombaRoomError(
+          "No puedes impugnar tu propia respuesta.",
+          400
+        );
+      }
+
+      if (!room.challengeVotes.includes(player.id)) {
+        room.challengeVotes.push(player.id);
+      }
+
+      const aliveNonPassers = getAlivePlayers(room).filter(
+        (p) => p.id !== room.lastPass!.byPlayerId
+      );
+      const needed = Math.max(1, Math.min(2, aliveNonPassers.length));
+      const approved =
+        player.isCreator || room.challengeVotes.length >= needed;
+
+      if (approved) {
+        const rejected = room.lastPass;
+        if (rejected.word !== "(respuesta por voz)") {
+          const lower = rejected.word.toLowerCase();
+          room.usedWords = room.usedWords.filter(
+            (w) => w.toLowerCase() !== lower
+          );
+          if (!room.rejectedWords.some((w) => w.toLowerCase() === lower)) {
+            room.rejectedWords.push(rejected.word);
+          }
+        }
+
+        const passer = room.players.find((p) => p.id === rejected.byPlayerId);
+        if (passer) {
+          passer.passesCount = Math.max(0, passer.passesCount - 1);
+          if (!passer.eliminated && passer.lives > 0) {
+            room.holderPlayerId = passer.id;
+          }
+        }
+
+        if (room.explosionAt !== null && room.explosionAt - Date.now() < 3000) {
+          room.explosionAt = Date.now() + 3000;
+        }
+
+        room.lastEvent = `"${rejected.word}" no aplica — ¡la bomba regresa a ${rejected.byPlayerName}!`;
+        room.lastPass = null;
+        room.challengeVotes = [];
       }
 
       notifyRoom(room);
@@ -628,6 +736,10 @@ export function handleBombaAction(
       room.currentPrompt = "";
       room.holderPlayerId = null;
       room.usedWords = [];
+      room.rejectedWords = [];
+      room.lastPass = null;
+      room.challengeVotes = [];
+      room.lastEvent = null;
       room.lastVictimName = null;
       room.lastSurvivorName = null;
       room.roundStartedAt = null;

@@ -28,6 +28,7 @@ import {
   Vote,
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
+import { GameHowToPlay } from "@/components/layout/GameHowToPlay";
 import { ImpostorThemeSelector } from "@/components/impostor/ImpostorThemeSelector";
 import { TierListBoard } from "@/components/tier-list/TierListBoard";
 import {
@@ -453,9 +454,11 @@ function TierListRoomContent() {
         ) : null}
 
         {room.phase === "lobby" ? (
-          <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-3">
-            {/* Left Config */}
-            <div className="space-y-5 lg:col-span-2">
+          <div className="mt-4 space-y-5">
+            <GameHowToPlay gameId="tier_list" />
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+              {/* Left Config */}
+              <div className="space-y-5 lg:col-span-2">
               <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
                 <h2 className="text-base font-bold text-[#09090B]">
                   Reglas de la Batalla
@@ -673,6 +676,7 @@ function TierListRoomContent() {
               </div>
             </div>
           </div>
+          </div>
         ) : room.phase === "ranking" ? (
           <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-3">
             <div className="space-y-4 lg:col-span-2">
@@ -833,17 +837,32 @@ function TierListRoomContent() {
                   ))}
                 </div>
 
-                {room.me.isCreator ? (
-                  <button
-                    type="button"
-                    disabled={isActing}
-                    onClick={() => sendAction({ type: "force_presentations" })}
-                    className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-[#09090B] hover:bg-zinc-50"
-                  >
-                    <span>Pasar a Presentaciones</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
-                ) : null}
+                {(() => {
+                  const lockedCount = room.players.filter((p) => p.locked).length;
+                  const allLocked = lockedCount === room.players.length;
+                  return (
+                    <div className="mt-4 space-y-2 border-t border-zinc-100 pt-3">
+                      <p className="text-[11px] font-medium text-[#71717A]">
+                        {allLocked
+                          ? "Todos terminaron. Iniciando presentaciones…"
+                          : `Avanza automáticamente cuando todos confirmen (${lockedCount}/${room.players.length} listos).`}
+                      </p>
+                      {room.me.isCreator && !allLocked ? (
+                        <button
+                          type="button"
+                          disabled={isActing}
+                          onClick={() =>
+                            sendAction({ type: "force_presentations" })
+                          }
+                          className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100/70"
+                        >
+                          <span>Forzar presentaciones (saltar pendientes)</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </button>
+                      ) : null}
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           </div>
@@ -859,6 +878,12 @@ function TierListRoomContent() {
                   <h2 className="mt-1 text-xl font-bold text-[#09090B]">
                     Tablero de {currentPresenter.name}
                   </h2>
+                  <p className="mt-1 text-xs text-[#71717A]">
+                    {currentPresenter.name} defiende cómo ordenó sus ítems.{" "}
+                    {room.presenterIndex + 1 < room.players.length
+                      ? `Luego pasen al tablero ${room.presenterIndex + 2} de ${room.players.length} antes de votar.`
+                      : "Es el último tablero: al terminar se abre la votación."}
+                  </p>
                 </div>
 
                 <div className="flex items-center gap-3">
@@ -922,16 +947,28 @@ function TierListRoomContent() {
                     : "No puedes votar por ti mismo."}
                 </p>
               </div>
-              {room.me.isCreator ? (
-                <button
-                  type="button"
-                  disabled={isActing}
-                  onClick={() => sendAction({ type: "finish_voting" })}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#18181B] px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800"
-                >
-                  <span>Cerrar votación</span>
-                </button>
-              ) : null}
+              {(() => {
+                const votedCount = room.players.filter((p) => p.hasVoted).length;
+                const allVoted = votedCount === room.players.length;
+                return room.me.isCreator ? (
+                  <button
+                    type="button"
+                    disabled={isActing}
+                    onClick={() => sendAction({ type: "finish_voting" })}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold ${
+                      allVoted
+                        ? "bg-[#18181B] text-white hover:bg-zinc-800"
+                        : "border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100/70"
+                    }`}
+                  >
+                    <span>
+                      {allVoted
+                        ? "Cerrar votación"
+                        : `Cerrar votación (${votedCount}/${room.players.length} votos)`}
+                    </span>
+                  </button>
+                ) : null;
+              })()}
             </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -1010,10 +1047,11 @@ function TierListRoomContent() {
                       ? `¡Empate entre ${winners.map((w) => w.name).join(" y ")}!`
                       : "Batalla completada"}
               </h2>
-              {tiebreakWinner ? (
-                <p className="mt-1 inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-3 py-0.5 text-[11px] font-semibold text-amber-900">
-                  Sin consenso en votación · Resuelto por sorteo aleatorio
-                </p>
+              {tiebreakWinner || room.tiebreakReason ? (
+                <div className="mx-auto mt-2.5 max-w-lg rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-950">
+                  {room.tiebreakReason ??
+                    "Sin consenso en votación · Resuelto por sorteo aleatorio."}
+                </div>
               ) : null}
               <p className="mt-1 text-xs text-[#71717A]">
                 Temática: {room.themeLabel} · Criterio: {room.config.criterion}

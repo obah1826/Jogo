@@ -272,7 +272,7 @@ export const GRID_UNIVERSES: GridUniverseConfig[] = [
   {
     id: "anime_multiverso",
     label: "Anime Multiverso (Los 30 Animes)",
-    description: `Bleach, HxH, FMA, CSM, MHA, OPM, JoJo's, Solo Leveling, Death Note, SAO, Tokyo Ghoul, Mob Psycho, Haikyuu, Blue Lock, Yu-Gi-Oh y más (${MULTIVERSO_GRID_ENTITIES.length} personajes).`,
+    description: `Todos los 30 animes del catálogo: DB, Naruto, One Piece, JJK, KNY, Bleach, AoT, HxH, FMA, CSM, MHA, Death Note, JoJo's y más (${MULTIVERSO_GRID_ENTITIES.length} personajes).`,
     incompatiblePairs: [
       ["big_classic", "new_gen"],
       ["big_classic", "tactical_cult"],
@@ -281,9 +281,9 @@ export const GRID_UNIVERSES: GridUniverseConfig[] = [
       ["protag", "villain"],
     ],
     tags: [
-      { id: "big_classic", label: "Bleach / HxH / FMA / Saint Seiya" },
-      { id: "new_gen", label: "MHA / CSM / Solo Leveling / OPM / Black Clover" },
-      { id: "tactical_cult", label: "JoJo's / Death Note / Evangelion / Code Geass" },
+      { id: "big_classic", label: "Clásicos (DB / Naruto / OP / Bleach / HxH / FMA)" },
+      { id: "new_gen", label: "Nueva Era (JJK / KNY / AoT / MHA / CSM / Solo Leveling)" },
+      { id: "tactical_cult", label: "JoJo's / Death Note / Evangelion / Code Geass / Vinland" },
       { id: "protag", label: "Héroe / Aliado" },
       { id: "villain", label: "Villano / Antagonista" },
       { id: "weapon", label: "Usa Espada / Arma" },
@@ -497,20 +497,49 @@ export function normalizeGridText(raw: string): string {
 
 export function findMatchingEntity(
   universe: GridUniverseConfig,
-  rawAnswer: string
+  rawAnswer: string,
+  rowTagId?: string,
+  colTagId?: string,
+  excludedEntityIds?: Set<string> | string[]
 ): GridEntity | null {
   const norm = normalizeGridText(rawAnswer);
   if (!norm) return null;
 
+  const excluded =
+    excludedEntityIds instanceof Set
+      ? excludedEntityIds
+      : excludedEntityIds
+        ? new Set(excludedEntityIds)
+        : null;
+
+  const candidates: Array<{ entity: GridEntity; rank: number }> = [];
+
   for (const entity of universe.entities) {
-    if (normalizeGridText(entity.name) === norm) return entity;
-    if (entity.aliases) {
-      for (const alias of entity.aliases) {
-        if (normalizeGridText(alias) === norm) return entity;
-      }
-    }
+    const isExactName = normalizeGridText(entity.name) === norm;
+    const isAlias =
+      !isExactName &&
+      Boolean(
+        entity.aliases?.some((alias) => normalizeGridText(alias) === norm)
+      );
+    if (!isExactName && !isAlias) continue;
+
+    const fitsCell =
+      rowTagId && colTagId
+        ? entity.tags.includes(rowTagId) && entity.tags.includes(colTagId)
+        : false;
+    const isUnused = excluded ? !excluded.has(entity.id) : true;
+
+    // Lower rank wins: fitting cell > unused > exact name over alias
+    const rank =
+      (fitsCell ? 0 : 100) +
+      (isUnused ? 0 : 20) +
+      (isExactName ? 0 : 5);
+    candidates.push({ entity, rank });
   }
-  return null;
+
+  if (candidates.length === 0) return null;
+  candidates.sort((a, b) => a.rank - b.rank);
+  return candidates[0].entity;
 }
 
 export function getValidEntitiesForCell(

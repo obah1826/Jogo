@@ -220,6 +220,11 @@ export function buildShonenMixGridEntities(): GridEntity[] {
 }
 
 const MULTIVERSO_GROUP_BY_SUBTHEME: Record<string, "big_classic" | "new_gen" | "tactical_cult"> = {
+  // Clásicos Shōnen (los 4 grandes clásicos + clásicos pre-2010)
+  dragon_ball: "big_classic",
+  naruto: "big_classic",
+  one_piece: "big_classic",
+  bleach: "big_classic",
   hunter_x_hunter: "big_classic",
   fullmetal_alchemist: "big_classic",
   saint_seiya: "big_classic",
@@ -227,6 +232,10 @@ const MULTIVERSO_GROUP_BY_SUBTHEME: Record<string, "big_classic" | "new_gen" | "
   yugioh: "big_classic",
   pokemon_anime: "big_classic",
 
+  // Nueva Era / Shōnen Moderno
+  jujutsu_kaisen: "new_gen",
+  demon_slayer: "new_gen",
+  attack_on_titan: "new_gen",
   my_hero_academia: "new_gen",
   chainsaw_man: "new_gen",
   one_punch_man: "new_gen",
@@ -239,6 +248,7 @@ const MULTIVERSO_GROUP_BY_SUBTHEME: Record<string, "big_classic" | "new_gen" | "
   haikyuu: "new_gen",
   blue_lock: "new_gen",
 
+  // Tácticos, Culto y Seinen
   death_note: "tactical_cult",
   jojo: "tactical_cult",
   evangelion: "tactical_cult",
@@ -259,12 +269,16 @@ export function buildAnimeMultiversoGridEntities(): GridEntity[] {
     "dark_hair",
     "light_hair",
   ]);
+  const remapper = {
+    golden_silver: "light_hair",
+    elemental: "power_energy",
+  };
   const list: GridEntity[] = [];
   for (const fran of MASTER_ANIMES) {
     const groupTag = MULTIVERSO_GROUP_BY_SUBTHEME[fran.subThemeId];
     if (!groupTag) continue;
     for (const c of fran.characters) {
-      list.push(toGridEntity("g-mv", c, allowed, {}, [groupTag]));
+      list.push(toGridEntity("g-mv", c, allowed, remapper, [groupTag]));
     }
   }
   return mergeGridEntities(list, []);

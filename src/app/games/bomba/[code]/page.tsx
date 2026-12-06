@@ -29,6 +29,7 @@ import {
   Users,
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
+import { GameHowToPlay } from "@/components/layout/GameHowToPlay";
 import { BOMBA_CATEGORY_PACKS } from "@/lib/bombaDatasets";
 import {
   BombaActionPayload,
@@ -78,6 +79,8 @@ function BombaRoomContent() {
   const [wordDraft, setWordDraft] = useState("");
 
   const prevPhaseRef = useRef<string | null>(null);
+  const prevIsHolderRef = useRef<boolean>(false);
+  const wordInputRef = useRef<HTMLInputElement | null>(null);
   const lastTickRef = useRef<number>(0);
 
   const handleAuthInvalid = useCallback(() => {
@@ -170,6 +173,22 @@ function BombaRoomContent() {
     ) {
       playGlobalSound("boom");
       triggerHaptic([120, 60, 220]);
+    }
+
+    const nowHolder = room.phase === "active" && room.me.isHolder;
+    const wasHolder = prevIsHolderRef.current;
+    prevIsHolderRef.current = nowHolder;
+
+    if (nowHolder && !wasHolder) {
+      playGlobalSound("urgent_tick");
+      triggerHaptic([90, 50, 90]);
+      setTimeout(() => wordInputRef.current?.focus(), 40);
+    }
+
+    if (typeof document !== "undefined") {
+      document.title = nowHolder
+        ? "¡TIENES LA BOMBA! · Jogo"
+        : `Bomba (${room.code}) · Jogo`;
     }
   }, [room]);
 
@@ -403,6 +422,10 @@ function BombaRoomContent() {
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{actionError}</span>
           </div>
+        ) : null}
+
+        {room.phase === "lobby" ? (
+          <GameHowToPlay gameId="bomba" className="mt-4" />
         ) : null}
 
         {room.phase === "lobby" ? (
@@ -643,6 +666,17 @@ function BombaRoomContent() {
                       {p.name}
                       {p.id === room.me.id ? " (Tú)" : ""}
                     </span>
+                    <span
+                      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                        isHolder
+                          ? p.id === room.me.id
+                            ? "bg-[#DC2626] text-white"
+                            : "bg-white/15 text-white"
+                          : "hidden"
+                      }`}
+                    >
+                      {p.id === room.me.id ? "¡BOMBA!" : "Tiene bomba"}
+                    </span>
                     <span className="inline-flex items-center gap-0.5">
                       {Array.from({ length: room.config.livesPerPlayer }).map(
                         (_, idx) => (
@@ -665,7 +699,41 @@ function BombaRoomContent() {
             </div>
 
             {room.phase === "active" ? (
-              <div className="rounded-2xl border border-zinc-200 bg-white p-6 text-center shadow-sm sm:p-8">
+              <div className="space-y-3">
+                {room.me.isHolder ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-[#DC2626] bg-[#FEF2F2] px-4 py-3 text-left">
+                    <div className="flex items-center gap-2.5">
+                      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#DC2626] text-white">
+                        <AlertCircle className="h-4 w-4" />
+                      </span>
+                      <div>
+                        <p className="text-sm font-extrabold text-[#B91C1C]">
+                          ¡ES TU TURNO — TIENES LA BOMBA!
+                        </p>
+                        <p className="text-xs text-[#7F1D1D]">
+                          Escribe una respuesta válida de la categoría y pásala rápido.
+                        </p>
+                      </div>
+                    </div>
+                    <span className="rounded-md bg-[#DC2626] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
+                      ¡Actúa ya!
+                    </span>
+                  </div>
+                ) : null}
+
+                {room.lastEvent ? (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-center text-xs font-semibold text-amber-900">
+                    {room.lastEvent}
+                  </div>
+                ) : null}
+
+                <div
+                  className={`rounded-2xl border bg-white p-6 text-center shadow-sm sm:p-8 ${
+                    room.me.isHolder
+                      ? "border-2 border-[#DC2626]"
+                      : "border-zinc-200"
+                  }`}
+                >
                 <div className="flex items-center justify-between text-xs font-medium text-[#71717A]">
                   <span>Ronda {room.round}</span>
                   <span
@@ -701,17 +769,18 @@ function BombaRoomContent() {
                       ¡TIENES LA BOMBA! Responde rápido y pásala:
                     </p>
                     <input
+                      ref={wordInputRef}
                       type="text"
                       maxLength={40}
                       value={wordDraft}
                       onChange={(e) => setWordDraft(e.target.value)}
                       placeholder="Palabra opcional (si juegan por voz, déjalo vacío)"
-                      className="w-full rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2.5 text-sm text-[#09090B] focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                      className="w-full rounded-lg border-2 border-[#DC2626]/40 bg-[#FEF2F2]/40 px-3 py-2.5 text-sm text-[#09090B] focus:border-[#DC2626] focus:bg-white focus:outline-none"
                     />
                     <button
                       type="submit"
                       disabled={isActing}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#18181B] px-6 py-4 text-base font-bold text-white hover:bg-zinc-800 disabled:opacity-60"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#DC2626] px-6 py-4 text-base font-bold text-white hover:bg-red-700 disabled:opacity-60"
                     >
                       <Send className="h-4 w-4" />
                       <span>Pasar la Bomba</span>
@@ -728,7 +797,42 @@ function BombaRoomContent() {
                   </div>
                 )}
 
-                {room.usedWords.length > 0 ? (
+                {room.lastPass &&
+                room.lastPass.byPlayerId !== room.me.id &&
+                !room.me.eliminated ? (
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-[#F8FAFC] px-3.5 py-2.5 text-left">
+                    <span className="text-xs text-[#71717A]">
+                      Última respuesta de{" "}
+                      <strong className="text-[#09090B]">
+                        {room.lastPass.byPlayerName}
+                      </strong>
+                      :{" "}
+                      <strong className="text-[#09090B]">
+                        &ldquo;{room.lastPass.word}&rdquo;
+                      </strong>
+                    </span>
+                    <button
+                      type="button"
+                      disabled={isActing || room.hasChallengedLastPass}
+                      onClick={() => {
+                        playGlobalSound("error");
+                        sendAction({ type: "challenge_last_pass" });
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#DC2626] hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <AlertCircle className="h-3.5 w-3.5" />
+                      <span>
+                        {room.hasChallengedLastPass
+                          ? `Impugnada (${room.challengeVoteCount}/${room.challengeRequiredCount})`
+                          : room.challengeRequiredCount <= 1 || room.me.isCreator
+                            ? "No aplica (devolver)"
+                            : `No aplica (${room.challengeVoteCount}/${room.challengeRequiredCount})`}
+                      </span>
+                    </button>
+                  </div>
+                ) : null}
+
+                {room.usedWords.length > 0 || room.rejectedWords.length > 0 ? (
                   <div className="mt-5 border-t border-zinc-100 pt-4 text-left">
                     <p className="text-xs font-semibold text-[#71717A]">
                       Palabras dichas en esta ronda:
@@ -736,8 +840,17 @@ function BombaRoomContent() {
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {room.usedWords.map((w, idx) => (
                         <span
-                          key={`${w}-${idx}`}
+                          key={`u-${w}-${idx}`}
                           className="rounded-md border border-zinc-200 bg-[#F8FAFC] px-2.5 py-1 text-xs font-medium text-[#09090B]"
+                        >
+                          {w}
+                        </span>
+                      ))}
+                      {room.rejectedWords.map((w, idx) => (
+                        <span
+                          key={`r-${w}-${idx}`}
+                          title="Rechazada por no aplicar"
+                          className="rounded-md border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700 line-through"
                         >
                           {w}
                         </span>
@@ -745,6 +858,7 @@ function BombaRoomContent() {
                     </div>
                   </div>
                 ) : null}
+              </div>
               </div>
             ) : room.phase === "exploded" ? (
               <div className="rounded-2xl border border-red-200 bg-white p-6 text-center shadow-sm sm:p-8">

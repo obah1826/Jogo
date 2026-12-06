@@ -35,6 +35,7 @@ import {
   X,
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
+import { GameHowToPlay } from "@/components/layout/GameHowToPlay";
 import {
   playCountdownTone,
   playMissPenaltyTone,
@@ -613,6 +614,10 @@ function SincroniaRoomContent() {
           <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
             {actionError}
           </div>
+        ) : null}
+
+        {room.phase === "lobby" ? (
+          <GameHowToPlay gameId="sincronia" className="mt-4" />
         ) : null}
 
         {/* ==================== LOBBY ==================== */}

@@ -18,6 +18,12 @@ export interface BombaPlayerPublic {
   explosionsCount: number;
 }
 
+export interface BombaLastPass {
+  word: string;
+  byPlayerId: string;
+  byPlayerName: string;
+}
+
 export interface BombaPlayerView {
   code: string;
   phase: BombaPhase;
@@ -27,6 +33,12 @@ export interface BombaPlayerView {
   holderPlayerId: string | null;
   holderName: string | null;
   usedWords: string[];
+  rejectedWords: string[];
+  lastPass: BombaLastPass | null;
+  challengeVoteCount: number;
+  challengeRequiredCount: number;
+  hasChallengedLastPass: boolean;
+  lastEvent: string | null;
   lastVictimName: string | null;
   lastSurvivorName: string | null;
   roundStartedAt: number | null;
@@ -49,6 +61,7 @@ export type BombaActionPayload =
   | { type: "start_match"; config?: Partial<BombaConfig> }
   | { type: "next_round" }
   | { type: "pass_bomb"; word?: string }
+  | { type: "challenge_last_pass" }
   | { type: "check_fuse" }
   | { type: "reset_to_lobby" }
   | { type: "kick_player"; playerId: string }

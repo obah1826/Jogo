@@ -131,7 +131,13 @@ export default function GridHubPage() {
     const universe = getGridUniverse(localGame.universeId);
     const rowTag = localGame.board.rows[row];
     const colTag = localGame.board.cols[col];
-    const entity = findMatchingEntity(universe, answer);
+    const entity = findMatchingEntity(
+      universe,
+      answer,
+      rowTag.id,
+      colTag.id,
+      localGame.usedEntityIds
+    );
 
     const nextMark: GridMark =
       localGame.mode === "solo"
@@ -385,6 +391,14 @@ export default function GridHubPage() {
               localGame.showSuggestions || isFinished
                 ? universe.entities.map((e) => e.name).sort()
                 : []
+            }
+            candidateEntries={
+              localGame.showSuggestions || isFinished
+                ? universe.entities.map((e) => ({
+                    name: e.name,
+                    aliases: e.aliases,
+                  }))
+                : undefined
             }
             cellExamples={cellExamples}
             onClaimCell={handleLocalClaim}

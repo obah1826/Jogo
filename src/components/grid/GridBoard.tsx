@@ -5,12 +5,18 @@ import { Check, HelpCircle, SkipForward, X } from "lucide-react";
 import { normalizeGridText } from "@/lib/gridDatasets";
 import { GridBoardData, GridMark } from "@/lib/gridTypes";
 
+interface CandidateEntry {
+  name: string;
+  aliases?: string[];
+}
+
 interface GridBoardProps {
   board: GridBoardData;
   canPlay: boolean;
   currentTurnMark: GridMark;
   winningLine: number[] | null;
   candidateNames: string[];
+  candidateEntries?: CandidateEntry[];
   cellExamples: string[][] | null;
   disabled?: boolean;
   onClaimCell: (row: number, col: number, answer: string) => void;
@@ -23,6 +29,7 @@ export function GridBoard({
   currentTurnMark,
   winningLine,
   candidateNames,
+  candidateEntries,
   cellExamples,
   disabled = false,
   onClaimCell,
@@ -36,13 +43,48 @@ export function GridBoard({
   const [inspectedCellIdx, setInspectedCellIdx] = useState<number | null>(null);
 
   const suggestions = useMemo(() => {
-    if (candidateNames.length === 0) return [];
+    const entries: CandidateEntry[] =
+      candidateEntries && candidateEntries.length > 0
+        ? candidateEntries
+        : candidateNames.map((name) => ({ name }));
+    if (entries.length === 0) return [];
     const query = normalizeGridText(answerText);
     if (!query) return [];
-    return candidateNames
-      .filter((name) => normalizeGridText(name).includes(query))
-      .slice(0, 6);
-  }, [answerText, candidateNames]);
+
+    const scored: Array<{ name: string; score: number }> = [];
+    for (const entry of entries) {
+      const normName = normalizeGridText(entry.name);
+      const normAliases = (entry.aliases ?? []).map(normalizeGridText);
+      const forms = [normName, ...normAliases];
+
+      let bestScore = Number.POSITIVE_INFINITY;
+      for (const form of forms) {
+        if (!form) continue;
+        if (form === query) {
+          bestScore = Math.min(bestScore, 0);
+        } else if (form.startsWith(`${query} `)) {
+          bestScore = Math.min(bestScore, 1);
+        } else if (form.startsWith(query)) {
+          bestScore = Math.min(bestScore, 2);
+        } else if (form.split(" ").some((word) => word.startsWith(query))) {
+          bestScore = Math.min(bestScore, 3);
+        } else if (form.includes(query)) {
+          bestScore = Math.min(bestScore, 4);
+        }
+      }
+
+      if (Number.isFinite(bestScore)) {
+        scored.push({ name: entry.name, score: bestScore });
+      }
+    }
+
+    scored.sort((a, b) => {
+      if (a.score !== b.score) return a.score - b.score;
+      if (a.name.length !== b.name.length) return a.name.length - b.name.length;
+      return a.name.localeCompare(b.name);
+    });
+    return scored.slice(0, 8).map((s) => s.name);
+  }, [answerText, candidateEntries, candidateNames]);
 
   const handleSelectCell = (row: number, col: number, isOccupied: boolean) => {
     const idx = row * 3 + col;
@@ -57,7 +99,7 @@ export function GridBoard({
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!selectedCell || answerText.trim().length < 2) return;
+    if (!selectedCell || answerText.trim().length < 1) return;
     const { row, col } = selectedCell;
     const ans = answerText;
     setSelectedCell(null);
@@ -241,7 +283,7 @@ export function GridBoard({
             />
             <button
               type="submit"
-              disabled={disabled || answerText.trim().length < 2}
+              disabled={disabled || answerText.trim().length < 1}
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
             >
               <Check className="h-4 w-4" />

@@ -615,7 +615,13 @@ export function handleGridAction(
       const universe = getGridUniverse(room.config.universeId);
       const rowTag = room.board.rows[action.row];
       const colTag = room.board.cols[action.col];
-      const entity = findMatchingEntity(universe, action.answer);
+      const entity = findMatchingEntity(
+        universe,
+        action.answer,
+        rowTag.id,
+        colTag.id,
+        room.usedEntityIds
+      );
 
       if (!entity) {
         room.lastEvent = {

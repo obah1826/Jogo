@@ -19,6 +19,7 @@ interface ServerTLPlayer {
   isCreator: boolean;
   assignments: TierAssignments;
   locked: boolean;
+  lockedAt: number | null;
   votedForPlayerId: string | null;
 }
 
@@ -33,6 +34,7 @@ interface ServerTLRoom {
   presenterIndex: number;
   defenseEndsAt: number | null;
   tiebreakWinnerId: string | null;
+  tiebreakReason: string | null;
   players: ServerTLPlayer[];
   createdAt: number;
   updatedAt: number;
@@ -270,6 +272,7 @@ function buildPlayerView(
     presenterIndex: room.presenterIndex,
     defenseEndsAt: room.defenseEndsAt,
     tiebreakWinnerId: room.tiebreakWinnerId,
+    tiebreakReason: room.tiebreakReason,
     me: {
       id: player.id,
       name: player.name,
@@ -306,6 +309,7 @@ export function createTierListRoom(rawName: string): {
     isCreator: true,
     assignments: {},
     locked: false,
+    lockedAt: null,
     votedForPlayerId: null,
   };
 
@@ -325,6 +329,7 @@ export function createTierListRoom(rawName: string): {
     presenterIndex: 0,
     defenseEndsAt: null,
     tiebreakWinnerId: null,
+    tiebreakReason: null,
     players: [player],
     createdAt: now,
     updatedAt: now,
@@ -394,6 +399,7 @@ export function joinTierListRoom(
     isCreator: false,
     assignments: {},
     locked: false,
+    lockedAt: null,
     votedForPlayerId: null,
   };
 
@@ -449,25 +455,67 @@ function startPresentationPhase(room: ServerTLRoom) {
 
 function finalizeVotingWithTiebreaker(room: ServerTLRoom) {
   const voteCounts = new Map<string, number>();
+  const externalVoteCounts = new Map<string, number>();
   for (const p of room.players) {
     if (p.votedForPlayerId) {
       voteCounts.set(
         p.votedForPlayerId,
         (voteCounts.get(p.votedForPlayerId) ?? 0) + 1
       );
+      if (p.votedForPlayerId !== p.id) {
+        externalVoteCounts.set(
+          p.votedForPlayerId,
+          (externalVoteCounts.get(p.votedForPlayerId) ?? 0) + 1
+        );
+      }
     }
   }
   const maxVotes = Math.max(...room.players.map((p) => voteCounts.get(p.id) ?? 0), 0);
   const tiedTop =
     maxVotes > 0
       ? room.players.filter((p) => (voteCounts.get(p.id) ?? 0) === maxVotes)
-      : [];
+      : [...room.players];
 
   if (tiedTop.length > 1) {
-    const winner = tiedTop[crypto.randomInt(0, tiedTop.length)];
-    room.tiebreakWinnerId = winner?.id ?? null;
+    const tiedNames = tiedTop.map((p) => p.name).join(" vs ");
+    const voteTag = maxVotes > 0 ? `${maxVotes} ${maxVotes === 1 ? "voto" : "votos"} c/u` : "0 votos";
+
+    // Criterio 1: votos de otros jugadores (no autovoto)
+    const maxExt = Math.max(
+      ...tiedTop.map((p) => externalVoteCounts.get(p.id) ?? 0),
+      0
+    );
+    const extTop = tiedTop.filter(
+      (p) => (externalVoteCounts.get(p.id) ?? 0) === maxExt
+    );
+    if (extTop.length === 1) {
+      const winner = extTop[0];
+      room.tiebreakWinnerId = winner.id;
+      room.tiebreakReason = `Empate (${tiedNames} · ${voteTag}). Desempate: ${winner.name} recibió más votos de otros jugadores (${maxExt}).`;
+    } else {
+      // Criterio 2: quien confirmó y bloqueó primero su Tier List
+      const withLockTime = extTop.filter((p) => p.lockedAt !== null);
+      if (withLockTime.length === extTop.length && withLockTime.length > 0) {
+        const minLockedAt = Math.min(...withLockTime.map((p) => p.lockedAt!));
+        const fastest = withLockTime.filter((p) => p.lockedAt === minLockedAt);
+        if (fastest.length === 1) {
+          const winner = fastest[0];
+          room.tiebreakWinnerId = winner.id;
+          room.tiebreakReason = `Empate (${tiedNames} · ${voteTag}). Desempate: ${winner.name} terminó y bloqueó su Tier List primero.`;
+        } else {
+          const winner = fastest[crypto.randomInt(0, fastest.length)];
+          room.tiebreakWinnerId = winner?.id ?? null;
+          room.tiebreakReason = `Empate exacto (${tiedNames} · ${voteTag}). Desempate por sorteo aleatorio entre empatados.`;
+        }
+      } else {
+        const winner = extTop[crypto.randomInt(0, extTop.length)];
+        room.tiebreakWinnerId = winner?.id ?? null;
+        room.tiebreakReason = `Empate (${tiedNames} · ${voteTag}). Desempate por sorteo aleatorio entre empatados.`;
+      }
+    }
   } else {
     room.tiebreakWinnerId = null;
+    room.tiebreakReason = null;
   }
   room.phase = "finished";
 
@@ -541,9 +589,11 @@ export function handleTierListAction(
       room.presenterIndex = 0;
       room.defenseEndsAt = null;
       room.tiebreakWinnerId = null;
+      room.tiebreakReason = null;
       for (const p of room.players) {
         p.assignments = {};
         p.locked = false;
+        p.lockedAt = null;
         p.votedForPlayerId = null;
       }
       notifyRoom(room);
@@ -584,6 +634,7 @@ export function handleTierListAction(
         );
       }
       player.locked = true;
+      player.lockedAt = Date.now();
       if (room.players.every((p) => p.locked)) {
         startPresentationPhase(room);
       }
@@ -684,9 +735,11 @@ export function handleTierListAction(
       room.presenterIndex = 0;
       room.defenseEndsAt = null;
       room.tiebreakWinnerId = null;
+      room.tiebreakReason = null;
       for (const p of room.players) {
         p.assignments = {};
         p.locked = false;
+        p.lockedAt = null;
         p.votedForPlayerId = null;
       }
       notifyRoom(room);
