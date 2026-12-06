@@ -1,4 +1,12 @@
-export type GridUniverseId = "pokemon" | "anime" | "futbol" | "superheroes";
+export type GridUniverseId =
+  | "pokemon"
+  | "anime"
+  | "anime_naruto"
+  | "anime_db"
+  | "anime_onepiece"
+  | "anime_jjk_kny"
+  | "futbol"
+  | "superheroes";
 
 export type GridMark = "X" | "O";
 
@@ -19,6 +27,8 @@ export interface GridUniverseConfig {
   label: string;
   description: string;
   tags: GridTagDef[];
+  /** Tag pairs that must never appear simultaneously on opposite axes (row vs col) */
+  incompatiblePairs?: Array<[string, string]>;
   entities: GridEntity[];
 }
 

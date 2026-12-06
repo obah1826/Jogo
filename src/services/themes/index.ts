@@ -56,17 +56,27 @@ async function fetchJikanDynamicAnime(
   );
   return [...(res.data ?? [])]
     .sort((a, b) => (b.favorites ?? 0) - (a.favorites ?? 0))
-    .slice(0, 25)
-    .map((e) => ({
-      id: `jikan-dyn-${malId}-${e.character.mal_id}`,
-      name: e.character.name,
-      imageUrl:
-        e.character.images?.webp?.image_url ||
-        e.character.images?.jpg?.image_url ||
-        null,
-      franchise: label,
-      subtitle: e.role === "Main" ? "Protagonista" : "Personaje",
-    }));
+    .slice(0, 65)
+    .map((e) => {
+      const rawName = e.character.name;
+      const partsName = rawName.includes(",")
+        ? rawName.split(",").map((s) => s.trim())
+        : null;
+      const cleanName =
+        partsName && partsName.length === 2 && partsName[0] && partsName[1]
+          ? `${partsName[1]} ${partsName[0]}`
+          : rawName;
+      return {
+        id: `jikan-dyn-${malId}-${e.character.mal_id}`,
+        name: cleanName,
+        imageUrl:
+          e.character.images?.webp?.image_url ||
+          e.character.images?.jpg?.image_url ||
+          null,
+        franchise: label,
+        subtitle: e.role === "Main" ? "Protagonista" : "Personaje",
+      };
+    });
 }
 
 async function fetchSingleSubTheme(

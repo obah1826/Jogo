@@ -36,20 +36,22 @@ interface JikanAnimeCharactersResponse {
   data: JikanAnimeCharacterEntry[];
 }
 
+interface AniListCharEdge {
+  role?: string;
+  node?: {
+    id: number;
+    name?: { full?: string };
+    image?: { medium?: string; large?: string };
+  };
+}
+
 interface AniListCharactersResponse {
   data?: {
     Media?: {
       title?: { romaji?: string; english?: string };
-      characters?: {
-        edges?: Array<{
-          role?: string;
-          node?: {
-            id: number;
-            name?: { full?: string };
-            image?: { medium?: string; large?: string };
-          };
-        }>;
-      };
+      p1?: { edges?: AniListCharEdge[] };
+      p2?: { edges?: AniListCharEdge[] };
+      p3?: { edges?: AniListCharEdge[] };
     };
   };
 }
@@ -103,30 +105,50 @@ export async function fetchAniListCharacters(
         query: `query ($id: Int) {
           Media(id: $id, type: ANIME) {
             title { romaji english }
-            characters(sort: FAVOURITES_DESC, page: 1, perPage: 30) {
+            p1: characters(sort: FAVOURITES_DESC, page: 1, perPage: 25) {
               edges {
                 role
-                node {
-                  id
-                  name { full }
-                  image { medium }
-                }
+                node { id name { full } image { medium } }
+              }
+            }
+            p2: characters(sort: FAVOURITES_DESC, page: 2, perPage: 25) {
+              edges {
+                role
+                node { id name { full } image { medium } }
+              }
+            }
+            p3: characters(sort: FAVOURITES_DESC, page: 3, perPage: 25) {
+              edges {
+                role
+                node { id name { full } image { medium } }
               }
             }
           }
         }`,
         variables: { id: mediaId },
       }),
-      signal: AbortSignal.timeout(3500),
+      signal: AbortSignal.timeout(4500),
     });
 
     if (!res.ok) throw new Error(`AniList ${res.status}`);
     const json = (await res.json()) as AniListCharactersResponse;
-    const edges = json.data?.Media?.characters?.edges ?? [];
+    const media = json.data?.Media;
+    const rawEdges = [
+      ...(media?.p1?.edges ?? []),
+      ...(media?.p2?.edges ?? []),
+      ...(media?.p3?.edges ?? []),
+    ];
+    const seenIds = new Set<number>();
+    const edges = rawEdges.filter((e) => {
+      const nid = e.node?.id;
+      if (!nid || seenIds.has(nid)) return false;
+      seenIds.add(nid);
+      return true;
+    });
     const label =
       franchiseLabel ||
-      json.data?.Media?.title?.english ||
-      json.data?.Media?.title?.romaji ||
+      media?.title?.english ||
+      media?.title?.romaji ||
       "Anime";
 
     return edges
@@ -161,8 +183,18 @@ async function fetchJikanTopGlobal(): Promise<DraftItem[]> {
       false,
       3000
     );
+    await delay(350);
+    const page3 = await fetchResilientJson<JikanTopCharactersResponse>(
+      "https://api.jikan.moe/v4/top/characters?page=3&limit=25",
+      false,
+      3000
+    );
 
-    const combined = [...(page1.data || []), ...(page2.data || [])];
+    const combined = [
+      ...(page1.data || []),
+      ...(page2.data || []),
+      ...(page3.data || []),
+    ];
     if (combined.length === 0) return ANIME_FALLBACKS.anime_top;
 
     return combined.map((c) => ({
@@ -199,7 +231,7 @@ async function fetchJikanShonenFranchise(
     const sorted = [...(res.data || [])]
       .filter((entry) => Boolean(entry.character?.name))
       .sort((a, b) => (b.favorites ?? 0) - (a.favorites ?? 0))
-      .slice(0, 28);
+      .slice(0, 65);
 
     if (sorted.length < 8) {
       return ANIME_FALLBACKS[subThemeId] ?? [];
@@ -238,7 +270,7 @@ const DB_MINOR_PATTERN =
 
 async function fetchDragonBall(): Promise<DraftItem[]> {
   const res = await fetchResilientJson<DragonBallResponse>(
-    "https://dragonball-api.com/api/characters?limit=38"
+    "https://dragonball-api.com/api/characters?limit=75"
   );
   const items = (res.items || []).filter(
     (char) => !DB_MINOR_PATTERN.test(char.name.trim())
