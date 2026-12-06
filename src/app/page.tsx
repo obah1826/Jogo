@@ -59,12 +59,12 @@ const MINIGAMES: MinigameCard[] = [
   {
     id: "quien-es",
     partyGameId: "duelo",
-    title: "Duelo de Preguntas (1v1)",
+    title: "Duelo de Preguntas",
     description:
-      "Cada jugador recibe un personaje secreto en su celular. Haz preguntas de Sí o No y adivina el del rival.",
+      "Cada jugador recibe un personaje secreto en su celular. Haz preguntas de Sí o No en Todos contra Todos o por Equipos.",
     href: "/games/duelo",
     available: true,
-    playersLabel: "2 jugadores · Salas con celular",
+    playersLabel: "2 a 8 jugadores · FFA o Equipos",
     icon: HelpCircle,
   },
   {
@@ -83,10 +83,10 @@ const MINIGAMES: MinigameCard[] = [
     partyGameId: "wavelength",
     title: "Wavelength (El Dial)",
     description:
-      "Da una pista conceptual entre dos extremos opuestos y logra que tu rival ubique la aguja en la zona exacta de puntos.",
+      "Da una pista conceptual entre dos extremos opuestos y logra que el grupo ubique la aguja en la zona exacta de puntos.",
     href: "/games/wavelength",
     available: true,
-    playersLabel: "2 jugadores · Duelo 1v1",
+    playersLabel: "2 a 12 jugadores · Coop, FFA y Equipos",
     icon: Gauge,
   },
   {
@@ -108,7 +108,7 @@ const MINIGAMES: MinigameCard[] = [
       "Compara búsquedas en Google, ventas de juegos, taquilla, seguidores o nivel de poder y logra la racha más larga.",
     href: "/games/higher-lower",
     available: true,
-    playersLabel: "1 jugador o Duelo 1v1",
+    playersLabel: "1 a 12 jugadores · Solo, FFA o Equipos",
     icon: TrendingUp,
   },
   {
@@ -119,7 +119,7 @@ const MINIGAMES: MinigameCard[] = [
       "Triqui 3×3 con condiciones por fila y columna. Nombra un personaje o jugador que cumpla ambas sin repetir.",
     href: "/games/grid",
     available: true,
-    playersLabel: "1 a 2 jugadores · Solo o 1v1",
+    playersLabel: "1 a 8 jugadores · Solo, FFA o Equipos",
     icon: Grid3X3,
   },
   {
@@ -141,7 +141,7 @@ const MINIGAMES: MinigameCard[] = [
       "Empiezan con $1000 virtuales para pujar en secreto o por turnos por personajes aleatorios hasta armar su equipo de 5.",
     href: "/games/subasta",
     available: true,
-    playersLabel: "2 jugadores · Draft con presupuesto",
+    playersLabel: "2 a 6 jugadores · Draft con presupuesto",
     icon: Gavel,
   },
   {

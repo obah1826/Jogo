@@ -299,7 +299,13 @@ function GridRoomContent() {
 
   const universe = getGridUniverse(room.config.universeId);
   const isMyTurn =
-    room.phase === "playing" && room.me.mark === room.currentTurnMark;
+    room.phase === "playing" &&
+    (room.currentTurnPlayerId
+      ? room.me.id === room.currentTurnPlayerId
+      : room.me.mark === room.currentTurnMark);
+  const canStart =
+    room.players.length >= 2 &&
+    (room.config.playMode === "teams" || room.players.length <= 4);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
@@ -367,55 +373,83 @@ function GridRoomContent() {
                   <div className="flex items-center gap-2">
                     <Grid3X3 className="h-4 w-4 text-[#2563EB]" />
                     <h2 className="text-sm font-semibold text-[#09090B]">
-                      Jugadores (X vs O)
+                      Jugadores ({room.config.playMode === "ffa" ? "FFA 2-4" : "Equipos X vs O"})
                     </h2>
                   </div>
                   <span className="rounded-full bg-[#F8FAFC] px-2.5 py-0.5 text-xs font-semibold text-[#09090B]">
-                    {room.opponent ? "2 / 2" : "1 / 2"}
+                    {room.players.length} / {room.config.playMode === "ffa" ? 4 : 8}
                   </span>
                 </div>
 
-                <div className="mt-3 space-y-2.5">
-                  <div className="flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50/40 px-3.5 py-2.5">
-                    <span className="text-sm font-semibold text-[#09090B]">
-                      [{room.me.mark}] {room.me.name} (Tú)
-                    </span>
-                    <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#2563EB]">
-                      {room.me.score} pts
-                    </span>
-                  </div>
-
-                  {room.opponent ? (
-                    <div className="flex items-center justify-between rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3.5 py-2.5">
-                      <span className="text-sm font-semibold text-[#09090B]">
-                        [{room.opponent.mark}] {room.opponent.name}
-                      </span>
+                <div className="mt-3 max-h-60 space-y-2 overflow-y-auto pr-1">
+                  {room.players.map((p) => (
+                    <div
+                      key={p.id}
+                      className={`flex items-center justify-between rounded-lg border px-3.5 py-2 ${
+                        p.isMe
+                          ? "border-blue-200 bg-blue-50/40"
+                          : "border-zinc-200 bg-[#F8FAFC]"
+                      }`}
+                    >
                       <div className="flex items-center gap-2">
-                        <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-                          {room.opponent.score} pts
+                        {room.config.playMode === "teams" ? (
+                          <button
+                            type="button"
+                            disabled={!p.isMe || isActing}
+                            onClick={() => sendAction({ type: "switch_team" })}
+                            className={`rounded px-1.5 py-0.5 text-xs font-extrabold ${
+                              p.mark === "X"
+                                ? "bg-blue-100 text-[#2563EB]"
+                                : "bg-zinc-200 text-[#09090B]"
+                            } ${p.isMe ? "cursor-pointer hover:opacity-80" : "cursor-default"}`}
+                            title={
+                              p.isMe ? "Clic para cambiar entre X y O" : undefined
+                            }
+                          >
+                            {p.mark}
+                          </button>
+                        ) : (
+                          <span className="rounded bg-white px-1.5 py-0.5 text-xs font-extrabold text-[#09090B] border border-zinc-200">
+                            {p.mark}
+                          </span>
+                        )}
+                        <span className="text-sm font-semibold text-[#09090B]">
+                          {p.name}
+                          {p.isMe ? " (Tú)" : ""}
                         </span>
-                        {room.me.isCreator ? (
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#2563EB]">
+                          {p.score} pts
+                        </span>
+                        {room.me.isCreator && !p.isMe ? (
                           <button
                             type="button"
                             onClick={() =>
-                              sendAction({ type: "kick_opponent" })
+                              sendAction({
+                                type: "kick_player",
+                                targetId: p.id,
+                              })
                             }
                             className="rounded p-1 text-zinc-400 hover:bg-red-50 hover:text-red-600"
+                            title="Expulsar jugador"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         ) : null}
                       </div>
                     </div>
-                  ) : (
+                  ))}
+
+                  {room.players.length < 2 ? (
                     <div className="rounded-lg border border-dashed border-zinc-300 bg-[#F8FAFC] px-3.5 py-4 text-center text-xs text-[#71717A]">
-                      Esperando rival con el código{" "}
+                      Esperando jugadores con el código{" "}
                       <strong className="font-mono text-[#09090B]">
                         {room.code}
                       </strong>
                       …
                     </div>
-                  )}
+                  ) : null}
                 </div>
               </div>
 
@@ -423,7 +457,7 @@ function GridRoomContent() {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-xs font-medium text-[#71717A]">
-                      Invitar rival
+                      Invitar jugadores
                     </p>
                     <p className="mt-1 font-mono text-3xl font-bold tracking-[0.2em] text-[#09090B]">
                       {room.code}
@@ -448,7 +482,7 @@ function GridRoomContent() {
                   </button>
                 </div>
 
-                {!room.opponent ? (
+                {room.players.length < (room.config.playMode === "ffa" ? 4 : 8) ? (
                   <div className="mt-4 flex flex-col items-center rounded-xl border border-zinc-100 bg-[#F8FAFC] p-3">
                     {qrDataUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -495,6 +529,38 @@ function GridRoomContent() {
                     </button>
                   );
                 })}
+              </div>
+
+              <div className="mt-4">
+                <label className="block text-xs font-medium text-[#71717A]">
+                  Modalidad
+                </label>
+                <div className="mt-1.5 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={!room.me.isCreator}
+                    onClick={() => updateConfig({ playMode: "teams" })}
+                    className={`rounded-lg border px-3 py-2 text-xs font-semibold ${
+                      room.config.playMode === "teams"
+                        ? "border-[#2563EB] bg-blue-50 text-[#2563EB]"
+                        : "border-zinc-200 bg-white text-[#09090B]"
+                    } disabled:cursor-default`}
+                  >
+                    Equipos X vs O (2-8 jug.)
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!room.me.isCreator || room.players.length > 4}
+                    onClick={() => updateConfig({ playMode: "ffa" })}
+                    className={`rounded-lg border px-3 py-2 text-xs font-semibold ${
+                      room.config.playMode === "ffa"
+                        ? "border-[#2563EB] bg-blue-50 text-[#2563EB]"
+                        : "border-zinc-200 bg-white text-[#09090B]"
+                    } disabled:cursor-default disabled:opacity-50`}
+                  >
+                    Todos vs Todos (2-4 jug.)
+                  </button>
+                </div>
               </div>
 
               <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -557,13 +623,13 @@ function GridRoomContent() {
               {room.me.isCreator ? (
                 <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-4">
                   <span className="text-xs text-[#71717A]">
-                    {!room.opponent
-                      ? "Esperando al segundo jugador…"
+                    {room.players.length < 2
+                      ? "Esperando al menos 2 jugadores…"
                       : "Todo listo para generar el Grid 3×3."}
                   </span>
                   <button
                     type="button"
-                    disabled={isActing || !room.opponent}
+                    disabled={isActing || !canStart}
                     onClick={() => sendAction({ type: "start_match" })}
                     className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
                   >
@@ -573,7 +639,7 @@ function GridRoomContent() {
                 </div>
               ) : (
                 <p className="mt-5 border-t border-zinc-100 pt-4 text-center text-xs text-[#71717A]">
-                  Esperando a que {room.opponent?.name} inicie la partida…
+                  Esperando a que {room.creatorName} inicie la partida…
                 </p>
               )}
             </div>
@@ -586,21 +652,36 @@ function GridRoomContent() {
           <div className="mx-auto max-w-2xl space-y-4">
             {/* Score & Turn Strip */}
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 shadow-sm">
-              <div className="flex items-center gap-4 text-xs">
-                <span className="font-bold text-[#2563EB]">
-                  [X] {room.me.mark === "X" ? room.me.name : room.opponent?.name}:{" "}
-                  {room.me.mark === "X"
-                    ? room.me.score
-                    : room.opponent?.score ?? 0}
-                </span>
-                <span className="text-zinc-300">|</span>
-                <span className="font-bold text-[#09090B]">
-                  [O] {room.me.mark === "O" ? room.me.name : room.opponent?.name}:{" "}
-                  {room.me.mark === "O"
-                    ? room.me.score
-                    : room.opponent?.score ?? 0}
-                </span>
-              </div>
+              {room.teamScores ? (
+                <div className="flex items-center gap-4 text-xs">
+                  <span className="font-bold text-[#2563EB]">
+                    [X] Equipo X ({room.players.filter((p) => p.mark === "X").map((p) => p.name).join(", ")}): {room.teamScores.X}
+                  </span>
+                  <span className="text-zinc-300">|</span>
+                  <span className="font-bold text-[#09090B]">
+                    [O] Equipo O ({room.players.filter((p) => p.mark === "O").map((p) => p.name).join(", ")}): {room.teamScores.O}
+                  </span>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-3 text-xs">
+                  {room.players.map((p) => (
+                    <span
+                      key={p.id}
+                      className={`font-bold ${
+                        p.mark === "X"
+                          ? "text-[#2563EB]"
+                          : p.mark === "▲"
+                            ? "text-emerald-700"
+                            : p.mark === "◆"
+                              ? "text-amber-700"
+                              : "text-[#09090B]"
+                      }`}
+                    >
+                      [{p.mark}] {p.name}: {p.score}
+                    </span>
+                  ))}
+                </div>
+              )}
 
               {room.phase === "playing" ? (
                 <div className="flex items-center gap-2">
@@ -613,7 +694,7 @@ function GridRoomContent() {
                   >
                     {isMyTurn
                       ? `Tu turno (${room.me.mark})`
-                      : `Turno de ${room.opponent?.name}`}
+                      : `Turno de ${room.currentTurnPlayerName ?? room.currentTurnMark} [${room.currentTurnMark}]`}
                   </span>
                   {countdown !== null ? (
                     <span
@@ -683,7 +764,7 @@ function GridRoomContent() {
                   </div>
                 ) : (
                   <p className="mt-3 text-xs text-[#71717A]">
-                    Esperando a que {room.opponent?.name} genere otro tablero…
+                    Esperando a que {room.creatorName} genere otro tablero…
                   </p>
                 )}
               </div>

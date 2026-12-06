@@ -5,7 +5,8 @@ export type WavelengthPhase =
   | "reveal"
   | "game_over";
 
-export type WavelengthScoreMode = "coop" | "versus";
+export type WavelengthScoreMode = "coop" | "versus" | "teams";
+export type WavelengthTeamId = "A" | "B";
 
 export interface WavelengthSpectrum {
   id: string;
@@ -25,6 +26,17 @@ export interface WavelengthPlayerPublic {
   name: string;
   score: number;
   isCreator: boolean;
+  isMe?: boolean;
+  team: WavelengthTeamId;
+  hasLockedGuess: boolean;
+}
+
+export interface WavelengthGuesserEntry {
+  playerId: string;
+  name: string;
+  team: WavelengthTeamId;
+  position: number;
+  pointsAwarded: 0 | 2 | 3 | 4;
 }
 
 export interface WavelengthTurnResult {
@@ -37,6 +49,7 @@ export interface WavelengthTurnResult {
   guessPosition: number;
   pointsAwarded: 0 | 2 | 3 | 4;
   psychicBonus: number;
+  guesses: WavelengthGuesserEntry[];
 }
 
 export interface WavelengthSelfView {
@@ -44,7 +57,10 @@ export interface WavelengthSelfView {
   name: string;
   score: number;
   isCreator: boolean;
+  team: WavelengthTeamId;
   role: "psychic" | "guesser" | null;
+  myGuessPosition: number;
+  hasLockedGuess: boolean;
 }
 
 export interface WavelengthPlayerView {
@@ -53,7 +69,9 @@ export interface WavelengthPlayerView {
   turnNumber: number;
   config: WavelengthConfig;
   customSpectrumsCount: number;
+  creatorName: string;
   me: WavelengthSelfView;
+  players: WavelengthPlayerPublic[];
   opponent: WavelengthPlayerPublic | null;
   psychicId: string | null;
   psychicName: string | null;
@@ -64,8 +82,15 @@ export interface WavelengthPlayerView {
   /** Only populated for the Psychic during turn, or for everyone on reveal/game_over */
   targetPosition: number | null;
   guessPosition: number;
+  lockedCount: number;
+  totalGuessersCount: number;
   lastTurnResult: WavelengthTurnResult | null;
   coopScore: number;
+  teamScores: { A: number; B: number } | null;
+  winnerId: string | null;
+  winnerTeam: WavelengthTeamId | null;
+  winnerName: string | null;
+  isTie: boolean;
   history: WavelengthTurnResult[];
   updatedAt: number;
 }
@@ -76,6 +101,7 @@ export type WavelengthActionPayload =
       config?: Partial<WavelengthConfig>;
       customSpectrums?: WavelengthSpectrum[];
     }
+  | { type: "switch_team"; team?: WavelengthTeamId }
   | {
       type: "start_match";
       config?: Partial<WavelengthConfig>;
@@ -85,7 +111,9 @@ export type WavelengthActionPayload =
   | { type: "submit_clue"; clue: string }
   | { type: "move_needle"; position: number }
   | { type: "lock_guess"; position: number }
+  | { type: "reveal_now" }
   | { type: "next_turn" }
   | { type: "reset_to_lobby" }
   | { type: "kick_opponent" }
+  | { type: "kick_player"; targetId: string }
   | { type: "leave" };

@@ -240,7 +240,7 @@ function WavelengthRoomContent() {
               {code}
             </span>
             <h1 className="mt-4 text-xl font-bold tracking-tight text-[#09090B]">
-              Entrar al Dial 1v1
+              Entrar al Dial
             </h1>
             <p className="mt-1 text-xs text-[#71717A]">
               Escribe tu nombre para unirte a la sala de Wavelength.
@@ -359,11 +359,23 @@ function WavelengthRoomContent() {
   };
 
   const handleNeedleCommit = (pos: number) => {
+    if (room.me.hasLockedGuess) return;
     if (Math.abs(pos - lastSyncedNeedleRef.current) >= 1) {
       lastSyncedNeedleRef.current = pos;
       sendAction({ type: "move_needle", position: pos }, true);
     }
   };
+
+  const canStart = room.players.length >= 2 && activeTotalPool > 0;
+  const NEEDLE_PALETTE = [
+    "#2563EB",
+    "#059669",
+    "#D97706",
+    "#DC2626",
+    "#7C3AED",
+    "#0891B2",
+    "#18181B",
+  ];
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
@@ -390,7 +402,9 @@ function WavelengthRoomContent() {
               <strong className="font-semibold text-[#09090B]">
                 {room.config.scoreMode === "coop"
                   ? "Cooperativo"
-                  : "Competitivo 1v1"}
+                  : room.config.scoreMode === "teams"
+                    ? "Equipos A vs B"
+                    : "Todos vs Todos"}
               </strong>
             </span>
             {room.turnNumber > 0 ? (
@@ -439,55 +453,87 @@ function WavelengthRoomContent() {
                   <div className="flex items-center gap-2">
                     <Gauge className="h-4 w-4 text-[#2563EB]" />
                     <h2 className="text-sm font-semibold text-[#09090B]">
-                      Jugadores (1v1)
+                      Jugadores (2 a 12)
                     </h2>
                   </div>
                   <span className="rounded-full bg-[#F8FAFC] px-2.5 py-0.5 text-xs font-semibold text-[#09090B]">
-                    {room.opponent ? "2 / 2" : "1 / 2"}
+                    {room.players.length} / 12
                   </span>
                 </div>
 
-                <div className="mt-3 space-y-2.5">
-                  <div className="flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50/40 px-3.5 py-2.5">
-                    <span className="text-sm font-semibold text-[#09090B]">
-                      {room.me.name} (Tú)
-                    </span>
-                    <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#2563EB]">
-                      Listo
-                    </span>
-                  </div>
-
-                  {room.opponent ? (
-                    <div className="flex items-center justify-between rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3.5 py-2.5">
-                      <span className="text-sm font-semibold text-[#09090B]">
-                        {room.opponent.name}
-                      </span>
+                <div className="mt-3 max-h-60 space-y-2 overflow-y-auto pr-1">
+                  {room.players.map((p) => (
+                    <div
+                      key={p.id}
+                      className={`flex items-center justify-between rounded-lg border px-3.5 py-2 ${
+                        p.isMe
+                          ? "border-blue-200 bg-blue-50/40"
+                          : "border-zinc-200 bg-[#F8FAFC]"
+                      }`}
+                    >
                       <div className="flex items-center gap-2">
-                        <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-                          Conectado
+                        <span className="text-sm font-semibold text-[#09090B]">
+                          {p.name}
+                          {p.isMe ? " (Tú)" : ""}
                         </span>
-                        {room.me.isCreator ? (
+                        {p.isCreator ? (
+                          <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-semibold text-[#71717A]">
+                            Anfitrión
+                          </span>
+                        ) : null}
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        {room.config.scoreMode === "teams" ? (
+                          <button
+                            type="button"
+                            disabled={!p.isMe || isActing}
+                            onClick={() => sendAction({ type: "switch_team" })}
+                            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                              p.team === "A"
+                                ? "border-blue-200 bg-blue-50 text-[#2563EB]"
+                                : "border-amber-200 bg-amber-50 text-amber-800"
+                            } ${p.isMe ? "cursor-pointer hover:opacity-80" : "cursor-default"}`}
+                            title={
+                              p.isMe ? "Clic para cambiar de equipo" : undefined
+                            }
+                          >
+                            Equipo {p.team}
+                          </button>
+                        ) : (
+                          <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                            Listo
+                          </span>
+                        )}
+
+                        {room.me.isCreator && !p.isMe ? (
                           <button
                             type="button"
                             onClick={() =>
-                              sendAction({ type: "kick_opponent" })
+                              sendAction({
+                                type: "kick_player",
+                                targetId: p.id,
+                              })
                             }
                             className="rounded p-1 text-zinc-400 hover:bg-red-50 hover:text-red-600"
+                            title="Expulsar jugador"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         ) : null}
                       </div>
                     </div>
-                  ) : (
+                  ))}
+
+                  {room.players.length < 2 ? (
                     <div className="rounded-lg border border-dashed border-zinc-300 bg-[#F8FAFC] px-3.5 py-4 text-center text-xs text-[#71717A]">
-                      Esperando a tu pareja o amigo con el código{" "}
+                      Esperando jugadores con el código{" "}
                       <strong className="font-mono text-[#09090B]">
                         {room.code}
                       </strong>
                       …
                     </div>
-                  )}
+                  ) : null}
                 </div>
               </div>
 
@@ -496,7 +542,7 @@ function WavelengthRoomContent() {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-xs font-medium text-[#71717A]">
-                      Invitar al segundo jugador
+                      Invitar jugadores
                     </p>
                     <p className="mt-1 font-mono text-3xl font-bold tracking-[0.2em] text-[#09090B]">
                       {room.code}
@@ -521,7 +567,7 @@ function WavelengthRoomContent() {
                   </button>
                 </div>
 
-                {!room.opponent ? (
+                {room.players.length < 12 ? (
                   <div className="mt-4 flex flex-col items-center rounded-xl border border-zinc-100 bg-[#F8FAFC] p-3">
                     {qrDataUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -633,7 +679,7 @@ function WavelengthRoomContent() {
                     <label className="block text-xs font-medium text-[#71717A]">
                       Modalidad de Puntuación
                     </label>
-                    <div className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
                       <button
                         type="button"
                         disabled={!room.me.isCreator}
@@ -645,11 +691,28 @@ function WavelengthRoomContent() {
                         } disabled:cursor-default`}
                       >
                         <p className="text-xs font-semibold text-[#09090B]">
-                          Competitivo 1v1
+                          Todos vs Todos
                         </p>
                         <p className="mt-0.5 text-[11px] text-[#71717A]">
-                          Adivinador gana 2/3/4 pts; Guía gana +1 o +2 por buena
-                          pista.
+                          Cada adivinador suma 2/3/4 pts; Guía gana +1 o +2.
+                        </p>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={!room.me.isCreator}
+                        onClick={() => updateConfig({ scoreMode: "teams" })}
+                        className={`rounded-lg border p-3 text-left transition-colors ${
+                          room.config.scoreMode === "teams"
+                            ? "border-[#2563EB] bg-blue-50/60"
+                            : "border-zinc-200 bg-white hover:bg-zinc-50"
+                        } disabled:cursor-default`}
+                      >
+                        <p className="text-xs font-semibold text-[#09090B]">
+                          Equipos A vs B
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-[#71717A]">
+                          Compiten por equipos sumando el promedio de acierto.
                         </p>
                       </button>
 
@@ -664,11 +727,10 @@ function WavelengthRoomContent() {
                         } disabled:cursor-default`}
                       >
                         <p className="text-xs font-semibold text-[#09090B]">
-                          Cooperativo (Clásico 2J)
+                          Cooperativo
                         </p>
                         <p className="mt-0.5 text-[11px] text-[#71717A]">
-                          Suman puntos juntos intentando alcanzar el rango de
-                          Telepatía Pura.
+                          Todo el grupo suma juntos buscando Telepatía Pura.
                         </p>
                       </button>
                     </div>
@@ -701,17 +763,15 @@ function WavelengthRoomContent() {
                 {room.me.isCreator ? (
                   <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-4">
                     <span className="text-xs text-[#71717A]">
-                      {!room.opponent
-                        ? "Esperando al segundo jugador…"
+                      {room.players.length < 2
+                        ? "Esperando al menos 2 jugadores…"
                         : activeTotalPool === 0
                           ? "Activa al menos un paquete de espectros."
-                          : `Listos con ${activeTotalPool} espectros.`}
+                          : `${room.players.length} jugadores listos con ${activeTotalPool} espectros.`}
                     </span>
                     <button
                       type="button"
-                      disabled={
-                        isActing || !room.opponent || activeTotalPool === 0
-                      }
+                      disabled={isActing || !canStart}
                       onClick={() => sendAction({ type: "start_match" })}
                       className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
                     >
@@ -721,7 +781,7 @@ function WavelengthRoomContent() {
                   </div>
                 ) : (
                   <p className="mt-5 border-t border-zinc-100 pt-4 text-center text-xs text-[#71717A]">
-                    Esperando a que {room.opponent?.name} inicie la partida…
+                    Esperando a que {room.creatorName} inicie la partida…
                   </p>
                 )}
               </div>
@@ -749,13 +809,15 @@ function WavelengthRoomContent() {
                         : `Esperando pista de ${room.psychicName}`
                       : room.phase === "guessing"
                         ? room.me.role === "guesser"
-                          ? "Tu turno: mueve la aguja"
-                          : `${room.guesserName} está moviendo la aguja…`
+                          ? room.me.hasLockedGuess
+                            ? `Aguja fijada (${room.lockedCount}/${room.totalGuessersCount})`
+                            : "Tu turno: mueve y fija tu aguja"
+                          : `Adivinando (${room.lockedCount}/${room.totalGuessersCount} fijaron)`
                         : "Resultado del Turno"}
                   </span>
                   <p className="mt-0.5 text-xs text-[#71717A]">
                     Guía: <strong className="text-[#09090B]">{room.psychicName}</strong>{" "}
-                    · Adivinador:{" "}
+                    · Adivinan:{" "}
                     <strong className="text-[#09090B]">{room.guesserName}</strong>
                   </p>
                 </div>
@@ -794,9 +856,34 @@ function WavelengthRoomContent() {
                 showTarget={
                   room.phase === "reveal" || room.me.role === "psychic"
                 }
-                showNeedle={room.phase !== "giving_clue"}
+                showNeedle={
+                  room.phase === "guessing"
+                    ? room.me.role === "guesser"
+                    : room.phase === "reveal"
+                      ? (room.lastTurnResult?.guesses.length ?? 0) <= 1
+                      : false
+                }
+                extraNeedles={
+                  room.phase === "reveal" &&
+                  room.lastTurnResult &&
+                  room.lastTurnResult.guesses.length > 1
+                    ? room.lastTurnResult.guesses.map((g, idx) => ({
+                        id: g.playerId,
+                        name: g.name,
+                        position: g.position,
+                        color:
+                          room.config.scoreMode === "teams"
+                            ? g.team === "A"
+                              ? "#2563EB"
+                              : "#D97706"
+                            : NEEDLE_PALETTE[idx % NEEDLE_PALETTE.length],
+                      }))
+                    : undefined
+                }
                 interactive={
-                  room.phase === "guessing" && room.me.role === "guesser"
+                  room.phase === "guessing" &&
+                  room.me.role === "guesser" &&
+                  !room.me.hasLockedGuess
                 }
                 onChangePosition={handleNeedleChange}
                 onCommitPosition={handleNeedleCommit}
@@ -846,26 +933,48 @@ function WavelengthRoomContent() {
               {room.phase === "guessing" ? (
                 room.me.role === "guesser" ? (
                   <div className="mt-5 border-t border-zinc-100 pt-4">
-                    <button
-                      type="button"
-                      disabled={isActing}
-                      onClick={() =>
-                        sendAction({
-                          type: "lock_guess",
-                          position: currentGuessPosition,
-                        })
-                      }
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-blue-700"
-                    >
-                      <Check className="h-4 w-4" />
-                      <span>Fijar Aguja y Revelar ({currentGuessPosition}%)</span>
-                    </button>
+                    {room.me.hasLockedGuess ? (
+                      <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-center text-xs font-medium text-emerald-800">
+                        ¡Aguja fijada en {room.me.myGuessPosition}%! Esperando a
+                        los demás ({room.lockedCount}/{room.totalGuessersCount})…
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={isActing}
+                        onClick={() =>
+                          sendAction({
+                            type: "lock_guess",
+                            position: currentGuessPosition,
+                          })
+                        }
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-blue-700"
+                      >
+                        <Check className="h-4 w-4" />
+                        <span>
+                          Fijar Mi Aguja ({currentGuessPosition}%)
+                        </span>
+                      </button>
+                    )}
                   </div>
                 ) : (
-                  <p className="mt-5 border-t border-zinc-100 pt-4 text-center text-xs text-[#71717A]">
-                    ¡No hagas caras! {room.guesserName} está ajustando la aguja
-                    en su pantalla…
-                  </p>
+                  <div className="mt-5 space-y-3 border-t border-zinc-100 pt-4 text-center">
+                    <p className="text-xs text-[#71717A]">
+                      ¡No hagas caras! {room.lockedCount} de{" "}
+                      {room.totalGuessersCount} ya fijaron su aguja.
+                    </p>
+                    {room.lockedCount > 0 &&
+                    (room.me.role === "psychic" || room.me.isCreator) ? (
+                      <button
+                        type="button"
+                        disabled={isActing}
+                        onClick={() => sendAction({ type: "reveal_now" })}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-4 py-2 text-xs font-semibold text-[#09090B] hover:bg-zinc-50"
+                      >
+                        <span>Revelar Ahora</span>
+                      </button>
+                    ) : null}
+                  </div>
                 )
               ) : null}
 
@@ -873,22 +982,47 @@ function WavelengthRoomContent() {
                 <div className="mt-5 space-y-4 border-t border-zinc-100 pt-4 text-center">
                   <div className="rounded-xl border border-zinc-200 bg-[#F8FAFC] p-4">
                     <p className="text-lg font-bold text-[#09090B]">
-                      {room.lastTurnResult.pointsAwarded === 4
-                        ? "¡Centro Exacto! +4 puntos"
-                        : room.lastTurnResult.pointsAwarded === 3
-                          ? "¡Muy Cerca! +3 puntos"
-                          : room.lastTurnResult.pointsAwarded === 2
-                            ? "¡En el Borde! +2 puntos"
-                            : "Fuera de la zona · 0 puntos"}
+                      {room.lastTurnResult.guesses.length > 1
+                        ? `Mejor acierto: +${room.lastTurnResult.pointsAwarded} pts`
+                        : room.lastTurnResult.pointsAwarded === 4
+                          ? "¡Centro Exacto! +4 puntos"
+                          : room.lastTurnResult.pointsAwarded === 3
+                            ? "¡Muy Cerca! +3 puntos"
+                            : room.lastTurnResult.pointsAwarded === 2
+                              ? "¡En el Borde! +2 puntos"
+                              : "Fuera de la zona · 0 puntos"}
                     </p>
                     <p className="mt-1 text-xs text-[#71717A]">
-                      Objetivo: {room.lastTurnResult.targetPosition}% · Aguja:{" "}
-                      {room.lastTurnResult.guessPosition}%
-                      {room.config.scoreMode === "versus" &&
+                      Objetivo: {room.lastTurnResult.targetPosition}%
+                      {room.lastTurnResult.guesses.length === 1
+                        ? ` · Aguja: ${room.lastTurnResult.guessPosition}%`
+                        : ""}
+                      {room.config.scoreMode !== "coop" &&
                       room.lastTurnResult.psychicBonus > 0
                         ? ` · Guía (${room.lastTurnResult.psychicName}) +${room.lastTurnResult.psychicBonus} pto(s)`
                         : ""}
                     </p>
+
+                    {room.lastTurnResult.guesses.length > 1 ? (
+                      <div className="mt-3 flex flex-wrap justify-center gap-2">
+                        {room.lastTurnResult.guesses.map((g) => (
+                          <span
+                            key={g.playerId}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs"
+                          >
+                            <span className="font-semibold text-[#09090B]">
+                              {g.name}
+                            </span>
+                            <span className="text-[#71717A]">
+                              ({g.position}%)
+                            </span>
+                            <span className="font-bold text-[#2563EB]">
+                              +{g.pointsAwarded}
+                            </span>
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
                   </div>
 
                   <button
@@ -921,30 +1055,58 @@ function WavelengthRoomContent() {
               {room.config.scoreMode === "coop" ? (
                 <>
                   <h1 className="mt-4 text-2xl font-bold text-[#09090B]">
-                    Puntaje en Equipo: {room.coopScore} /{" "}
+                    Puntaje del Grupo: {room.coopScore} /{" "}
                     {room.config.totalTurns * 4}
                   </h1>
                   <p className="mt-1 text-sm font-semibold text-[#2563EB]">
                     Rango: {getCoopRank(room.coopScore, room.config.totalTurns)}
                   </p>
                 </>
-              ) : (
+              ) : room.config.scoreMode === "teams" && room.teamScores ? (
                 <>
                   <h1 className="mt-4 text-2xl font-bold text-[#09090B]">
-                    {room.me.score === (room.opponent?.score ?? 0)
-                      ? "¡Empate en el Dial!"
-                      : room.me.score > (room.opponent?.score ?? 0)
-                        ? `¡Ganaste el duelo, ${room.me.name}!`
-                        : `¡Ganó ${room.opponent?.name}!`}
+                    {room.isTie
+                      ? "¡Empate entre Equipos!"
+                      : `¡Ganó el ${room.winnerName}!`}
                   </h1>
                   <div className="mt-3 inline-flex items-center gap-4 rounded-xl border border-zinc-200 bg-[#F8FAFC] px-5 py-2 text-sm font-bold text-[#09090B]">
                     <span className="text-[#2563EB]">
-                      {room.me.name}: {room.me.score}
+                      Equipo A: {room.teamScores.A} pts
                     </span>
                     <span className="text-zinc-300">—</span>
-                    <span>
-                      {room.opponent?.name}: {room.opponent?.score ?? 0}
+                    <span className="text-amber-800">
+                      Equipo B: {room.teamScores.B} pts
                     </span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <h1 className="mt-4 text-2xl font-bold text-[#09090B]">
+                    {room.isTie
+                      ? "¡Empate en el Dial!"
+                      : room.winnerId === room.me.id
+                        ? `¡Ganaste la partida, ${room.me.name}!`
+                        : `¡Ganó ${room.winnerName}!`}
+                  </h1>
+                  <div className="mt-4 space-y-2 text-left">
+                    {room.players.map((p, idx) => (
+                      <div
+                        key={p.id}
+                        className={`flex items-center justify-between rounded-xl border px-4 py-2.5 text-sm ${
+                          p.isMe
+                            ? "border-blue-200 bg-blue-50/40"
+                            : "border-zinc-200 bg-[#F8FAFC]"
+                        }`}
+                      >
+                        <span className="font-semibold text-[#09090B]">
+                          #{idx + 1} {p.name}
+                          {p.isMe ? " (Tú)" : ""}
+                        </span>
+                        <span className="font-mono font-bold text-[#2563EB]">
+                          {p.score} pts
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 </>
               )}
@@ -1000,7 +1162,7 @@ function WavelengthRoomContent() {
                 </div>
               ) : (
                 <p className="mt-5 text-xs text-[#71717A]">
-                  Esperando a que {room.opponent?.name} inicie la revancha…
+                  Esperando a que {room.creatorName} inicie la revancha…
                 </p>
               )}
             </div>
@@ -1016,7 +1178,7 @@ function ScoreboardBar({ room }: { room: WavelengthPlayerView }) {
     return (
       <div className="flex items-center justify-between rounded-xl border border-zinc-200 bg-white px-5 py-3 shadow-sm">
         <span className="text-xs font-medium text-[#71717A]">
-          Puntaje Cooperativo ({room.me.name} + {room.opponent?.name})
+          Puntaje Cooperativo ({room.players.length} jugadores)
         </span>
         <span className="font-mono text-lg font-bold text-[#2563EB]">
           {room.coopScore} pts
@@ -1025,30 +1187,49 @@ function ScoreboardBar({ room }: { room: WavelengthPlayerView }) {
     );
   }
 
+  if (room.config.scoreMode === "teams" && room.teamScores) {
+    return (
+      <div className="grid grid-cols-2 gap-3 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-sm">
+        <div className="rounded-lg border border-blue-200 bg-blue-50/40 px-3 py-2">
+          <p className="text-[11px] font-medium text-[#2563EB]">
+            Equipo A ({room.players.filter((p) => p.team === "A").length} jug.)
+          </p>
+          <p className="font-mono text-xl font-bold text-[#09090B]">
+            {room.teamScores.A} pts
+          </p>
+        </div>
+        <div className="rounded-lg border border-amber-200 bg-amber-50/40 px-3 py-2">
+          <p className="text-[11px] font-medium text-amber-800">
+            Equipo B ({room.players.filter((p) => p.team === "B").length} jug.)
+          </p>
+          <p className="font-mono text-xl font-bold text-[#09090B]">
+            {room.teamScores.B} pts
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="grid grid-cols-2 gap-3 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-sm">
-      <div className="rounded-lg border border-blue-200 bg-blue-50/40 px-3 py-2">
-        <p className="text-[11px] text-[#71717A]">Tú</p>
-        <div className="flex items-baseline justify-between">
-          <span className="truncate text-sm font-bold text-[#09090B]">
-            {room.me.name}
+    <div className="flex flex-wrap gap-2.5 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-sm">
+      {room.players.map((p) => (
+        <div
+          key={p.id}
+          className={`flex min-w-[120px] flex-1 items-baseline justify-between rounded-lg border px-3 py-2 ${
+            p.isMe
+              ? "border-blue-200 bg-blue-50/40"
+              : "border-zinc-200 bg-[#F8FAFC]"
+          }`}
+        >
+          <span className="truncate text-xs font-bold text-[#09090B]">
+            {p.name}
+            {p.isMe ? " (Tú)" : ""}
           </span>
-          <span className="font-mono text-xl font-bold text-[#2563EB]">
-            {room.me.score}
-          </span>
-        </div>
-      </div>
-      <div className="rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2">
-        <p className="text-[11px] text-[#71717A]">Rival</p>
-        <div className="flex items-baseline justify-between">
-          <span className="truncate text-sm font-bold text-[#09090B]">
-            {room.opponent?.name ?? "—"}
-          </span>
-          <span className="font-mono text-xl font-bold text-[#09090B]">
-            {room.opponent?.score ?? 0}
+          <span className="ml-2 font-mono text-base font-bold text-[#2563EB]">
+            {p.score}
           </span>
         </div>
-      </div>
+      ))}
     </div>
   );
 }

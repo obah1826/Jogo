@@ -31,14 +31,21 @@ export interface HigherLowerPublicItem {
 
 export type HigherLowerPhase = "lobby" | "playing" | "finished";
 
+export type HigherLowerPlayMode = "ffa" | "teams";
+export type HigherLowerTeamId = "A" | "B";
+
 export interface HigherLowerConfig {
   categoryId: HigherLowerCategoryId;
   lives: 1 | 3;
+  playMode: HigherLowerPlayMode;
 }
 
 export interface HigherLowerOpponentProgress {
   id: string;
   name: string;
+  isCreator: boolean;
+  isMe?: boolean;
+  team: HigherLowerTeamId;
   currentIndex: number;
   currentStreak: number;
   bestStreak: number;
@@ -59,10 +66,12 @@ export interface HigherLowerPlayerView {
   phase: HigherLowerPhase;
   config: HigherLowerConfig;
   deckLength: number;
+  creatorName: string;
   me: {
     id: string;
     name: string;
     isCreator: boolean;
+    team: HigherLowerTeamId;
     currentIndex: number;
     currentStreak: number;
     bestStreak: number;
@@ -73,8 +82,14 @@ export interface HigherLowerPlayerView {
     nextItem: HigherLowerPublicItem | null;
     lastAnswer: HigherLowerLastAnswer | null;
   };
+  players: HigherLowerOpponentProgress[];
   opponent: HigherLowerOpponentProgress | null;
+  teamScores: {
+    A: { totalBestStreak: number; totalCorrect: number; members: number };
+    B: { totalBestStreak: number; totalCorrect: number; members: number };
+  } | null;
   winnerId: string | null;
+  winnerTeam: HigherLowerTeamId | null;
   winnerName: string | null;
   isTie: boolean;
   updatedAt: number;
@@ -82,8 +97,10 @@ export interface HigherLowerPlayerView {
 
 export type HigherLowerActionPayload =
   | { type: "update_config"; config: Partial<HigherLowerConfig> }
+  | { type: "switch_team"; team?: HigherLowerTeamId }
   | { type: "start_match"; config?: Partial<HigherLowerConfig> }
   | { type: "answer"; choice: "higher" | "lower" }
   | { type: "reset_to_lobby" }
   | { type: "kick_opponent" }
+  | { type: "kick_player"; targetId: string }
   | { type: "leave" };

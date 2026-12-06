@@ -84,7 +84,13 @@ export function GridBoard({
             </span>
             <span
               className={`mt-0.5 text-lg font-extrabold ${
-                currentTurnMark === "X" ? "text-[#2563EB]" : "text-[#09090B]"
+                currentTurnMark === "X"
+                  ? "text-[#2563EB]"
+                  : currentTurnMark === "▲"
+                    ? "text-emerald-700"
+                    : currentTurnMark === "◆"
+                      ? "text-amber-700"
+                      : "text-[#09090B]"
               }`}
             >
               {currentTurnMark}
@@ -139,7 +145,11 @@ export function GridBoard({
                           : isOccupied
                             ? cell.mark === "X"
                               ? "border-blue-200 bg-blue-50/40"
-                              : "border-zinc-300 bg-zinc-100/70"
+                              : cell.mark === "▲"
+                                ? "border-emerald-200 bg-emerald-50/40"
+                                : cell.mark === "◆"
+                                  ? "border-amber-200 bg-amber-50/40"
+                                  : "border-zinc-300 bg-zinc-100/70"
                             : canPlay
                               ? "border-zinc-200 bg-white hover:border-[#2563EB] hover:bg-blue-50/20"
                               : "border-zinc-200 bg-[#F8FAFC]/70"
@@ -151,7 +161,11 @@ export function GridBoard({
                           className={`text-lg font-black leading-none sm:text-xl ${
                             cell.mark === "X"
                               ? "text-[#2563EB]"
-                              : "text-[#09090B]"
+                              : cell.mark === "▲"
+                                ? "text-emerald-700"
+                                : cell.mark === "◆"
+                                  ? "text-amber-700"
+                                  : "text-[#09090B]"
                           }`}
                         >
                           {cell.mark}

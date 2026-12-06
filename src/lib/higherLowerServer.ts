@@ -8,13 +8,17 @@ import {
   HigherLowerPhase,
   HigherLowerPlayerView,
   HigherLowerPublicItem,
+  HigherLowerTeamId,
 } from "./higherLowerTypes";
+
+const MAX_HL_PLAYERS = 12;
 
 interface ServerHLPlayer {
   id: string;
   token: string;
   name: string;
   isCreator: boolean;
+  team: HigherLowerTeamId;
   currentIndex: number;
   currentStreak: number;
   bestStreak: number;
@@ -177,24 +181,77 @@ function toPublicItem(
   };
 }
 
+function computeTeamScores(room: ServerHLRoom) {
+  const aPlayers = room.players.filter((p) => p.team === "A");
+  const bPlayers = room.players.filter((p) => p.team === "B");
+  return {
+    A: {
+      totalBestStreak: aPlayers.reduce((sum, p) => sum + p.bestStreak, 0),
+      totalCorrect: aPlayers.reduce((sum, p) => sum + p.correctCount, 0),
+      members: aPlayers.length,
+    },
+    B: {
+      totalBestStreak: bPlayers.reduce((sum, p) => sum + p.bestStreak, 0),
+      totalCorrect: bPlayers.reduce((sum, p) => sum + p.correctCount, 0),
+      members: bPlayers.length,
+    },
+  };
+}
+
 function computeWinner(room: ServerHLRoom): {
   winnerId: string | null;
+  winnerTeam: HigherLowerTeamId | null;
   winnerName: string | null;
   isTie: boolean;
 } {
   if (room.phase !== "finished" || room.players.length < 2) {
-    return { winnerId: null, winnerName: null, isTie: false };
+    return { winnerId: null, winnerTeam: null, winnerName: null, isTie: false };
   }
-  const [a, b] = room.players;
-  if (a.bestStreak !== b.bestStreak) {
-    const w = a.bestStreak > b.bestStreak ? a : b;
-    return { winnerId: w.id, winnerName: w.name, isTie: false };
+
+  if (room.config.playMode === "teams") {
+    const scores = computeTeamScores(room);
+    if (scores.A.totalBestStreak !== scores.B.totalBestStreak) {
+      const winnerTeam: HigherLowerTeamId =
+        scores.A.totalBestStreak > scores.B.totalBestStreak ? "A" : "B";
+      return {
+        winnerId: null,
+        winnerTeam,
+        winnerName: winnerTeam === "A" ? "Equipo A" : "Equipo B",
+        isTie: false,
+      };
+    }
+    if (scores.A.totalCorrect !== scores.B.totalCorrect) {
+      const winnerTeam: HigherLowerTeamId =
+        scores.A.totalCorrect > scores.B.totalCorrect ? "A" : "B";
+      return {
+        winnerId: null,
+        winnerTeam,
+        winnerName: winnerTeam === "A" ? "Equipo A" : "Equipo B",
+        isTie: false,
+      };
+    }
+    return { winnerId: null, winnerTeam: null, winnerName: null, isTie: true };
   }
-  if (a.correctCount !== b.correctCount) {
-    const w = a.correctCount > b.correctCount ? a : b;
-    return { winnerId: w.id, winnerName: w.name, isTie: false };
+
+  const sorted = [...room.players].sort((a, b) => {
+    if (b.bestStreak !== a.bestStreak) return b.bestStreak - a.bestStreak;
+    return b.correctCount - a.correctCount;
+  });
+  const [first, second] = sorted;
+  if (
+    first &&
+    second &&
+    first.bestStreak === second.bestStreak &&
+    first.correctCount === second.correctCount
+  ) {
+    return { winnerId: null, winnerTeam: null, winnerName: null, isTie: true };
   }
-  return { winnerId: null, winnerName: null, isTie: true };
+  return {
+    winnerId: first?.id ?? null,
+    winnerTeam: null,
+    winnerName: first?.name ?? null,
+    isTie: false,
+  };
 }
 
 export function createHLRoom(rawName: string): {
@@ -218,6 +275,7 @@ export function createHLRoom(rawName: string): {
     token: generateToken(),
     name: cleanName,
     isCreator: true,
+    team: "A",
     currentIndex: 0,
     currentStreak: 0,
     bestStreak: 0,
@@ -233,6 +291,7 @@ export function createHLRoom(rawName: string): {
     config: {
       categoryId: "google_searches",
       lives: 1,
+      playMode: "ffa",
     },
     deck: [],
     players: [creator],
@@ -270,9 +329,9 @@ export function joinHLRoom(
     throw new HigherLowerRoomError("La partida ya comenzó.", 409);
   }
 
-  if (room.players.length >= 2) {
+  if (room.players.length >= MAX_HL_PLAYERS) {
     throw new HigherLowerRoomError(
-      "Esta sala ya tiene 2 jugadores conectados.",
+      `Esta sala ya alcanzó el máximo de ${MAX_HL_PLAYERS} jugadores.`,
       409
     );
   }
@@ -296,11 +355,16 @@ export function joinHLRoom(
     );
   }
 
+  const teamACount = room.players.filter((p) => p.team === "A").length;
+  const teamBCount = room.players.filter((p) => p.team === "B").length;
+  const assignedTeam: HigherLowerTeamId = teamACount <= teamBCount ? "A" : "B";
+
   const player: ServerHLPlayer = {
     id: crypto.randomUUID(),
     token: generateToken(),
     name: cleanName,
     isCreator: false,
+    team: assignedTeam,
     currentIndex: 0,
     currentStreak: 0,
     bestStreak: 0,
@@ -331,7 +395,28 @@ export function getHLPlayerView(
   }
 
   const opponent = room.players.find((p) => p.id !== me.id) ?? null;
+  const creator = room.players.find((p) => p.isCreator) ?? room.players[0];
   const winnerInfo = computeWinner(room);
+
+  const publicPlayers = [...room.players]
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      isCreator: p.isCreator,
+      isMe: p.id === me.id,
+      team: p.team,
+      currentIndex: p.currentIndex,
+      currentStreak: p.currentStreak,
+      bestStreak: p.bestStreak,
+      correctCount: p.correctCount,
+      livesLeft: p.livesLeft,
+      finished: p.finished,
+    }))
+    .sort((a, b) => {
+      if (room.phase === "lobby") return 0;
+      if (b.bestStreak !== a.bestStreak) return b.bestStreak - a.bestStreak;
+      return b.correctCount - a.correctCount;
+    });
 
   const currentItem =
     room.phase === "playing" && !me.finished
@@ -347,10 +432,12 @@ export function getHLPlayerView(
     phase: room.phase,
     config: { ...room.config },
     deckLength: room.deck.length,
+    creatorName: creator?.name ?? me.name,
     me: {
       id: me.id,
       name: me.name,
       isCreator: me.isCreator,
+      team: me.team,
       currentIndex: me.currentIndex,
       currentStreak: me.currentStreak,
       bestStreak: me.bestStreak,
@@ -361,10 +448,14 @@ export function getHLPlayerView(
       nextItem,
       lastAnswer: me.lastAnswer,
     },
+    players: publicPlayers,
     opponent: opponent
       ? {
           id: opponent.id,
           name: opponent.name,
+          isCreator: opponent.isCreator,
+          isMe: false,
+          team: opponent.team,
           currentIndex: opponent.currentIndex,
           currentStreak: opponent.currentStreak,
           bestStreak: opponent.bestStreak,
@@ -373,7 +464,10 @@ export function getHLPlayerView(
           finished: opponent.finished,
         }
       : null,
+    teamScores:
+      room.config.playMode === "teams" ? computeTeamScores(room) : null,
     winnerId: winnerInfo.winnerId,
+    winnerTeam: winnerInfo.winnerTeam,
     winnerName: winnerInfo.winnerName,
     isTie: winnerInfo.isTie,
     updatedAt: room.updatedAt,
@@ -410,6 +504,17 @@ export function handleHLAction(
       break;
     }
 
+    case "switch_team": {
+      if (room.phase !== "lobby") {
+        throw new HigherLowerRoomError(
+          "Solo puedes cambiar de equipo desde el lobby.",
+          409
+        );
+      }
+      me.team = action.team ?? (me.team === "A" ? "B" : "A");
+      break;
+    }
+
     case "start_match": {
       if (!me.isCreator) {
         throw new HigherLowerRoomError(
@@ -423,11 +528,21 @@ export function handleHLAction(
       if (action.config) {
         room.config = { ...room.config, ...action.config };
       }
-      if (room.players.length !== 2) {
+      if (room.players.length < 2) {
         throw new HigherLowerRoomError(
-          "Esperando a que se una el segundo jugador.",
+          "Esperando a que se una al menos otro jugador.",
           400
         );
+      }
+      if (room.config.playMode === "teams") {
+        const hasA = room.players.some((p) => p.team === "A");
+        const hasB = room.players.some((p) => p.team === "B");
+        if (!hasA || !hasB) {
+          throw new HigherLowerRoomError(
+            "Para jugar por equipos debe haber al menos 1 jugador en Equipo A y 1 en Equipo B.",
+            400
+          );
+        }
       }
 
       const items = getItemsForCategory(room.config.categoryId);
@@ -520,6 +635,24 @@ export function handleHLAction(
       break;
     }
 
+    case "kick_player": {
+      if (!me.isCreator) {
+        throw new HigherLowerRoomError(
+          "Solo el anfitrión puede expulsar jugadores.",
+          403
+        );
+      }
+      if (action.targetId === me.id) {
+        throw new HigherLowerRoomError("No puedes expulsarte a ti mismo.", 400);
+      }
+      room.players = room.players.filter((p) => p.id !== action.targetId);
+      if (room.players.length < 2) {
+        room.phase = "lobby";
+        room.deck = [];
+      }
+      break;
+    }
+
     case "kick_opponent": {
       if (!me.isCreator) {
         throw new HigherLowerRoomError(
@@ -547,10 +680,18 @@ export function handleHLAction(
         return { left: true };
       }
       room.players.splice(playerIdx, 1);
-      if (room.players.length === 1) {
+      if (!room.players.some((p) => p.isCreator) && room.players.length > 0) {
         room.players[0].isCreator = true;
       }
-      room.phase = "lobby";
+      if (room.players.length < 2) {
+        room.phase = "lobby";
+        room.deck = [];
+      } else if (
+        room.phase === "playing" &&
+        room.players.every((p) => p.finished)
+      ) {
+        room.phase = "finished";
+      }
       notifyRoom(room);
       return { left: true };
     }

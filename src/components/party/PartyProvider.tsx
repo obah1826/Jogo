@@ -43,6 +43,30 @@ import {
 
 const PARTY_SESSION_KEY = "jogo-party-session";
 
+function clearGameSessionCaches() {
+  if (typeof window === "undefined") return;
+  try {
+    const lsKeys = Object.keys(window.localStorage);
+    for (const k of lsKeys) {
+      if (k.startsWith("jogo-") && k !== PARTY_SESSION_KEY) {
+        setClientStorageItem(k, null);
+      }
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  try {
+    const ssKeys = Object.keys(window.sessionStorage);
+    for (const k of ssKeys) {
+      if (k.startsWith("jogo-party-handled-")) {
+        window.sessionStorage.removeItem(k);
+      }
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
 interface StoredPartySession {
   code: string;
   memberToken: string;
@@ -113,6 +137,8 @@ export function PartyProvider({ children }: { children: ReactNode }) {
 
   const clearLocalParty = useCallback((toastMsg?: string) => {
     setClientStorageItem(PARTY_SESSION_KEY, null);
+    clearGameSessionCaches();
+    lastHandledLaunchRef.current = null;
     setParty(null);
     setIsConnected(false);
     if (toastMsg) setGlobalNotice(toastMsg);
@@ -382,6 +408,8 @@ export function PartyProvider({ children }: { children: ReactNode }) {
         throw new Error(data.error || "No se pudo crear la party.");
       }
 
+      clearGameSessionCaches();
+      lastHandledLaunchRef.current = null;
       setClientStorageItem(
         PARTY_SESSION_KEY,
         JSON.stringify({ code: data.code, memberToken: data.memberToken })
@@ -389,6 +417,12 @@ export function PartyProvider({ children }: { children: ReactNode }) {
       setParty(data.view);
       setCreateName("");
       setGlobalNotice(null);
+      if (
+        typeof window !== "undefined" &&
+        window.location.pathname.startsWith("/games/")
+      ) {
+        router.push("/");
+      }
     } catch (err) {
       setDrawerError(
         err instanceof Error ? err.message : "Error creando la party."
@@ -426,6 +460,8 @@ export function PartyProvider({ children }: { children: ReactNode }) {
         throw new Error(data.error || "No se pudo unir a la party.");
       }
 
+      clearGameSessionCaches();
+      lastHandledLaunchRef.current = null;
       setClientStorageItem(
         PARTY_SESSION_KEY,
         JSON.stringify({ code: clean, memberToken: data.memberToken })
@@ -433,7 +469,14 @@ export function PartyProvider({ children }: { children: ReactNode }) {
       setParty(data.view);
       setJoinName("");
       setGlobalNotice(null);
-      applyAssignmentIfNew(data.view);
+      if (data.view.activeLaunch && data.view.myAssignment) {
+        applyAssignmentIfNew(data.view);
+      } else if (
+        typeof window !== "undefined" &&
+        window.location.pathname.startsWith("/games/")
+      ) {
+        router.push("/");
+      }
     } catch (err) {
       setDrawerError(
         err instanceof Error ? err.message : "Error uniéndose a la party."

@@ -32,8 +32,10 @@ export interface SubastaPlayerPublic {
   budget: number;
   picks: SubastaPick[];
   isCreator: boolean;
+  isMe?: boolean;
   hasSubmittedSecretBid: boolean;
   hasPassedThisRound: boolean;
+  needsMorePicks: boolean;
 }
 
 export interface SubastaSelfView {
@@ -70,11 +72,14 @@ export interface SubastaPlayerView {
   themeLabel: string;
   wordPoolCount: number;
   config: SubastaConfig;
+  creatorName: string;
   me: SubastaSelfView;
+  players: SubastaPlayerPublic[];
   opponent: SubastaPlayerPublic | null;
   currentCharacter: SubastaCharacter | null;
   /** Turns mode state */
   turnPlayerId: string | null;
+  turnPlayerName: string | null;
   highestBid: number;
   highestBidderId: string | null;
   highestBidderName: string | null;
@@ -109,4 +114,5 @@ export type SubastaActionPayload =
   | { type: "play_again" }
   | { type: "reset_to_lobby" }
   | { type: "kick_opponent" }
+  | { type: "kick_player"; targetId: string }
   | { type: "leave" };

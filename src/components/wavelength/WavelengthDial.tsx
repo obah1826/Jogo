@@ -2,6 +2,13 @@
 
 import { useRef } from "react";
 
+interface ExtraNeedle {
+  id: string;
+  name: string;
+  position: number;
+  color?: string;
+}
+
 interface WavelengthDialProps {
   leftLabel: string;
   rightLabel: string;
@@ -10,6 +17,7 @@ interface WavelengthDialProps {
   showTarget: boolean;
   showNeedle?: boolean;
   interactive?: boolean;
+  extraNeedles?: ExtraNeedle[];
   onChangePosition?: (pos: number) => void;
   onCommitPosition?: (pos: number) => void;
 }
@@ -61,6 +69,7 @@ export function WavelengthDial({
   showTarget,
   showNeedle = true,
   interactive = false,
+  extraNeedles,
   onChangePosition,
   onCommitPosition,
 }: WavelengthDialProps) {
@@ -259,6 +268,58 @@ export function WavelengthDial({
           stroke="#E4E4E7"
           strokeWidth="1.5"
         />
+
+        {/* Extra player needles (multiplayer reveal) */}
+        {extraNeedles && extraNeedles.length > 0
+          ? extraNeedles.map((needle, idx) => {
+              const tip = posToPoint(needle.position, OUTER_R - 2);
+              const badge = posToPoint(
+                needle.position,
+                OUTER_R + 10 - (idx % 2) * 8
+              );
+              const stroke = needle.color ?? "#52525B";
+              return (
+                <g key={needle.id}>
+                  <line
+                    x1={CX}
+                    y1={CY}
+                    x2={tip.x}
+                    y2={tip.y}
+                    stroke="#FFFFFF"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                  />
+                  <line
+                    x1={CX}
+                    y1={CY}
+                    x2={tip.x}
+                    y2={tip.y}
+                    stroke={stroke}
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                  />
+                  <circle
+                    cx={badge.x}
+                    cy={badge.y}
+                    r="8"
+                    fill={stroke}
+                    stroke="#FFFFFF"
+                    strokeWidth="1.5"
+                  />
+                  <text
+                    x={badge.x}
+                    y={badge.y + 3}
+                    textAnchor="middle"
+                    fontSize="8"
+                    fontWeight="700"
+                    fill="#FFFFFF"
+                  >
+                    {needle.name.slice(0, 2).toUpperCase()}
+                  </text>
+                </g>
+              );
+            })
+          : null}
 
         {/* Needle */}
         {showNeedle ? (

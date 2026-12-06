@@ -40,7 +40,7 @@ export default function DueloRoomPage() {
     <Suspense
       fallback={
         <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
-          <TopNav title="Duelo 1v1" showBackToLobby />
+          <TopNav title="Duelo de Preguntas" showBackToLobby />
           <div className="flex flex-1 items-center justify-center">
             <Loader2 className="h-6 w-6 animate-spin text-[#2563EB]" />
           </div>
@@ -230,7 +230,7 @@ function DueloRoomContent() {
               {code}
             </span>
             <h1 className="mt-4 text-xl font-bold tracking-tight text-[#09090B]">
-              Aceptar el Duelo 1v1
+              Entrar al Duelo
             </h1>
             <p className="mt-1 text-xs text-[#71717A]">
               Escribe tu nombre para entrar a la sala y recibir tu personaje.
@@ -302,7 +302,7 @@ function DueloRoomContent() {
               }}
               className="mt-5 inline-flex items-center justify-center rounded-lg bg-[#18181B] px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800"
             >
-              Volver a Duelo 1v1
+              Volver a Duelo de Preguntas
             </button>
           </div>
         </main>
@@ -331,6 +331,13 @@ function DueloRoomContent() {
   };
 
   const isOwnSecretMode = room.config.visibilityMode === "own_secret";
+  const minRequiredChars =
+    room.config.playMode === "teams" &&
+    room.config.visibilityMode === "own_secret"
+      ? 2
+      : Math.max(2, room.players.length);
+  const canStart =
+    room.players.length >= 2 && room.wordPoolCount >= minRequiredChars;
   const remainingAttempts =
     room.config.maxWrongGuesses > 0
       ? Math.max(
@@ -401,56 +408,69 @@ function DueloRoomContent() {
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
             {/* Left column: Players + Invite */}
             <div className="space-y-5 lg:col-span-5">
-              {/* Players 1v1 Card */}
+              {/* Players Card */}
               <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
                 <div className="flex items-center justify-between border-b border-zinc-100 pb-3">
                   <div className="flex items-center gap-2">
                     <Swords className="h-4 w-4 text-[#2563EB]" />
                     <h2 className="text-sm font-semibold text-[#09090B]">
-                      Jugadores (1v1)
+                      Jugadores (2 a 8)
                     </h2>
                   </div>
                   <span className="rounded-full bg-[#F8FAFC] px-2.5 py-0.5 text-xs font-semibold text-[#09090B]">
-                    {room.opponent ? "2 / 2" : "1 / 2"}
+                    {room.players.length} / 8
                   </span>
                 </div>
 
-                <div className="mt-3 space-y-2.5">
-                  <div className="flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50/40 px-3.5 py-2.5">
-                    <div>
-                      <p className="text-sm font-semibold text-[#09090B]">
-                        {room.me.name} (Tú)
-                      </p>
-                      <p className="text-[11px] text-[#71717A]">
-                        {room.me.isCreator ? "Anfitrión de sala" : "Retador"}
-                      </p>
-                    </div>
-                    <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#2563EB]">
-                      Listo
-                    </span>
-                  </div>
-
-                  {room.opponent ? (
-                    <div className="flex items-center justify-between rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3.5 py-2.5">
+                <div className="mt-3 max-h-60 space-y-2 overflow-y-auto pr-1">
+                  {room.players.map((p) => (
+                    <div
+                      key={p.id}
+                      className={`flex items-center justify-between rounded-lg border px-3.5 py-2 ${
+                        p.isMe
+                          ? "border-blue-200 bg-blue-50/40"
+                          : "border-zinc-200 bg-[#F8FAFC]"
+                      }`}
+                    >
                       <div>
                         <p className="text-sm font-semibold text-[#09090B]">
-                          {room.opponent.name}
+                          {p.name}
+                          {p.isMe ? " (Tú)" : ""}
                         </p>
                         <p className="text-[11px] text-[#71717A]">
-                          {room.opponent.isCreator
-                            ? "Anfitrión de sala"
-                            : "Retador"}
+                          {p.isCreator ? "Anfitrión de sala" : "Jugador"}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-                          Conectado
-                        </span>
-                        {room.me.isCreator ? (
+                        {room.config.playMode === "teams" ? (
+                          <button
+                            type="button"
+                            disabled={!p.isMe || isActing}
+                            onClick={() => sendAction({ type: "switch_team" })}
+                            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                              p.team === "A"
+                                ? "border-blue-200 bg-blue-50 text-[#2563EB]"
+                                : "border-amber-200 bg-amber-50 text-amber-800"
+                            } ${p.isMe ? "cursor-pointer hover:opacity-80" : "cursor-default"}`}
+                            title={
+                              p.isMe ? "Clic para cambiar de equipo" : undefined
+                            }
+                          >
+                            Equipo {p.team}
+                          </button>
+                        ) : (
+                          <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                            Listo
+                          </span>
+                        )}
+                        {room.me.isCreator && !p.isMe ? (
                           <button
                             type="button"
                             onClick={() =>
-                              sendAction({ type: "kick_opponent" })
+                              sendAction({
+                                type: "kick_player",
+                                targetId: p.id,
+                              })
                             }
                             title="Quitar jugador"
                             className="rounded p-1 text-zinc-400 hover:bg-red-50 hover:text-red-600"
@@ -460,15 +480,17 @@ function DueloRoomContent() {
                         ) : null}
                       </div>
                     </div>
-                  ) : (
+                  ))}
+
+                  {room.players.length < 2 ? (
                     <div className="rounded-lg border border-dashed border-zinc-300 bg-[#F8FAFC] px-3.5 py-4 text-center text-xs text-[#71717A]">
-                      Esperando a que tu rival entre con el código{" "}
+                      Esperando jugadores con el código{" "}
                       <strong className="font-mono text-[#09090B]">
                         {room.code}
                       </strong>
                       …
                     </div>
-                  )}
+                  ) : null}
                 </div>
               </div>
 
@@ -477,7 +499,7 @@ function DueloRoomContent() {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-xs font-medium text-[#71717A]">
-                      Invita a tu rival
+                      Invita jugadores
                     </p>
                     <p className="mt-1 font-mono text-3xl font-bold tracking-[0.2em] text-[#09090B]">
                       {room.code}
@@ -502,7 +524,7 @@ function DueloRoomContent() {
                   </button>
                 </div>
 
-                {!room.opponent ? (
+                {room.players.length < 8 ? (
                   <div className="mt-4 flex flex-col items-center rounded-xl border border-zinc-100 bg-[#F8FAFC] p-3">
                     {qrDataUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -538,7 +560,7 @@ function DueloRoomContent() {
                 <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
                   <div className="flex items-center gap-2 text-sm font-semibold text-[#09090B]">
                     <Sparkles className="h-4 w-4 text-[#2563EB]" />
-                    <span>Temática elegida por {room.opponent?.name}</span>
+                    <span>Temática elegida por {room.creatorName}</span>
                   </div>
                   <p className="mt-2 text-sm text-[#71717A]">
                     <strong className="text-[#09090B]">{room.themeLabel}</strong>{" "}
@@ -554,6 +576,50 @@ function DueloRoomContent() {
                 </h2>
 
                 <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {/* Play Mode (FFA vs Teams) */}
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-medium text-[#71717A]">
+                      Modalidad de Juego
+                    </label>
+                    <div className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <button
+                        type="button"
+                        disabled={!room.me.isCreator}
+                        onClick={() => updateConfig({ playMode: "ffa" })}
+                        className={`rounded-lg border p-3 text-left transition-colors ${
+                          room.config.playMode === "ffa"
+                            ? "border-[#2563EB] bg-blue-50/60"
+                            : "border-zinc-200 bg-white hover:bg-zinc-50"
+                        } disabled:cursor-default`}
+                      >
+                        <p className="text-xs font-semibold text-[#09090B]">
+                          Todos contra Todos
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-[#71717A]">
+                          Cada jugador suma puntos de forma individual.
+                        </p>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={!room.me.isCreator}
+                        onClick={() => updateConfig({ playMode: "teams" })}
+                        className={`rounded-lg border p-3 text-left transition-colors ${
+                          room.config.playMode === "teams"
+                            ? "border-[#2563EB] bg-blue-50/60"
+                            : "border-zinc-200 bg-white hover:bg-zinc-50"
+                        } disabled:cursor-default`}
+                      >
+                        <p className="text-xs font-semibold text-[#09090B]">
+                          Equipos A vs B
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-[#71717A]">
+                          Compiten por equipos sumando puntos juntos.
+                        </p>
+                      </button>
+                    </div>
+                  </div>
+
                   {/* Visibility Mode */}
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-medium text-[#71717A]">
@@ -573,10 +639,10 @@ function DueloRoomContent() {
                         } disabled:cursor-default`}
                       >
                         <p className="text-xs font-semibold text-[#09090B]">
-                          Adivinar el del rival (Clásico)
+                          Adivinar el del rival (Secreto)
                         </p>
                         <p className="mt-0.5 text-[11px] text-[#71717A]">
-                          Ves tu propio personaje y debes descubrir el del otro.
+                          Ves tu personaje y descubres el de tu rival o equipo contrario.
                         </p>
                       </button>
 
@@ -593,10 +659,10 @@ function DueloRoomContent() {
                         } disabled:cursor-default`}
                       >
                         <p className="text-xs font-semibold text-[#09090B]">
-                          Modo Frente (La Torre)
+                          Modo Frente (Cabezas Arriba)
                         </p>
                         <p className="mt-0.5 text-[11px] text-[#71717A]">
-                          Ves el personaje de tu rival y debes adivinar el tuyo.
+                          Ves los personajes de los demás y debes descubrir el tuyo.
                         </p>
                       </button>
                     </div>
@@ -705,19 +771,15 @@ function DueloRoomContent() {
                 {room.me.isCreator ? (
                   <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-4">
                     <span className="text-xs text-[#71717A]">
-                      {!room.opponent
-                        ? "Esperando al segundo jugador…"
-                        : room.wordPoolCount < 2
-                          ? "Carga una temática con al menos 2 personajes."
-                          : "Todo listo para empezar el duelo."}
+                      {room.players.length < 2
+                        ? "Esperando al menos 2 jugadores…"
+                        : room.wordPoolCount < minRequiredChars
+                          ? `Carga una temática con al menos ${minRequiredChars} personajes.`
+                          : `${room.players.length} jugadores listos para empezar.`}
                     </span>
                     <button
                       type="button"
-                      disabled={
-                        isActing ||
-                        !room.opponent ||
-                        room.wordPoolCount < 2
-                      }
+                      disabled={isActing || !canStart}
                       onClick={() => sendAction({ type: "start_match" })}
                       className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
                     >
@@ -727,7 +789,7 @@ function DueloRoomContent() {
                   </div>
                 ) : (
                   <p className="mt-5 border-t border-zinc-100 pt-4 text-center text-xs text-[#71717A]">
-                    Esperando a que {room.opponent?.name} inicie la partida…
+                    Esperando a que {room.creatorName} inicie la partida…
                   </p>
                 )}
               </div>
@@ -739,37 +801,77 @@ function DueloRoomContent() {
         {room.phase === "playing" ? (
           <div className="space-y-5">
             {/* Scoreboard */}
-            <div className="grid grid-cols-3 items-center rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
-              <div>
-                <p className="text-xs text-[#71717A]">Tú</p>
-                <p className="truncate text-sm font-bold text-[#09090B]">
-                  {room.me.name}
-                </p>
-                <p className="font-mono text-2xl font-bold text-[#2563EB]">
-                  {room.me.score}
-                </p>
-              </div>
+            {room.teamScores ? (
+              <div className="grid grid-cols-3 items-center rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
+                <div>
+                  <p className="text-xs font-semibold text-[#2563EB]">Equipo A</p>
+                  <p className="truncate text-[11px] text-[#71717A]">
+                    {room.players
+                      .filter((p) => p.team === "A")
+                      .map((p) => p.name)
+                      .join(", ")}
+                  </p>
+                  <p className="font-mono text-2xl font-bold text-[#2563EB]">
+                    {room.teamScores.A}
+                  </p>
+                </div>
 
-              <div className="text-center">
-                <span className="rounded-full border border-zinc-200 bg-[#F8FAFC] px-3 py-1 text-xs font-semibold text-[#09090B]">
-                  Ronda {room.round}
-                </span>
-                <p className="mt-1.5 text-[11px] text-[#71717A]">
-                  Meta: {room.config.targetWins}{" "}
-                  {room.config.targetWins === 1 ? "pto" : "ptos"}
-                </p>
-              </div>
+                <div className="text-center">
+                  <span className="rounded-full border border-zinc-200 bg-[#F8FAFC] px-3 py-1 text-xs font-semibold text-[#09090B]">
+                    Ronda {room.round}
+                  </span>
+                  <p className="mt-1.5 text-[11px] text-[#71717A]">
+                    Meta: {room.config.targetWins}{" "}
+                    {room.config.targetWins === 1 ? "pto" : "ptos"}
+                  </p>
+                </div>
 
-              <div className="text-right">
-                <p className="text-xs text-[#71717A]">Rival</p>
-                <p className="truncate text-sm font-bold text-[#09090B]">
-                  {room.opponent?.name ?? "—"}
-                </p>
-                <p className="font-mono text-2xl font-bold text-[#09090B]">
-                  {room.opponent?.score ?? 0}
-                </p>
+                <div className="text-right">
+                  <p className="text-xs font-semibold text-amber-800">Equipo B</p>
+                  <p className="truncate text-[11px] text-[#71717A]">
+                    {room.players
+                      .filter((p) => p.team === "B")
+                      .map((p) => p.name)
+                      .join(", ")}
+                  </p>
+                  <p className="font-mono text-2xl font-bold text-[#09090B]">
+                    {room.teamScores.B}
+                  </p>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
+                <div className="mb-2.5 flex items-center justify-between text-xs text-[#71717A]">
+                  <span className="rounded-full border border-zinc-200 bg-[#F8FAFC] px-2.5 py-0.5 font-semibold text-[#09090B]">
+                    Ronda {room.round}
+                  </span>
+                  <span>
+                    Meta: {room.config.targetWins}{" "}
+                    {room.config.targetWins === 1 ? "pto" : "ptos"}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {room.players.map((p) => (
+                    <div
+                      key={p.id}
+                      className={`flex min-w-[115px] flex-1 items-baseline justify-between rounded-lg border px-3 py-2 ${
+                        p.isMe
+                          ? "border-blue-200 bg-blue-50/40"
+                          : "border-zinc-200 bg-[#F8FAFC]"
+                      }`}
+                    >
+                      <span className="truncate text-xs font-bold text-[#09090B]">
+                        {p.name}
+                        {p.isMe ? " (Tú)" : ""}
+                      </span>
+                      <span className="ml-2 font-mono text-base font-bold text-[#2563EB]">
+                        {p.score}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               {/* Left: Secret Character + Guess Box */}
@@ -791,16 +893,20 @@ function DueloRoomContent() {
                       </div>
                       <h2 className="mt-3 text-base font-bold text-[#09090B]">
                         {isOwnSecretMode
-                          ? "Toca para ver TU personaje secreto"
-                          : `Toca para ver el personaje de ${room.opponent?.name}`}
+                          ? room.config.playMode === "teams"
+                            ? `Toca para ver el personaje de tu Equipo (${room.me.team})`
+                            : "Toca para ver TU personaje secreto"
+                          : room.me.visibleCards.length > 1
+                            ? `Toca para ver los ${room.me.visibleCards.length} personajes rivales`
+                            : `Toca para ver el personaje de ${room.opponent?.name}`}
                       </h2>
                       <p className="mt-1 text-xs text-[#71717A]">
                         {isOwnSecretMode
-                          ? "Responde Sí o No a tu rival sin que vea tu pantalla."
-                          : "Úsalo para responder las preguntas de tu rival."}
+                          ? "Responde Sí o No sin que vean tu pantalla."
+                          : "Úsalo para responder las preguntas de los demás."}
                       </p>
                     </div>
-                  ) : (
+                  ) : isOwnSecretMode ? (
                     <div>
                       <div className="mb-3 flex items-center justify-center gap-1.5 text-xs font-medium text-[#71717A]">
                         <EyeOff className="h-3.5 w-3.5" />
@@ -808,9 +914,9 @@ function DueloRoomContent() {
                       </div>
                       <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4">
                         <span className="text-[11px] font-semibold uppercase tracking-wider text-[#2563EB]">
-                          {isOwnSecretMode
-                            ? "Tu personaje (protegido)"
-                            : `Personaje de ${room.opponent?.name}`}
+                          {room.config.playMode === "teams"
+                            ? `Personaje de tu Equipo (${room.me.team})`
+                            : "Tu personaje (protegido)"}
                         </span>
                         {room.me.visibleCharacter?.imageUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -829,6 +935,44 @@ function DueloRoomContent() {
                             ? ` · ${room.me.visibleCharacter.subtitle}`
                             : ""}
                         </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div>
+                      <div className="mb-3 flex items-center justify-center gap-1.5 text-xs font-medium text-[#71717A]">
+                        <EyeOff className="h-3.5 w-3.5" />
+                        <span>Toca de nuevo para ocultar</span>
+                      </div>
+                      <div className="grid grid-cols-1 gap-2.5 text-left sm:grid-cols-2">
+                        {room.me.visibleCards.map((card) => (
+                          <div
+                            key={card.playerId}
+                            className="flex items-center gap-2.5 rounded-xl border border-blue-200 bg-blue-50/40 p-3"
+                          >
+                            {card.character.imageUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={card.character.imageUrl}
+                                alt={card.character.name}
+                                className="h-12 w-12 shrink-0 rounded-lg border border-zinc-200 bg-white object-cover"
+                              />
+                            ) : null}
+                            <div className="min-w-0">
+                              <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#2563EB]">
+                                {card.playerName}
+                                {room.config.playMode === "teams"
+                                  ? ` (${card.team})`
+                                  : ""}
+                              </span>
+                              <p className="truncate text-sm font-bold text-[#09090B]">
+                                {card.character.name}
+                              </p>
+                              <p className="truncate text-[11px] text-[#71717A]">
+                                {card.character.franchise}
+                              </p>
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   )}
@@ -852,7 +996,7 @@ function DueloRoomContent() {
                   <div className="flex items-center justify-between">
                     <h2 className="text-sm font-semibold text-[#09090B]">
                       {isOwnSecretMode
-                        ? `Adivinar personaje de ${room.opponent?.name}`
+                        ? `Adivinar personaje de ${room.me.targetPlayerName ?? room.opponent?.name}`
                         : "Adivinar tu propio personaje"}
                     </h2>
                     {remainingAttempts !== null ? (
@@ -862,22 +1006,29 @@ function DueloRoomContent() {
                     ) : null}
                   </div>
 
-                  <form onSubmit={handleSubmitGuess} className="mt-3 flex gap-2">
-                    <input
-                      type="text"
-                      value={guessText}
-                      onChange={(e) => setGuessText(e.target.value)}
-                      placeholder="Nombre exacto o principal…"
-                      className="min-w-0 flex-1 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2 text-sm text-[#09090B] placeholder:text-zinc-400 focus:border-[#2563EB] focus:bg-white focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      disabled={isActing || guessText.trim().length < 2}
-                      className="rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
-                    >
-                      Arriesgar
-                    </button>
-                  </form>
+                  {room.me.eliminatedThisRound ? (
+                    <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                      Agotaste tus intentos en esta ronda. Puedes seguir
+                      respondiendo preguntas.
+                    </p>
+                  ) : (
+                    <form onSubmit={handleSubmitGuess} className="mt-3 flex gap-2">
+                      <input
+                        type="text"
+                        value={guessText}
+                        onChange={(e) => setGuessText(e.target.value)}
+                        placeholder="Nombre exacto o principal…"
+                        className="min-w-0 flex-1 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2 text-sm text-[#09090B] placeholder:text-zinc-400 focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                      />
+                      <button
+                        type="submit"
+                        disabled={isActing || guessText.trim().length < 2}
+                        className="rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
+                      >
+                        Arriesgar
+                      </button>
+                    </form>
+                  )}
 
                   {room.guesses.length > 0 ? (
                     <div className="mt-3 space-y-1.5 border-t border-zinc-100 pt-3">
@@ -907,18 +1058,47 @@ function DueloRoomContent() {
                   ) : null}
 
                   <div className="mt-4 border-t border-zinc-100 pt-3">
-                    <button
-                      type="button"
-                      disabled={isActing}
-                      onClick={() => sendAction({ type: "concede_round" })}
-                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#09090B] transition-colors hover:bg-zinc-100"
-                    >
-                      <Check className="h-3.5 w-3.5 text-emerald-600" />
-                      <span>
-                        Mi rival ya adivinó en voz alta (+1 pto para{" "}
-                        {room.opponent?.name})
-                      </span>
-                    </button>
+                    {room.players.length <= 2 ? (
+                      <button
+                        type="button"
+                        disabled={isActing}
+                        onClick={() => sendAction({ type: "concede_round" })}
+                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#09090B] transition-colors hover:bg-zinc-100"
+                      >
+                        <Check className="h-3.5 w-3.5 text-emerald-600" />
+                        <span>
+                          Mi rival ya adivinó en voz alta (+1 pto para{" "}
+                          {room.opponent?.name})
+                        </span>
+                      </button>
+                    ) : (
+                      <div>
+                        <p className="mb-2 text-[11px] font-medium text-[#71717A]">
+                          ¿Alguien adivinó en voz alta? Dar punto a:
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {room.players
+                            .filter((p) => !p.isMe)
+                            .map((p) => (
+                              <button
+                                key={p.id}
+                                type="button"
+                                disabled={isActing}
+                                onClick={() =>
+                                  sendAction({
+                                    type: "concede_round",
+                                    winnerId: p.id,
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-2.5 py-1.5 text-xs font-medium text-[#09090B] hover:bg-zinc-100"
+                              >
+                                <Check className="h-3 w-3 text-emerald-600" />
+                                <span>{p.name}</span>
+                              </button>
+                            ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1028,7 +1208,7 @@ function DueloRoomContent() {
                               </div>
                             ) : !q.answer && isMine ? (
                               <p className="mt-1.5 text-[11px] text-[#71717A]">
-                                Esperando respuesta de {room.opponent?.name}…
+                                Esperando respuesta…
                               </p>
                             ) : null}
                           </div>
@@ -1069,8 +1249,12 @@ function DueloRoomContent() {
               <div
                 className={`mx-auto flex h-12 w-12 items-center justify-center rounded-xl border ${
                   (room.phase === "match_over"
-                    ? room.matchWinnerId
-                    : room.roundWinnerId) === room.me.id
+                    ? room.matchWinnerTeam
+                      ? room.matchWinnerTeam === room.me.team
+                      : room.matchWinnerId === room.me.id
+                    : room.roundWinnerTeam
+                      ? room.roundWinnerTeam === room.me.team
+                      : room.roundWinnerId === room.me.id)
                     ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                     : "border-zinc-200 bg-[#F8FAFC] text-[#09090B]"
                 }`}
@@ -1080,31 +1264,52 @@ function DueloRoomContent() {
 
               <h1 className="mt-4 text-2xl font-bold tracking-tight text-[#09090B]">
                 {room.phase === "match_over"
-                  ? room.matchWinnerId === room.me.id
-                    ? "¡Ganaste el Duelo!"
-                    : `${room.matchWinnerName} ganó el Duelo`
-                  : room.roundWinnerId === room.me.id
-                    ? `¡Punto para ti! (Ronda ${room.round})`
-                    : `Punto para ${room.roundWinnerName} (Ronda ${room.round})`}
+                  ? room.matchWinnerTeam
+                    ? `¡Ganó ${room.matchWinnerName}!`
+                    : room.matchWinnerId === room.me.id
+                      ? "¡Ganaste el Duelo!"
+                      : `${room.matchWinnerName} ganó el Duelo`
+                  : room.roundWinnerTeam
+                    ? `¡Punto para ${room.roundWinnerName}! (Ronda ${room.round})`
+                    : room.roundWinnerId === room.me.id
+                      ? `¡Punto para ti! (Ronda ${room.round})`
+                      : `Punto para ${room.roundWinnerName} (Ronda ${room.round})`}
               </h1>
 
               <p className="mt-1.5 text-xs text-[#71717A]">
                 {room.roundWinReason === "guessed"
                   ? "Adivinó el personaje correctamente."
                   : room.roundWinReason === "conceded"
-                    ? "Su rival confirmó el acierto en voz alta."
-                    : "Su rival agotó los intentos permitidos."}
+                    ? "Se confirmó el acierto en voz alta."
+                    : "Sus rivales agotaron los intentos permitidos."}
               </p>
 
-              <div className="mt-4 inline-flex items-center gap-4 rounded-xl border border-zinc-200 bg-[#F8FAFC] px-5 py-2.5 text-sm font-bold text-[#09090B]">
-                <span>
-                  {room.me.name}: {room.me.score}
-                </span>
-                <span className="text-zinc-300">—</span>
-                <span>
-                  {room.opponent?.name}: {room.opponent?.score ?? 0}
-                </span>
-              </div>
+              {room.teamScores ? (
+                <div className="mt-4 inline-flex items-center gap-4 rounded-xl border border-zinc-200 bg-[#F8FAFC] px-5 py-2.5 text-sm font-bold text-[#09090B]">
+                  <span className="text-[#2563EB]">
+                    Equipo A: {room.teamScores.A}
+                  </span>
+                  <span className="text-zinc-300">—</span>
+                  <span className="text-amber-800">
+                    Equipo B: {room.teamScores.B}
+                  </span>
+                </div>
+              ) : (
+                <div className="mx-auto mt-4 flex max-w-xl flex-wrap justify-center gap-2">
+                  {room.players.map((p) => (
+                    <span
+                      key={p.id}
+                      className={`rounded-xl border px-3.5 py-2 text-xs font-bold ${
+                        p.isMe
+                          ? "border-blue-200 bg-blue-50/40 text-[#2563EB]"
+                          : "border-zinc-200 bg-[#F8FAFC] text-[#09090B]"
+                      }`}
+                    >
+                      {p.name}: {p.score}
+                    </span>
+                  ))}
+                </div>
+              )}
 
               {/* Reveal both characters */}
               <div className="mx-auto mt-6 grid max-w-2xl grid-cols-1 gap-4 text-left sm:grid-cols-2">
@@ -1175,7 +1380,7 @@ function DueloRoomContent() {
                   </>
                 ) : (
                   <p className="text-xs text-[#71717A]">
-                    Esperando a que {room.opponent?.name} inicie la revancha…
+                    Esperando a que {room.creatorName} inicie la revancha…
                   </p>
                 )}
               </div>

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
 import { PartyGameBanner } from "@/components/party/PartyGameBanner";
+import { useParty } from "@/components/party/PartyProvider";
 import {
   setClientStorageItem,
   useClientStorageItem,
@@ -24,6 +25,7 @@ interface SavedSession {
 
 export default function ImpostorHubPage() {
   const router = useRouter();
+  const { party } = useParty();
   const [joinCode, setJoinCode] = useState("");
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,7 +38,11 @@ export default function ImpostorHubPage() {
   if (savedSessionRaw) {
     try {
       const parsed = JSON.parse(savedSessionRaw) as SavedSession;
-      if (parsed?.code && parsed?.role) {
+      if (
+        parsed?.code &&
+        parsed?.role &&
+        (!party || party.activeLaunch?.roomCode === parsed.code)
+      ) {
         savedSession = parsed;
       }
     } catch {

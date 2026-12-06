@@ -3,17 +3,23 @@ import { getSpectrumPool } from "./wavelengthDatasets";
 import {
   WavelengthActionPayload,
   WavelengthConfig,
+  WavelengthGuesserEntry,
   WavelengthPhase,
+  WavelengthPlayerPublic,
   WavelengthPlayerView,
   WavelengthSpectrum,
+  WavelengthTeamId,
   WavelengthTurnResult,
 } from "./wavelengthTypes";
+
+const MAX_WAVELENGTH_PLAYERS = 12;
 
 interface ServerWavelengthPlayer {
   id: string;
   token: string;
   name: string;
   score: number;
+  team: WavelengthTeamId;
   isCreator: boolean;
 }
 
@@ -30,8 +36,11 @@ interface ServerWavelengthRoom {
   currentClue: string | null;
   targetPosition: number | null;
   guessPosition: number;
+  playerGuesses: Record<string, number>;
+  lockedPlayerIds: Set<string>;
   lastTurnResult: WavelengthTurnResult | null;
   coopScore: number;
+  teamScores: { A: number; B: number };
   history: WavelengthTurnResult[];
   createdAt: number;
   updatedAt: number;
@@ -192,7 +201,153 @@ function setupTurn(room: ServerWavelengthRoom, turnNumber: number) {
   room.currentClue = null;
   room.targetPosition = crypto.randomInt(8, 93);
   room.guessPosition = 50;
+  room.playerGuesses = {};
+  room.lockedPlayerIds = new Set<string>();
   room.phase = "giving_clue";
+}
+
+function resolveTurnGuesses(room: ServerWavelengthRoom) {
+  const psychic = room.players[room.psychicIndex];
+  if (!psychic || room.targetPosition === null || !room.currentSpectrum) {
+    throw new WavelengthRoomError("Estado de turno inválido.", 500);
+  }
+
+  const guessers = room.players.filter((p) => p.id !== psychic.id);
+  const guesses: WavelengthGuesserEntry[] = guessers.map((g) => {
+    const pos = Math.max(
+      0,
+      Math.min(100, Math.round(room.playerGuesses[g.id] ?? room.guessPosition ?? 50))
+    );
+    const pts = scoreWavelengthGuess(room.targetPosition!, pos);
+    return {
+      playerId: g.id,
+      name: g.name,
+      team: g.team,
+      position: pos,
+      pointsAwarded: pts,
+    };
+  });
+
+  const bestPoints = guesses.reduce<0 | 2 | 3 | 4>(
+    (max, g) => (g.pointsAwarded > max ? g.pointsAwarded : max),
+    0
+  );
+  const primaryGuess = guesses[0] ?? null;
+  const avgRoundPoints =
+    guesses.length > 0
+      ? Math.round(
+          guesses.reduce((s, g) => s + g.pointsAwarded, 0) / guesses.length
+        )
+      : 0;
+
+  let psychicBonus = 0;
+
+  if (room.config.scoreMode === "coop") {
+    room.coopScore +=
+      guesses.length === 1 && primaryGuess
+        ? primaryGuess.pointsAwarded
+        : avgRoundPoints;
+    for (const g of guessers) {
+      const entry = guesses.find((e) => e.playerId === g.id);
+      g.score += entry?.pointsAwarded ?? 0;
+    }
+    psychic.score += bestPoints;
+  } else if (room.config.scoreMode === "teams") {
+    for (const g of guessers) {
+      const entry = guesses.find((e) => e.playerId === g.id);
+      g.score += entry?.pointsAwarded ?? 0;
+    }
+    const teamAGuesses = guesses.filter((g) => g.team === "A");
+    const teamBGuesses = guesses.filter((g) => g.team === "B");
+    if (teamAGuesses.length > 0) {
+      room.teamScores.A += Math.round(
+        teamAGuesses.reduce((s, g) => s + g.pointsAwarded, 0) /
+          teamAGuesses.length
+      );
+    }
+    if (teamBGuesses.length > 0) {
+      room.teamScores.B += Math.round(
+        teamBGuesses.reduce((s, g) => s + g.pointsAwarded, 0) /
+          teamBGuesses.length
+      );
+    }
+    psychicBonus = bestPoints === 4 ? 2 : bestPoints >= 2 ? 1 : 0;
+    psychic.score += psychicBonus;
+    room.teamScores[psychic.team] += psychicBonus;
+  } else {
+    for (const g of guessers) {
+      const entry = guesses.find((e) => e.playerId === g.id);
+      g.score += entry?.pointsAwarded ?? 0;
+    }
+    psychicBonus = bestPoints === 4 ? 2 : bestPoints >= 2 ? 1 : 0;
+    psychic.score += psychicBonus;
+  }
+
+  const guesserLabel =
+    guesses.length === 1 && primaryGuess
+      ? primaryGuess.name
+      : `${guesses.length} jugadores`;
+  const displayPos =
+    guesses.length === 1 && primaryGuess
+      ? primaryGuess.position
+      : guesses.length > 0
+        ? Math.round(guesses.reduce((s, g) => s + g.position, 0) / guesses.length)
+        : 50;
+
+  const result: WavelengthTurnResult = {
+    turnNumber: room.turnNumber,
+    spectrum: room.currentSpectrum,
+    clue: room.currentClue ?? "",
+    psychicName: psychic.name,
+    guesserName: guesserLabel,
+    targetPosition: room.targetPosition,
+    guessPosition: displayPos,
+    pointsAwarded: guesses.length === 1 && primaryGuess ? primaryGuess.pointsAwarded : bestPoints,
+    psychicBonus,
+    guesses,
+  };
+
+  room.guessPosition = displayPos;
+  room.lastTurnResult = result;
+  room.history.push(result);
+  room.phase = "reveal";
+}
+
+function computeWavelengthWinner(room: ServerWavelengthRoom): {
+  winnerId: string | null;
+  winnerTeam: WavelengthTeamId | null;
+  winnerName: string | null;
+  isTie: boolean;
+} {
+  if (room.phase !== "game_over" || room.players.length < 2) {
+    return { winnerId: null, winnerTeam: null, winnerName: null, isTie: false };
+  }
+  if (room.config.scoreMode === "coop") {
+    return { winnerId: null, winnerTeam: null, winnerName: null, isTie: false };
+  }
+  if (room.config.scoreMode === "teams") {
+    if (room.teamScores.A === room.teamScores.B) {
+      return { winnerId: null, winnerTeam: null, winnerName: null, isTie: true };
+    }
+    const winnerTeam: WavelengthTeamId =
+      room.teamScores.A > room.teamScores.B ? "A" : "B";
+    return {
+      winnerId: null,
+      winnerTeam,
+      winnerName: winnerTeam === "A" ? "Equipo A" : "Equipo B",
+      isTie: false,
+    };
+  }
+  const sorted = [...room.players].sort((a, b) => b.score - a.score);
+  if (sorted.length >= 2 && sorted[0].score === sorted[1].score) {
+    return { winnerId: null, winnerTeam: null, winnerName: null, isTie: true };
+  }
+  return {
+    winnerId: sorted[0]?.id ?? null,
+    winnerTeam: null,
+    winnerName: sorted[0]?.name ?? null,
+    isTie: false,
+  };
 }
 
 export function createWavelengthRoom(rawName: string): {
@@ -216,6 +371,7 @@ export function createWavelengthRoom(rawName: string): {
     token: generateToken(),
     name: cleanName,
     score: 0,
+    team: "A",
     isCreator: true,
   };
 
@@ -236,8 +392,11 @@ export function createWavelengthRoom(rawName: string): {
     currentClue: null,
     targetPosition: null,
     guessPosition: 50,
+    playerGuesses: {},
+    lockedPlayerIds: new Set<string>(),
     lastTurnResult: null,
     coopScore: 0,
+    teamScores: { A: 0, B: 0 },
     history: [],
     createdAt: now,
     updatedAt: now,
@@ -273,9 +432,9 @@ export function joinWavelengthRoom(
     throw new WavelengthRoomError("La partida ya está en curso.", 409);
   }
 
-  if (room.players.length >= 2) {
+  if (room.players.length >= MAX_WAVELENGTH_PLAYERS) {
     throw new WavelengthRoomError(
-      "Esta sala ya tiene 2 jugadores conectados.",
+      `Esta sala ya alcanzó el máximo de ${MAX_WAVELENGTH_PLAYERS} jugadores.`,
       409
     );
   }
@@ -296,11 +455,15 @@ export function joinWavelengthRoom(
     );
   }
 
+  const countA = room.players.filter((p) => p.team === "A").length;
+  const countB = room.players.filter((p) => p.team === "B").length;
+
   const player: ServerWavelengthPlayer = {
     id: crypto.randomUUID(),
     token: generateToken(),
     name: cleanName,
     score: 0,
+    team: countA <= countB ? "A" : "B",
     isCreator: false,
   };
 
@@ -324,10 +487,11 @@ export function getWavelengthPlayerView(
     throw new WavelengthRoomError("Tu sesión en esta sala no es válida.", 403);
   }
 
+  const creator = room.players.find((p) => p.isCreator) ?? room.players[0];
   const opponent = room.players.find((p) => p.id !== me.id) ?? null;
   const psychic = room.players[room.psychicIndex] ?? null;
-  const guesser =
-    room.players.find((p) => psychic && p.id !== psychic.id) ?? null;
+  const guessers = room.players.filter((p) => psychic && p.id !== psychic.id);
+  const guesser = guessers[0] ?? null;
 
   const isActiveGame = room.phase !== "lobby";
   const myRole: "psychic" | "guesser" | null = !isActiveGame
@@ -341,37 +505,78 @@ export function getWavelengthPlayerView(
     room.phase === "game_over" ||
     (isActiveGame && myRole === "psychic");
 
+  const myGuessPosition = room.playerGuesses[me.id] ?? room.guessPosition;
+  const hasLockedGuess = room.lockedPlayerIds.has(me.id);
+
+  const playersPublic: WavelengthPlayerPublic[] = [...room.players]
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      score: p.score,
+      isCreator: p.isCreator,
+      isMe: p.id === me.id,
+      team: p.team,
+      hasLockedGuess: room.lockedPlayerIds.has(p.id),
+    }))
+    .sort((a, b) =>
+      room.phase === "lobby" ? 0 : b.score - a.score
+    );
+
+  const winnerInfo = computeWavelengthWinner(room);
+
   return {
     code: room.code,
     phase: room.phase,
     turnNumber: room.turnNumber,
     config: { ...room.config },
     customSpectrumsCount: room.customSpectrums.length,
+    creatorName: creator?.name ?? me.name,
     me: {
       id: me.id,
       name: me.name,
       score: me.score,
       isCreator: me.isCreator,
+      team: me.team,
       role: myRole,
+      myGuessPosition,
+      hasLockedGuess,
     },
+    players: playersPublic,
     opponent: opponent
       ? {
           id: opponent.id,
           name: opponent.name,
           score: opponent.score,
           isCreator: opponent.isCreator,
+          isMe: false,
+          team: opponent.team,
+          hasLockedGuess: room.lockedPlayerIds.has(opponent.id),
         }
       : null,
     psychicId: psychic?.id ?? null,
     psychicName: psychic?.name ?? null,
     guesserId: guesser?.id ?? null,
-    guesserName: guesser?.name ?? null,
+    guesserName:
+      guessers.length > 1
+        ? `${guessers.length} adivinadores`
+        : (guesser?.name ?? null),
     currentSpectrum: room.currentSpectrum,
     currentClue: room.currentClue,
     targetPosition: canSeeTarget ? room.targetPosition : null,
-    guessPosition: room.guessPosition,
+    guessPosition:
+      myRole === "guesser" && room.phase === "guessing"
+        ? myGuessPosition
+        : room.guessPosition,
+    lockedCount: room.lockedPlayerIds.size,
+    totalGuessersCount: guessers.length,
     lastTurnResult: room.lastTurnResult,
     coopScore: room.coopScore,
+    teamScores:
+      room.config.scoreMode === "teams" ? { ...room.teamScores } : null,
+    winnerId: winnerInfo.winnerId,
+    winnerTeam: winnerInfo.winnerTeam,
+    winnerName: winnerInfo.winnerName,
+    isTie: winnerInfo.isTie,
     history: room.history,
     updatedAt: room.updatedAt,
   };
@@ -389,8 +594,6 @@ export function handleWavelengthAction(
   }
   const me = room.players[playerIdx];
   const psychic = room.players[room.psychicIndex] ?? null;
-  const guesser =
-    room.players.find((p) => psychic && p.id !== psychic.id) ?? null;
 
   switch (action.type) {
     case "update_config": {
@@ -415,6 +618,17 @@ export function handleWavelengthAction(
       break;
     }
 
+    case "switch_team": {
+      if (room.phase !== "lobby") {
+        throw new WavelengthRoomError(
+          "Solo puedes cambiar de equipo desde el lobby.",
+          409
+        );
+      }
+      me.team = action.team ?? (me.team === "A" ? "B" : "A");
+      break;
+    }
+
     case "start_match": {
       if (!me.isCreator) {
         throw new WavelengthRoomError(
@@ -431,11 +645,21 @@ export function handleWavelengthAction(
       if (Array.isArray(action.customSpectrums)) {
         room.customSpectrums = action.customSpectrums;
       }
-      if (room.players.length !== 2) {
+      if (room.players.length < 2) {
         throw new WavelengthRoomError(
-          "Esperando a que se una el segundo jugador.",
+          "Esperando al menos 2 jugadores.",
           400
         );
+      }
+      if (room.config.scoreMode === "teams") {
+        const hasA = room.players.some((p) => p.team === "A");
+        const hasB = room.players.some((p) => p.team === "B");
+        if (!hasA || !hasB) {
+          throw new WavelengthRoomError(
+            "Para jugar por equipos debe haber al menos 1 jugador en Equipo A y 1 en Equipo B.",
+            400
+          );
+        }
       }
       const fullPool = getSpectrumPool(
         room.config.selectedPacks,
@@ -452,6 +676,7 @@ export function handleWavelengthAction(
         p.score = 0;
       }
       room.coopScore = 0;
+      room.teamScores = { A: 0, B: 0 };
       room.history = [];
       room.lastTurnResult = null;
       room.psychicIndex = 0;
@@ -484,65 +709,67 @@ export function handleWavelengthAction(
       }
       room.currentClue = clue;
       room.guessPosition = 50;
+      room.playerGuesses = {};
+      room.lockedPlayerIds = new Set<string>();
+      for (const p of room.players) {
+        if (p.id !== psychic.id) {
+          room.playerGuesses[p.id] = 50;
+        }
+      }
       room.phase = "guessing";
       break;
     }
 
     case "move_needle": {
-      if (room.phase !== "guessing" || guesser?.id !== me.id) {
+      if (room.phase !== "guessing" || !psychic || me.id === psychic.id) {
         throw new WavelengthRoomError(
-          "Solo el Adivinador puede mover la aguja.",
+          "Solo los Adivinadores pueden mover la aguja.",
           403
         );
       }
+      if (room.lockedPlayerIds.has(me.id)) {
+        throw new WavelengthRoomError("Ya fijaste tu aguja en este turno.", 409);
+      }
       const clamped = Math.max(0, Math.min(100, Math.round(action.position)));
+      room.playerGuesses[me.id] = clamped;
       room.guessPosition = clamped;
       break;
     }
 
     case "lock_guess": {
-      if (room.phase !== "guessing" || guesser?.id !== me.id) {
+      if (room.phase !== "guessing" || !psychic || me.id === psychic.id) {
         throw new WavelengthRoomError(
-          "Solo el Adivinador puede fijar la aguja.",
+          "Solo los Adivinadores pueden fijar la aguja.",
           403
         );
       }
-      if (room.targetPosition === null || !room.currentSpectrum || !psychic) {
-        throw new WavelengthRoomError("Estado de turno inválido.", 500);
+      if (room.lockedPlayerIds.has(me.id)) {
+        throw new WavelengthRoomError("Ya fijaste tu aguja.", 409);
       }
 
       const clamped = Math.max(0, Math.min(100, Math.round(action.position)));
+      room.playerGuesses[me.id] = clamped;
       room.guessPosition = clamped;
+      room.lockedPlayerIds.add(me.id);
 
-      const points = scoreWavelengthGuess(room.targetPosition, clamped);
-      let psychicBonus = 0;
-
-      if (room.config.scoreMode === "coop") {
-        room.coopScore += points;
-        guesser.score += points;
-        psychic.score += points;
-      } else {
-        guesser.score += points;
-        // Reward the Psychic when their clue lands the guesser in the scoring zone
-        psychicBonus = points === 4 ? 2 : points >= 2 ? 1 : 0;
-        psychic.score += psychicBonus;
+      const guessers = room.players.filter((p) => p.id !== psychic.id);
+      if (room.lockedPlayerIds.size >= guessers.length) {
+        resolveTurnGuesses(room);
       }
+      break;
+    }
 
-      const result: WavelengthTurnResult = {
-        turnNumber: room.turnNumber,
-        spectrum: room.currentSpectrum,
-        clue: room.currentClue ?? "",
-        psychicName: psychic.name,
-        guesserName: guesser.name,
-        targetPosition: room.targetPosition,
-        guessPosition: clamped,
-        pointsAwarded: points,
-        psychicBonus,
-      };
-
-      room.lastTurnResult = result;
-      room.history.push(result);
-      room.phase = "reveal";
+    case "reveal_now": {
+      if (room.phase !== "guessing") {
+        throw new WavelengthRoomError("No hay un turno esperando revelación.", 409);
+      }
+      if (!me.isCreator && psychic?.id !== me.id) {
+        throw new WavelengthRoomError(
+          "Solo el Guía o el anfitrión pueden revelar antes de tiempo.",
+          403
+        );
+      }
+      resolveTurnGuesses(room);
       break;
     }
 
@@ -553,7 +780,8 @@ export function handleWavelengthAction(
       if (room.turnNumber >= room.config.totalTurns) {
         room.phase = "game_over";
       } else {
-        room.psychicIndex = room.psychicIndex === 0 ? 1 : 0;
+        room.psychicIndex =
+          (room.psychicIndex + 1) % Math.max(1, room.players.length);
         setupTurn(room, room.turnNumber + 1);
       }
       break;
@@ -572,11 +800,36 @@ export function handleWavelengthAction(
       room.currentClue = null;
       room.targetPosition = null;
       room.guessPosition = 50;
+      room.playerGuesses = {};
+      room.lockedPlayerIds = new Set<string>();
       room.lastTurnResult = null;
       room.coopScore = 0;
+      room.teamScores = { A: 0, B: 0 };
       room.history = [];
       for (const p of room.players) {
         p.score = 0;
+      }
+      break;
+    }
+
+    case "kick_player": {
+      if (!me.isCreator) {
+        throw new WavelengthRoomError(
+          "Solo el anfitrión puede expulsar jugadores.",
+          403
+        );
+      }
+      if (action.targetId === me.id) {
+        throw new WavelengthRoomError("No puedes expulsarte a ti mismo.", 400);
+      }
+      room.players = room.players.filter((p) => p.id !== action.targetId);
+      if (room.players.length < 2) {
+        room.phase = "lobby";
+        room.turnNumber = 0;
+        room.currentSpectrum = null;
+        room.targetPosition = null;
+      } else if (room.psychicIndex >= room.players.length) {
+        room.psychicIndex = 0;
       }
       break;
     }
@@ -604,12 +857,18 @@ export function handleWavelengthAction(
         return { left: true };
       }
       room.players.splice(playerIdx, 1);
-      if (room.players.length === 1) {
+      if (!room.players.some((p) => p.isCreator) && room.players.length > 0) {
         room.players[0].isCreator = true;
-        room.players[0].score = 0;
       }
-      room.phase = "lobby";
-      room.turnNumber = 0;
+      if (room.players.length < 2) {
+        room.phase = "lobby";
+        room.turnNumber = 0;
+        room.players.forEach((p) => {
+          p.score = 0;
+        });
+      } else if (room.psychicIndex >= room.players.length) {
+        room.psychicIndex = 0;
+      }
       notifyRoom(room);
       return { left: true };
     }

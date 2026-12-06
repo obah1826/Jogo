@@ -13,8 +13,12 @@ import {
   GridLastEvent,
   GridMark,
   GridPhase,
+  GridPlayerPublic,
   GridPlayerView,
 } from "./gridTypes";
+
+const MAX_GRID_PLAYERS = 8;
+const FFA_MARKS: GridMark[] = ["X", "O", "▲", "◆"];
 
 interface ServerGridPlayer {
   id: string;
@@ -31,7 +35,11 @@ interface ServerGridRoom {
   config: GridConfig;
   board: GridBoardData | null;
   players: ServerGridPlayer[];
+  turnOrder: string[];
+  turnOrderIdx: number;
   currentTurnMark: GridMark;
+  currentTurnPlayerId: string | null;
+  teamScores: { X: number; O: number };
   turnEndsAt: number | null;
   winnerMark: GridMark | "DRAW" | null;
   winningLine: number[] | null;
@@ -158,8 +166,54 @@ export function subscribeToGridRoom(
   };
 }
 
+function syncMarksForMode(room: ServerGridRoom) {
+  if (room.config.playMode === "ffa") {
+    room.players.forEach((p, idx) => {
+      p.mark = FFA_MARKS[idx % FFA_MARKS.length];
+    });
+  } else {
+    room.players.forEach((p, idx) => {
+      if (p.mark !== "X" && p.mark !== "O") {
+        p.mark = idx % 2 === 0 ? "X" : "O";
+      }
+    });
+  }
+}
+
+function buildTurnOrder(room: ServerGridRoom): string[] {
+  if (room.config.playMode === "ffa") {
+    return room.players.map((p) => p.id);
+  }
+  const teamX = room.players.filter((p) => p.mark === "X");
+  const teamO = room.players.filter((p) => p.mark === "O");
+  const order: string[] = [];
+  const rounds = Math.max(teamX.length, teamO.length);
+  for (let i = 0; i < rounds; i++) {
+    if (teamX.length > 0) order.push(teamX[i % teamX.length].id);
+    if (teamO.length > 0) order.push(teamO[i % teamO.length].id);
+  }
+  return order;
+}
+
 function advanceTurn(room: ServerGridRoom) {
-  room.currentTurnMark = room.currentTurnMark === "X" ? "O" : "X";
+  if (room.turnOrder.length === 0) {
+    room.turnOrder = buildTurnOrder(room);
+  }
+  if (room.turnOrder.length > 0) {
+    room.turnOrderIdx = (room.turnOrderIdx + 1) % room.turnOrder.length;
+    const nextId = room.turnOrder[room.turnOrderIdx];
+    const nextPlayer = room.players.find((p) => p.id === nextId);
+    if (nextPlayer) {
+      room.currentTurnPlayerId = nextPlayer.id;
+      room.currentTurnMark = nextPlayer.mark;
+    } else {
+      room.currentTurnMark = room.currentTurnMark === "X" ? "O" : "X";
+      room.currentTurnPlayerId =
+        room.players.find((p) => p.mark === room.currentTurnMark)?.id ?? null;
+    }
+  } else {
+    room.currentTurnMark = room.currentTurnMark === "X" ? "O" : "X";
+  }
   room.turnEndsAt =
     room.config.turnSeconds > 0
       ? Date.now() + room.config.turnSeconds * 1000
@@ -172,9 +226,9 @@ function syncClockExpiration(room: ServerGridRoom): boolean {
     room.turnEndsAt !== null &&
     Date.now() >= room.turnEndsAt
   ) {
-    const timedOutPlayer = room.players.find(
-      (p) => p.mark === room.currentTurnMark
-    );
+    const timedOutPlayer =
+      room.players.find((p) => p.id === room.currentTurnPlayerId) ??
+      room.players.find((p) => p.mark === room.currentTurnMark);
     room.lastEvent = {
       text: `Se acabó el tiempo de ${timedOutPlayer?.name ?? room.currentTurnMark}.`,
       ok: false,
@@ -213,12 +267,17 @@ export function createGridRoom(rawName: string): {
     phase: "lobby",
     config: {
       universeId: "pokemon",
+      playMode: "teams",
       turnSeconds: 30,
       showSuggestions: true,
     },
     board: null,
     players: [creator],
+    turnOrder: [],
+    turnOrderIdx: 0,
     currentTurnMark: "X",
+    currentTurnPlayerId: null,
+    teamScores: { X: 0, O: 0 },
     turnEndsAt: null,
     winnerMark: null,
     winningLine: null,
@@ -258,9 +317,13 @@ export function joinGridRoom(
     throw new GridRoomError("La partida ya comenzó.", 409);
   }
 
-  if (room.players.length >= 2) {
+  const maxCap =
+    room.config.playMode === "ffa" ? 4 : MAX_GRID_PLAYERS;
+  if (room.players.length >= maxCap) {
     throw new GridRoomError(
-      "Esta sala ya tiene 2 jugadores conectados.",
+      room.config.playMode === "ffa" && room.players.length < MAX_GRID_PLAYERS
+        ? "Todos contra Todos permite máximo 4 jugadores (cambia a Equipos X vs O para hasta 8)."
+        : `Esta sala ya alcanzó el máximo de ${maxCap} jugadores.`,
       409
     );
   }
@@ -281,11 +344,19 @@ export function joinGridRoom(
     );
   }
 
+  const nextMark: GridMark =
+    room.config.playMode === "ffa"
+      ? FFA_MARKS[room.players.length % FFA_MARKS.length]
+      : room.players.filter((p) => p.mark === "X").length <=
+          room.players.filter((p) => p.mark === "O").length
+        ? "X"
+        : "O";
+
   const player: ServerGridPlayer = {
     id: crypto.randomUUID(),
     token: generateToken(),
     name: cleanName,
-    mark: "O",
+    mark: nextMark,
     score: 0,
     isCreator: false,
   };
@@ -312,13 +383,32 @@ export function getGridPlayerView(
     throw new GridRoomError("Tu sesión en esta sala no es válida.", 403);
   }
 
+  const creator = room.players.find((p) => p.isCreator) ?? room.players[0];
   const opponent = room.players.find((p) => p.id !== me.id) ?? null;
   const universe = getGridUniverse(room.config.universeId);
 
-  const winnerPlayer =
-    room.winnerMark === "X" || room.winnerMark === "O"
-      ? room.players.find((p) => p.mark === room.winnerMark) ?? null
-      : null;
+  const matchingWinners =
+    room.winnerMark && room.winnerMark !== "DRAW"
+      ? room.players.filter((p) => p.mark === room.winnerMark)
+      : [];
+  const winnerName =
+    matchingWinners.length > 1 && room.config.playMode === "teams"
+      ? `Equipo ${room.winnerMark}`
+      : (matchingWinners[0]?.name ?? null);
+
+  const currentTurnPlayer =
+    room.players.find((p) => p.id === room.currentTurnPlayerId) ??
+    room.players.find((p) => p.mark === room.currentTurnMark) ??
+    null;
+
+  const playersPublic: GridPlayerPublic[] = room.players.map((p) => ({
+    id: p.id,
+    name: p.name,
+    mark: p.mark,
+    score: p.score,
+    isCreator: p.isCreator,
+    isMe: p.id === me.id,
+  }));
 
   let cellExamples: string[][] | null = null;
   if (room.phase === "finished" && room.board) {
@@ -336,6 +426,7 @@ export function getGridPlayerView(
     phase: room.phase,
     config: { ...room.config },
     board: room.board,
+    creatorName: creator?.name ?? me.name,
     me: {
       id: me.id,
       name: me.name,
@@ -343,6 +434,7 @@ export function getGridPlayerView(
       score: me.score,
       isCreator: me.isCreator,
     },
+    players: playersPublic,
     opponent: opponent
       ? {
           id: opponent.id,
@@ -350,12 +442,17 @@ export function getGridPlayerView(
           mark: opponent.mark,
           score: opponent.score,
           isCreator: opponent.isCreator,
+          isMe: false,
         }
       : null,
     currentTurnMark: room.currentTurnMark,
+    currentTurnPlayerId: currentTurnPlayer?.id ?? null,
+    currentTurnPlayerName: currentTurnPlayer?.name ?? null,
+    teamScores:
+      room.config.playMode === "teams" ? { ...room.teamScores } : null,
     turnEndsAt: room.turnEndsAt,
     winnerMark: room.winnerMark,
-    winnerName: winnerPlayer?.name ?? null,
+    winnerName,
     winningLine: room.winningLine,
     usedEntityIds: [...room.usedEntityIds],
     candidateNames:
@@ -396,7 +493,33 @@ export function handleGridAction(
           409
         );
       }
+      if (action.config.playMode === "ffa" && room.players.length > 4) {
+        throw new GridRoomError(
+          "Todos contra Todos soporta hasta 4 jugadores. Con más de 4 usa Equipos X vs O.",
+          400
+        );
+      }
       room.config = { ...room.config, ...action.config };
+      if (action.config.playMode) {
+        syncMarksForMode(room);
+      }
+      break;
+    }
+
+    case "switch_team": {
+      if (room.phase !== "lobby") {
+        throw new GridRoomError(
+          "Solo puedes cambiar de equipo desde el lobby.",
+          409
+        );
+      }
+      if (room.config.playMode !== "teams") {
+        throw new GridRoomError(
+          "El cambio de equipo solo aplica en modalidad Equipos X vs O.",
+          400
+        );
+      }
+      me.mark = action.mark ?? (me.mark === "X" ? "O" : "X");
       break;
     }
 
@@ -413,11 +536,30 @@ export function handleGridAction(
       if (action.config) {
         room.config = { ...room.config, ...action.config };
       }
-      if (room.players.length !== 2) {
+      if (room.players.length < 2) {
         throw new GridRoomError(
-          "Esperando a que se una el segundo jugador.",
+          "Esperando al menos 2 jugadores.",
           400
         );
+      }
+      if (room.config.playMode === "ffa" && room.players.length > 4) {
+        throw new GridRoomError(
+          "Todos contra Todos admite máximo 4 jugadores (cambia a Equipos X vs O).",
+          400
+        );
+      }
+      if (room.config.playMode === "teams") {
+        syncMarksForMode(room);
+        const hasX = room.players.some((p) => p.mark === "X");
+        const hasO = room.players.some((p) => p.mark === "O");
+        if (!hasX || !hasO) {
+          throw new GridRoomError(
+            "Para jugar por equipos debe haber al menos 1 jugador en Equipo X y 1 en Equipo O.",
+            400
+          );
+        }
+      } else {
+        syncMarksForMode(room);
       }
 
       room.board = generateValidGridBoard(room.config.universeId);
@@ -425,7 +567,12 @@ export function handleGridAction(
       room.winnerMark = null;
       room.winningLine = null;
       room.lastEvent = null;
-      room.currentTurnMark = "X";
+      room.turnOrder = buildTurnOrder(room);
+      room.turnOrderIdx = 0;
+      const firstPlayer =
+        room.players.find((p) => p.id === room.turnOrder[0]) ?? room.players[0];
+      room.currentTurnPlayerId = firstPlayer?.id ?? null;
+      room.currentTurnMark = firstPlayer?.mark ?? "X";
       room.phase = "playing";
       room.turnEndsAt =
         room.config.turnSeconds > 0
@@ -438,7 +585,11 @@ export function handleGridAction(
       if (room.phase !== "playing" || !room.board) {
         throw new GridRoomError("No hay una partida activa.", 409);
       }
-      if (me.mark !== room.currentTurnMark) {
+      if (
+        room.currentTurnPlayerId
+          ? me.id !== room.currentTurnPlayerId
+          : me.mark !== room.currentTurnMark
+      ) {
         throw new GridRoomError("No es tu turno todavía.", 403);
       }
 
@@ -500,11 +651,14 @@ export function handleGridAction(
         room.winningLine = evaluation.winningLine;
         room.phase = "finished";
         room.turnEndsAt = null;
-        if (evaluation.winnerMark === "X" || evaluation.winnerMark === "O") {
-          const winner = room.players.find(
-            (p) => p.mark === evaluation.winnerMark
-          );
-          if (winner) winner.score += 1;
+        if (evaluation.winnerMark !== "DRAW") {
+          if (evaluation.winnerMark === "X") room.teamScores.X += 1;
+          if (evaluation.winnerMark === "O") room.teamScores.O += 1;
+          for (const p of room.players) {
+            if (p.mark === evaluation.winnerMark) {
+              p.score += 1;
+            }
+          }
         }
       } else {
         advanceTurn(room);
@@ -516,7 +670,11 @@ export function handleGridAction(
       if (room.phase !== "playing") {
         throw new GridRoomError("No hay una partida activa.", 409);
       }
-      if (me.mark !== room.currentTurnMark) {
+      if (
+        room.currentTurnPlayerId
+          ? me.id !== room.currentTurnPlayerId
+          : me.mark !== room.currentTurnMark
+      ) {
         throw new GridRoomError("No es tu turno.", 403);
       }
       room.lastEvent = {
@@ -549,6 +707,33 @@ export function handleGridAction(
       break;
     }
 
+    case "kick_player": {
+      if (!me.isCreator) {
+        throw new GridRoomError(
+          "Solo el anfitrión puede expulsar jugadores.",
+          403
+        );
+      }
+      if (action.targetId === me.id) {
+        throw new GridRoomError("No puedes expulsarte a ti mismo.", 400);
+      }
+      room.players = room.players.filter((p) => p.id !== action.targetId);
+      syncMarksForMode(room);
+      if (room.players.length < 2) {
+        room.phase = "lobby";
+        room.board = null;
+        room.turnEndsAt = null;
+        room.winnerMark = null;
+        room.winningLine = null;
+        room.usedEntityIds.clear();
+        room.lastEvent = null;
+      } else {
+        room.turnOrder = buildTurnOrder(room);
+        room.turnOrderIdx = 0;
+      }
+      break;
+    }
+
     case "kick_opponent": {
       if (!me.isCreator) {
         throw new GridRoomError(
@@ -565,6 +750,7 @@ export function handleGridAction(
       room.usedEntityIds.clear();
       room.lastEvent = null;
       me.score = 0;
+      room.teamScores = { X: 0, O: 0 };
       break;
     }
 
@@ -575,14 +761,15 @@ export function handleGridAction(
         return { left: true };
       }
       room.players.splice(playerIdx, 1);
-      if (room.players.length === 1) {
+      if (!room.players.some((p) => p.isCreator) && room.players.length > 0) {
         room.players[0].isCreator = true;
-        room.players[0].mark = "X";
-        room.players[0].score = 0;
       }
-      room.phase = "lobby";
-      room.board = null;
-      room.turnEndsAt = null;
+      syncMarksForMode(room);
+      if (room.players.length < 2) {
+        room.phase = "lobby";
+        room.board = null;
+        room.turnEndsAt = null;
+      }
       notifyRoom(room);
       return { left: true };
     }

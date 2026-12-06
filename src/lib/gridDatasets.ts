@@ -853,7 +853,7 @@ export const WINNING_LINES: number[][] = [
 ];
 
 export function evaluateGridWinner(cells: GridBoardData["cells"]): {
-  winnerMark: "X" | "O" | "DRAW" | null;
+  winnerMark: GridBoardData["cells"][number]["mark"] | "DRAW" | null;
   winningLine: number[] | null;
 } {
   for (const line of WINNING_LINES) {

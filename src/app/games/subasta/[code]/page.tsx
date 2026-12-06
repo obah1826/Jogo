@@ -55,7 +55,7 @@ export default function SubastaRoomPage() {
     <Suspense
       fallback={
         <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
-          <TopNav title="Subasta 1v1" showBackToLobby />
+          <TopNav title="Subasta de Equipos" showBackToLobby />
           <div className="flex flex-1 items-center justify-center">
             <Loader2 className="h-6 w-6 animate-spin text-[#2563EB]" />
           </div>
@@ -256,7 +256,7 @@ function SubastaRoomContent() {
               {code}
             </span>
             <h1 className="mt-4 text-xl font-bold tracking-tight text-[#09090B]">
-              Entrar a la Subasta 1v1
+              Entrar a la Subasta
             </h1>
             <p className="mt-1 text-xs text-[#71717A]">
               Escribe tu nombre para recibir tu presupuesto inicial y fichar tu
@@ -360,7 +360,7 @@ function SubastaRoomContent() {
 
   const minRequiredPool = room.config.teamSize * 2;
   const canStart =
-    Boolean(room.opponent) && room.wordPoolCount >= minRequiredPool;
+    room.players.length >= 2 && room.wordPoolCount >= minRequiredPool;
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
@@ -560,38 +560,26 @@ function SubastaRoomContent() {
                   <div className="flex items-center gap-2">
                     <Users className="h-4 w-4 text-[#2563EB]" />
                     <h2 className="text-sm font-semibold text-[#09090B]">
-                      Jugadores ({room.opponent ? "2/2" : "1/2"})
+                      Jugadores ({room.players.length}/6)
                     </h2>
                   </div>
                   <span className="text-[11px] font-medium text-[#71717A]">
-                    Duelo 1v1
+                    2 a 6 jugadores
                   </span>
                 </div>
 
-                <div className="mt-3 space-y-2">
-                  <div className="flex items-center justify-between rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2.5">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-[#09090B]">
-                        {room.me.name} (Tú)
-                      </span>
-                      {room.me.isCreator ? (
-                        <span className="rounded bg-zinc-200 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-700">
-                          Anfitrión
-                        </span>
-                      ) : null}
-                    </div>
-                    <span className="text-xs font-semibold text-[#2563EB]">
-                      ${room.config.startingBudget}
-                    </span>
-                  </div>
-
-                  {room.opponent ? (
-                    <div className="flex items-center justify-between rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2.5">
+                <div className="mt-3 max-h-60 space-y-2 overflow-y-auto pr-1">
+                  {room.players.map((p) => (
+                    <div
+                      key={p.id}
+                      className="flex items-center justify-between rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2.5"
+                    >
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-semibold text-[#09090B]">
-                          {room.opponent.name}
+                          {p.name}
+                          {p.isMe ? " (Tú)" : ""}
                         </span>
-                        {room.opponent.isCreator ? (
+                        {p.isCreator ? (
                           <span className="rounded bg-zinc-200 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-700">
                             Anfitrión
                           </span>
@@ -601,13 +589,16 @@ function SubastaRoomContent() {
                         <span className="text-xs font-semibold text-[#2563EB]">
                           ${room.config.startingBudget}
                         </span>
-                        {room.me.isCreator ? (
+                        {room.me.isCreator && !p.isMe ? (
                           <button
                             type="button"
                             onClick={() =>
-                              sendAction({ type: "kick_opponent" })
+                              sendAction({
+                                type: "kick_player",
+                                targetId: p.id,
+                              })
                             }
-                            title="Expulsar rival"
+                            title="Expulsar jugador"
                             className="rounded p-1 text-zinc-400 hover:bg-red-50 hover:text-red-600"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -615,17 +606,19 @@ function SubastaRoomContent() {
                         ) : null}
                       </div>
                     </div>
-                  ) : (
+                  ))}
+
+                  {room.players.length < 2 ? (
                     <div className="rounded-lg border border-dashed border-zinc-300 bg-[#F8FAFC] px-3 py-3 text-center text-xs text-[#71717A]">
-                      Esperando a que entre tu rival…
+                      Esperando a que entren más jugadores…
                     </div>
-                  )}
+                  ) : null}
                 </div>
 
-                {!room.opponent ? (
+                {room.players.length < 6 ? (
                   <div className="mt-5 border-t border-zinc-100 pt-4">
                     <p className="text-xs font-medium text-[#71717A]">
-                      Comparte el código o QR con tu rival
+                      Comparte el código o QR con tus amigos
                     </p>
                     <div className="mt-3 flex items-center gap-4">
                       {qrDataUrl ? (
@@ -675,8 +668,8 @@ function SubastaRoomContent() {
                       <Play className="h-4 w-4" />
                     )}
                     <span>
-                      {!room.opponent
-                        ? "Esperando al rival (1/2)…"
+                      {room.players.length < 2
+                        ? "Esperando jugadores (mín. 2)…"
                         : room.wordPoolCount < minRequiredPool
                           ? "Cargando personajes…"
                           : "Iniciar Subasta"}
@@ -684,7 +677,7 @@ function SubastaRoomContent() {
                   </button>
                 ) : (
                   <p className="mt-5 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2.5 text-center text-xs font-medium text-[#71717A]">
-                    Esperando a que el anfitrión inicie la subasta…
+                    Esperando a que {room.creatorName} inicie la subasta…
                   </p>
                 )}
               </div>
@@ -696,24 +689,18 @@ function SubastaRoomContent() {
         {room.phase === "bidding" || room.phase === "round_result" ? (
           <div className="mt-5 space-y-5">
             {/* Budgets & Progress Strip */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <BudgetHeaderCard
-                label={`${room.me.name} (Tú)`}
-                budget={room.me.budget}
-                maxBudget={room.config.startingBudget}
-                picksCount={room.me.picks.length}
-                teamSize={room.config.teamSize}
-                highlight
-              />
-              {room.opponent ? (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {room.players.map((p) => (
                 <BudgetHeaderCard
-                  label={room.opponent.name}
-                  budget={room.opponent.budget}
+                  key={p.id}
+                  label={p.isMe ? `${p.name} (Tú)` : p.name}
+                  budget={p.budget}
                   maxBudget={room.config.startingBudget}
-                  picksCount={room.opponent.picks.length}
+                  picksCount={p.picks.length}
                   teamSize={room.config.teamSize}
+                  highlight={Boolean(p.isMe)}
                 />
-              ) : null}
+              ))}
             </div>
 
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
@@ -762,7 +749,7 @@ function SubastaRoomContent() {
                         <div className="space-y-4">
                           <div className="rounded-lg border border-blue-200 bg-blue-50/70 p-3.5 text-xs text-[#09090B]">
                             <p className="font-semibold text-[#2563EB]">
-                              {room.opponent?.name} ya completó su equipo de{" "}
+                              Los demás jugadores ya completaron sus equipos de{" "}
                               {room.config.teamSize}.
                             </p>
                             <p className="mt-1 text-[#71717A]">
@@ -804,7 +791,7 @@ function SubastaRoomContent() {
                             ¡Tu equipo de {room.config.teamSize} está completo!
                           </h3>
                           <p className="mt-1 text-xs text-[#71717A]">
-                            Esperando a que {room.opponent?.name} complete sus
+                            Esperando a que los demás jugadores completen sus
                             cupos restantes…
                           </p>
                         </div>
@@ -818,9 +805,14 @@ function SubastaRoomContent() {
                             Oferta secreta sellada: ${room.me.mySecretBid}
                           </h3>
                           <p className="mt-1 text-xs text-[#71717A]">
-                            {room.opponent?.hasSubmittedSecretBid
-                              ? "Resolviendo subasta…"
-                              : `Esperando a que ${room.opponent?.name ?? "tu rival"} envíe su oferta…`}
+                            Esperando ofertas de:{" "}
+                            {room.players
+                              .filter(
+                                (p) =>
+                                  p.needsMorePicks && !p.hasSubmittedSecretBid
+                              )
+                              .map((p) => p.name)
+                              .join(", ") || "resolviendo subasta…"}
                           </p>
                         </div>
                       ) : (
@@ -916,9 +908,23 @@ function SubastaRoomContent() {
                             </button>
                           </div>
 
-                          {room.opponent?.hasSubmittedSecretBid ? (
+                          {room.players.some(
+                            (p) =>
+                              !p.isMe &&
+                              p.needsMorePicks &&
+                              p.hasSubmittedSecretBid
+                          ) ? (
                             <p className="text-xs font-medium text-[#2563EB]">
-                              {room.opponent.name} ya envió su oferta secreta.
+                              Ya ofertaron:{" "}
+                              {room.players
+                                .filter(
+                                  (p) =>
+                                    !p.isMe &&
+                                    p.needsMorePicks &&
+                                    p.hasSubmittedSecretBid
+                                )
+                                .map((p) => p.name)
+                                .join(", ")}
                             </p>
                           ) : null}
                         </div>
@@ -947,7 +953,7 @@ function SubastaRoomContent() {
                           >
                             {room.turnPlayerId === room.me.id
                               ? "Tu turno"
-                              : `Turno de ${room.opponent?.name}`}
+                              : `Turno de ${room.turnPlayerName ?? "rival"}`}
                           </span>
                         </div>
 
@@ -1060,7 +1066,7 @@ function SubastaRoomContent() {
                           </>
                         ) : (
                           <p className="py-4 text-center text-xs font-medium text-[#71717A]">
-                            Esperando la decisión de {room.opponent?.name}…
+                            Esperando la decisión de {room.turnPlayerName ?? "otro jugador"}…
                           </p>
                         )}
                       </div>
@@ -1133,20 +1139,20 @@ function SubastaRoomContent() {
                   ) : null
                 )}
 
-                {/* Dual Team Roster Preview */}
+                {/* Team Rosters Preview */}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <TeamRosterCard
-                    title={`Tu Equipo (${room.me.picks.length}/${room.config.teamSize})`}
-                    picks={room.me.picks}
-                    teamSize={room.config.teamSize}
-                  />
-                  {room.opponent ? (
+                  {room.players.map((p) => (
                     <TeamRosterCard
-                      title={`${room.opponent.name} (${room.opponent.picks.length}/${room.config.teamSize})`}
-                      picks={room.opponent.picks}
+                      key={p.id}
+                      title={
+                        p.isMe
+                          ? `Tu Equipo (${p.picks.length}/${room.config.teamSize})`
+                          : `${p.name} (${p.picks.length}/${room.config.teamSize})`
+                      }
+                      picks={p.picks}
                       teamSize={room.config.teamSize}
                     />
-                  ) : null}
+                  ))}
                 </div>
               </div>
             </div>
@@ -1166,7 +1172,7 @@ function SubastaRoomContent() {
                     ¡Equipos Completos!
                   </h2>
                   <p className="text-xs text-[#71717A]">
-                    Compara cada posición 1v1 y voten al ganador de la subasta.
+                    Compara cada posición y voten al ganador de cada duelo.
                   </p>
                 </div>
               </div>
@@ -1196,7 +1202,7 @@ function SubastaRoomContent() {
             </div>
 
             {/* Final Scoreboard */}
-            {room.opponent ? (
+            {room.players.length >= 2 ? (
               <CompletedComparisonView
                 room={room}
                 isActing={isActing}
@@ -1327,66 +1333,56 @@ function CompletedComparisonView({
   isActing: boolean;
   onVote: (slotIndex: number, winnerId: string | null) => void;
 }) {
-  const opp = room.opponent;
-  if (!opp) return null;
+  if (room.players.length < 2) return null;
 
-  const myVotes = Object.values(room.slotVotes).filter(
-    (v) => v === room.me.id
-  ).length;
-  const oppVotes = Object.values(room.slotVotes).filter(
-    (v) => v === opp.id
-  ).length;
-
-  const mySpent = room.config.startingBudget - room.me.budget;
-  const oppSpent = room.config.startingBudget - opp.budget;
+  const votesByPlayerId = new Map<string, number>();
+  for (const p of room.players) {
+    votesByPlayerId.set(p.id, 0);
+  }
+  for (const winnerId of Object.values(room.slotVotes)) {
+    if (winnerId && votesByPlayerId.has(winnerId)) {
+      votesByPlayerId.set(winnerId, (votesByPlayerId.get(winnerId) ?? 0) + 1);
+    }
+  }
+  const topVotes = Math.max(0, ...Array.from(votesByPlayerId.values()));
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div
-          className={`rounded-xl border bg-white p-4 shadow-sm ${
-            myVotes > oppVotes ? "border-[#2563EB]" : "border-zinc-200"
-          }`}
-        >
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-bold text-[#09090B]">
-                {room.me.name} (Tú)
-              </p>
-              <p className="text-xs text-[#71717A]">
-                Gastado: ${mySpent} · Sobrante: ${room.me.budget}
-              </p>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {room.players.map((p) => {
+          const pts = votesByPlayerId.get(p.id) ?? 0;
+          const spent = room.config.startingBudget - p.budget;
+          return (
+            <div
+              key={p.id}
+              className={`rounded-xl border bg-white p-4 shadow-sm ${
+                topVotes > 0 && pts === topVotes
+                  ? "border-[#2563EB]"
+                  : "border-zinc-200"
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-bold text-[#09090B]">
+                    {p.name}
+                    {p.isMe ? " (Tú)" : ""}
+                  </p>
+                  <p className="text-xs text-[#71717A]">
+                    Gastado: ${spent} · Sobrante: ${p.budget}
+                  </p>
+                </div>
+                <span className="rounded-lg bg-blue-50 px-3 py-1.5 text-sm font-bold text-[#2563EB]">
+                  {pts} pts
+                </span>
+              </div>
             </div>
-            <span className="rounded-lg bg-blue-50 px-3 py-1.5 text-sm font-bold text-[#2563EB]">
-              {myVotes} pts
-            </span>
-          </div>
-        </div>
-
-        <div
-          className={`rounded-xl border bg-white p-4 shadow-sm ${
-            oppVotes > myVotes ? "border-[#2563EB]" : "border-zinc-200"
-          }`}
-        >
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-bold text-[#09090B]">{opp.name}</p>
-              <p className="text-xs text-[#71717A]">
-                Gastado: ${oppSpent} · Sobrante: ${opp.budget}
-              </p>
-            </div>
-            <span className="rounded-lg bg-blue-50 px-3 py-1.5 text-sm font-bold text-[#2563EB]">
-              {oppVotes} pts
-            </span>
-          </div>
-        </div>
+          );
+        })}
       </div>
 
       {/* Slot by slot duels */}
       <div className="space-y-3">
         {Array.from({ length: room.config.teamSize }).map((_, idx) => {
-          const pickA = room.me.picks[idx];
-          const pickB = opp.picks[idx];
           const winnerId = room.slotVotes[idx] ?? null;
 
           return (
@@ -1402,76 +1398,45 @@ function CompletedComparisonView({
                 <span>Clic en un personaje para darle el punto</span>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {pickA ? (
-                  <button
-                    type="button"
-                    disabled={isActing}
-                    onClick={() =>
-                      onVote(idx, winnerId === room.me.id ? null : room.me.id)
-                    }
-                    className={`flex items-center justify-between gap-3 rounded-lg border p-2.5 text-left transition-colors ${
-                      winnerId === room.me.id
-                        ? "border-[#2563EB] bg-blue-50/50"
-                        : "border-zinc-200 bg-[#F8FAFC] hover:border-zinc-300"
-                    }`}
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-zinc-200 bg-white">
-                        <ItemThumbnail
-                          item={pickA.character}
-                          className="h-full w-full"
-                        />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {room.players.map((p) => {
+                  const pick = p.picks[idx];
+                  if (!pick) return null;
+                  const isSelected = winnerId === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      disabled={isActing}
+                      onClick={() => onVote(idx, isSelected ? null : p.id)}
+                      className={`flex items-center justify-between gap-3 rounded-lg border p-2.5 text-left transition-colors ${
+                        isSelected
+                          ? "border-[#2563EB] bg-blue-50/50"
+                          : "border-zinc-200 bg-[#F8FAFC] hover:border-zinc-300"
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-zinc-200 bg-white">
+                          <ItemThumbnail
+                            item={pick.character}
+                            className="h-full w-full"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-bold text-[#09090B]">
+                            {pick.character.name}
+                          </p>
+                          <p className="truncate text-[11px] text-[#71717A]">
+                            {p.name} · Pagó ${pick.pricePaid}
+                          </p>
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-bold text-[#09090B]">
-                          {pickA.character.name}
-                        </p>
-                        <p className="truncate text-[11px] text-[#71717A]">
-                          {room.me.name} · Pagó ${pickA.pricePaid}
-                        </p>
-                      </div>
-                    </div>
-                    {winnerId === room.me.id ? (
-                      <CheckCircle2 className="h-5 w-5 shrink-0 text-[#2563EB]" />
-                    ) : null}
-                  </button>
-                ) : null}
-
-                {pickB ? (
-                  <button
-                    type="button"
-                    disabled={isActing}
-                    onClick={() =>
-                      onVote(idx, winnerId === opp.id ? null : opp.id)
-                    }
-                    className={`flex items-center justify-between gap-3 rounded-lg border p-2.5 text-left transition-colors ${
-                      winnerId === opp.id
-                        ? "border-[#2563EB] bg-blue-50/50"
-                        : "border-zinc-200 bg-[#F8FAFC] hover:border-zinc-300"
-                    }`}
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-zinc-200 bg-white">
-                        <ItemThumbnail
-                          item={pickB.character}
-                          className="h-full w-full"
-                        />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-bold text-[#09090B]">
-                          {pickB.character.name}
-                        </p>
-                        <p className="truncate text-[11px] text-[#71717A]">
-                          {opp.name} · Pagó ${pickB.pricePaid}
-                        </p>
-                      </div>
-                    </div>
-                    {winnerId === opp.id ? (
-                      <CheckCircle2 className="h-5 w-5 shrink-0 text-[#2563EB]" />
-                    ) : null}
-                  </button>
-                ) : null}
+                      {isSelected ? (
+                        <CheckCircle2 className="h-5 w-5 shrink-0 text-[#2563EB]" />
+                      ) : null}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           );

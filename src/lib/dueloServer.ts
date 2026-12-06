@@ -8,7 +8,11 @@ import {
   DueloPlayerPublic,
   DueloPlayerView,
   DueloQuestionEntry,
+  DueloTeamId,
+  DueloVisibleCard,
 } from "./dueloTypes";
+
+const MAX_DUELO_PLAYERS = 8;
 
 interface ServerDueloPlayer {
   id: string;
@@ -16,6 +20,8 @@ interface ServerDueloPlayer {
   name: string;
   score: number;
   wrongGuessesThisRound: number;
+  team: DueloTeamId;
+  eliminatedThisRound: boolean;
   isCreator: boolean;
   assignedCharacter: DueloCharacter | null;
 }
@@ -29,12 +35,15 @@ interface ServerDueloRoom {
   usedCharacterIds: Set<string>;
   config: DueloConfig;
   players: ServerDueloPlayer[];
+  teamScores: { A: number; B: number };
   turnPlayerId: string | null;
   questions: DueloQuestionEntry[];
   guesses: DueloGuessAttempt[];
   roundWinnerId: string | null;
+  roundWinnerTeam: DueloTeamId | null;
   roundWinReason: "guessed" | "conceded" | "opponent_out_of_guesses" | null;
   matchWinnerId: string | null;
+  matchWinnerTeam: DueloTeamId | null;
   createdAt: number;
   updatedAt: number;
 }
@@ -186,12 +195,13 @@ function isGuessMatch(guessRaw: string, targetRaw: string): boolean {
   return false;
 }
 
-function pickTwoCharacters(
-  room: ServerDueloRoom
-): [DueloCharacter, DueloCharacter] {
-  if (room.wordPool.length < 2) {
+function pickDistinctCharacters(
+  room: ServerDueloRoom,
+  count: number
+): DueloCharacter[] {
+  if (room.wordPool.length < count) {
     throw new DueloRoomError(
-      "Selecciona una temática con al menos 2 personajes.",
+      `Selecciona una temática con al menos ${count} personajes.`,
       400
     );
   }
@@ -199,43 +209,75 @@ function pickTwoCharacters(
   let available = room.wordPool.filter(
     (c) => !room.usedCharacterIds.has(c.id)
   );
-  if (available.length < 2) {
+  if (available.length < count) {
     room.usedCharacterIds.clear();
     available = [...room.wordPool];
   }
 
-  const idx1 = crypto.randomInt(0, available.length);
-  const first = available[idx1];
-  available.splice(idx1, 1);
+  const chosen: DueloCharacter[] = [];
+  for (let i = 0; i < count; i++) {
+    const idx = crypto.randomInt(0, available.length);
+    const pick = available[idx];
+    available.splice(idx, 1);
+    room.usedCharacterIds.add(pick.id);
+    chosen.push(pick);
+  }
+  return chosen;
+}
 
-  const idx2 = crypto.randomInt(0, available.length);
-  const second = available[idx2];
-
-  room.usedCharacterIds.add(first.id);
-  room.usedCharacterIds.add(second.id);
-
-  return [first, second];
+function getTargetForOwnSecret(
+  room: ServerDueloRoom,
+  me: ServerDueloPlayer
+): { targetPlayer: ServerDueloPlayer | null; targetLabel: string | null } {
+  if (room.config.playMode === "teams") {
+    const rivalTeam: DueloTeamId = me.team === "A" ? "B" : "A";
+    const rival = room.players.find((p) => p.team === rivalTeam) ?? null;
+    return {
+      targetPlayer: rival,
+      targetLabel: rivalTeam === "A" ? "Equipo A" : "Equipo B",
+    };
+  }
+  const idx = room.players.findIndex((p) => p.id === me.id);
+  if (idx === -1 || room.players.length < 2) {
+    return { targetPlayer: null, targetLabel: null };
+  }
+  const next = room.players[(idx + 1) % room.players.length];
+  return { targetPlayer: next, targetLabel: next.name };
 }
 
 function startNewRound(room: ServerDueloRoom, roundNumber: number) {
-  if (room.players.length !== 2) {
+  if (room.players.length < 2) {
     throw new DueloRoomError(
-      "Se necesitan exactamente 2 jugadores en la sala.",
+      "Se necesitan al menos 2 jugadores en la sala.",
       400
     );
   }
 
-  const [charA, charB] = pickTwoCharacters(room);
-  room.players[0].assignedCharacter = charA;
-  room.players[1].assignedCharacter = charB;
-  room.players[0].wrongGuessesThisRound = 0;
-  room.players[1].wrongGuessesThisRound = 0;
+  if (
+    room.config.playMode === "teams" &&
+    room.config.visibilityMode === "own_secret"
+  ) {
+    const [charA, charB] = pickDistinctCharacters(room, 2);
+    for (const p of room.players) {
+      p.assignedCharacter = p.team === "A" ? charA : charB;
+      p.wrongGuessesThisRound = 0;
+      p.eliminatedThisRound = false;
+    }
+  } else {
+    const chars = pickDistinctCharacters(room, room.players.length);
+    room.players.forEach((p, idx) => {
+      p.assignedCharacter = chars[idx];
+      p.wrongGuessesThisRound = 0;
+      p.eliminatedThisRound = false;
+    });
+  }
 
   room.round = roundNumber;
   room.phase = "playing";
   room.questions = [];
   room.guesses = [];
   room.roundWinnerId = null;
+  room.roundWinnerTeam = null;
   room.roundWinReason = null;
   room.turnPlayerId =
     room.players[crypto.randomInt(0, room.players.length)].id;
@@ -248,10 +290,21 @@ function finishRound(
 ) {
   winner.score += 1;
   room.roundWinnerId = winner.id;
+  room.roundWinnerTeam = room.config.playMode === "teams" ? winner.team : null;
   room.roundWinReason = reason;
 
-  if (winner.score >= room.config.targetWins) {
+  if (room.config.playMode === "teams") {
+    room.teamScores[winner.team] += 1;
+    if (room.teamScores[winner.team] >= room.config.targetWins) {
+      room.matchWinnerId = winner.id;
+      room.matchWinnerTeam = winner.team;
+      room.phase = "match_over";
+    } else {
+      room.phase = "round_over";
+    }
+  } else if (winner.score >= room.config.targetWins) {
     room.matchWinnerId = winner.id;
+    room.matchWinnerTeam = null;
     room.phase = "match_over";
   } else {
     room.phase = "round_over";
@@ -277,6 +330,8 @@ export function createDueloRoom(rawName: string): {
     name: cleanName,
     score: 0,
     wrongGuessesThisRound: 0,
+    team: "A",
+    eliminatedThisRound: false,
     isCreator: true,
     assignedCharacter: null,
   };
@@ -290,17 +345,21 @@ export function createDueloRoom(rawName: string): {
     usedCharacterIds: new Set<string>(),
     config: {
       visibilityMode: "own_secret",
+      playMode: "ffa",
       targetWins: 2,
       maxWrongGuesses: 3,
       showFranchiseHint: false,
     },
     players: [creator],
+    teamScores: { A: 0, B: 0 },
     turnPlayerId: null,
     questions: [],
     guesses: [],
     roundWinnerId: null,
+    roundWinnerTeam: null,
     roundWinReason: null,
     matchWinnerId: null,
+    matchWinnerTeam: null,
     createdAt: now,
     updatedAt: now,
   };
@@ -335,9 +394,9 @@ export function joinDueloRoom(
     throw new DueloRoomError("La partida ya está en curso.", 409);
   }
 
-  if (room.players.length >= 2) {
+  if (room.players.length >= MAX_DUELO_PLAYERS) {
     throw new DueloRoomError(
-      "Esta sala ya tiene 2 jugadores conectados.",
+      `Esta sala ya alcanzó el máximo de ${MAX_DUELO_PLAYERS} jugadores.`,
       409
     );
   }
@@ -358,12 +417,17 @@ export function joinDueloRoom(
     );
   }
 
+  const countA = room.players.filter((p) => p.team === "A").length;
+  const countB = room.players.filter((p) => p.team === "B").length;
+
   const player: ServerDueloPlayer = {
     id: crypto.randomUUID(),
     token: generateToken(),
     name: cleanName,
     score: 0,
     wrongGuessesThisRound: 0,
+    team: countA <= countB ? "A" : "B",
+    eliminatedThisRound: false,
     isCreator: false,
     assignedCharacter: null,
   };
@@ -378,13 +442,19 @@ export function joinDueloRoom(
   };
 }
 
-function toPublicPlayer(p: ServerDueloPlayer): DueloPlayerPublic {
+function toPublicPlayer(
+  p: ServerDueloPlayer,
+  meId?: string
+): DueloPlayerPublic {
   return {
     id: p.id,
     name: p.name,
     score: p.score,
     wrongGuessesThisRound: p.wrongGuessesThisRound,
+    team: p.team,
+    eliminatedThisRound: p.eliminatedThisRound,
     isCreator: p.isCreator,
+    isMe: meId ? p.id === meId : undefined,
   };
 }
 
@@ -398,27 +468,38 @@ export function getDueloPlayerView(
     throw new DueloRoomError("Tu sesión en esta sala no es válida.", 403);
   }
 
+  const creator = room.players.find((p) => p.isCreator) ?? room.players[0];
   const opponent = room.players.find((p) => p.id !== me.id) ?? null;
   const isPlaying = room.phase === "playing";
   const isRevealedPhase =
     room.phase === "round_over" || room.phase === "match_over";
 
-  // Critical anti-cheat projection:
-  // In "own_secret": I see MY character, I must guess OPPONENT's character.
-  // In "headband": I see OPPONENT's character, I must guess MY character.
   let visibleCharacter: DueloCharacter | null = null;
   let visibleOwner: "mine" | "opponent" | null = null;
+  let visibleCards: DueloVisibleCard[] = [];
   let targetCharacterForHint: DueloCharacter | null = null;
+  let targetPlayerName: string | null = null;
 
   if (isPlaying) {
     if (room.config.visibilityMode === "own_secret") {
       visibleCharacter = me.assignedCharacter;
       visibleOwner = "mine";
-      targetCharacterForHint = opponent?.assignedCharacter ?? null;
+      const { targetPlayer, targetLabel } = getTargetForOwnSecret(room, me);
+      targetCharacterForHint = targetPlayer?.assignedCharacter ?? null;
+      targetPlayerName = targetLabel;
     } else {
-      visibleCharacter = opponent?.assignedCharacter ?? null;
+      visibleCards = room.players
+        .filter((p) => p.id !== me.id && p.assignedCharacter !== null)
+        .map((p) => ({
+          playerId: p.id,
+          playerName: p.name,
+          team: p.team,
+          character: p.assignedCharacter as DueloCharacter,
+        }));
+      visibleCharacter = visibleCards[0]?.character ?? null;
       visibleOwner = "opponent";
       targetCharacterForHint = me.assignedCharacter;
+      targetPlayerName = me.name;
     }
   }
 
@@ -434,28 +515,44 @@ export function getDueloPlayerView(
     themeLabel: room.themeLabel,
     wordPoolCount: room.wordPool.length,
     config: { ...room.config },
+    creatorName: creator?.name ?? me.name,
     me: {
       id: me.id,
       name: me.name,
       score: me.score,
       wrongGuessesThisRound: me.wrongGuessesThisRound,
+      team: me.team,
+      eliminatedThisRound: me.eliminatedThisRound,
       isCreator: me.isCreator,
       visibleCharacter,
       visibleOwner,
+      visibleCards,
+      targetPlayerName,
       targetFranchiseHint:
         isPlaying && room.config.showFranchiseHint && targetCharacterForHint
           ? targetCharacterForHint.franchise
           : null,
     },
+    players: room.players.map((p) => toPublicPlayer(p, me.id)),
     opponent: opponent ? toPublicPlayer(opponent) : null,
+    teamScores:
+      room.config.playMode === "teams" ? { ...room.teamScores } : null,
     turnPlayerId: room.turnPlayerId,
     questions: room.questions,
     guesses: room.guesses,
     roundWinnerId: room.roundWinnerId,
-    roundWinnerName: roundWinner?.name ?? null,
+    roundWinnerTeam: room.roundWinnerTeam,
+    roundWinnerName:
+      room.roundWinnerTeam !== null
+        ? `Equipo ${room.roundWinnerTeam}`
+        : (roundWinner?.name ?? null),
     roundWinReason: room.roundWinReason,
     matchWinnerId: room.matchWinnerId,
-    matchWinnerName: matchWinner?.name ?? null,
+    matchWinnerTeam: room.matchWinnerTeam,
+    matchWinnerName:
+      room.matchWinnerTeam !== null
+        ? `Equipo ${room.matchWinnerTeam}`
+        : (matchWinner?.name ?? null),
     revealedCharacters: isRevealedPhase
       ? room.players
           .filter((p) => p.assignedCharacter !== null)
@@ -509,6 +606,17 @@ export function handleDueloAction(
       break;
     }
 
+    case "switch_team": {
+      if (room.phase !== "lobby") {
+        throw new DueloRoomError(
+          "Solo puedes cambiar de equipo desde el lobby.",
+          409
+        );
+      }
+      me.team = action.team ?? (me.team === "A" ? "B" : "A");
+      break;
+    }
+
     case "start_match": {
       if (!me.isCreator) {
         throw new DueloRoomError(
@@ -529,18 +637,31 @@ export function handleDueloAction(
         room.wordPool = action.wordPool;
       }
 
-      if (room.players.length !== 2) {
+      if (room.players.length < 2) {
         throw new DueloRoomError(
-          "Esperando a que se una el segundo jugador.",
+          "Esperando al menos 2 jugadores.",
           400
         );
+      }
+      if (room.config.playMode === "teams") {
+        const hasA = room.players.some((p) => p.team === "A");
+        const hasB = room.players.some((p) => p.team === "B");
+        if (!hasA || !hasB) {
+          throw new DueloRoomError(
+            "Para jugar por equipos debe haber al menos 1 jugador en Equipo A y 1 en Equipo B.",
+            400
+          );
+        }
       }
 
       for (const p of room.players) {
         p.score = 0;
         p.wrongGuessesThisRound = 0;
+        p.eliminatedThisRound = false;
       }
+      room.teamScores = { A: 0, B: 0 };
       room.matchWinnerId = null;
+      room.matchWinnerTeam = null;
       startNewRound(room, 1);
       break;
     }
@@ -590,8 +711,14 @@ export function handleDueloAction(
       if (room.phase !== "playing") {
         throw new DueloRoomError("La ronda ya terminó.", 409);
       }
-      if (!opponent) {
-        throw new DueloRoomError("Falta el segundo jugador.", 409);
+      if (room.players.length < 2) {
+        throw new DueloRoomError("Falta otro jugador.", 409);
+      }
+      if (me.eliminatedThisRound) {
+        throw new DueloRoomError(
+          "Agotaste tus intentos en esta ronda.",
+          409
+        );
       }
       const guessText = action.guessText.trim().slice(0, 60);
       if (guessText.length < 2) {
@@ -600,7 +727,8 @@ export function handleDueloAction(
 
       const targetCharacter =
         room.config.visibilityMode === "own_secret"
-          ? opponent.assignedCharacter
+          ? getTargetForOwnSecret(room, me).targetPlayer?.assignedCharacter ??
+            null
           : me.assignedCharacter;
 
       if (!targetCharacter) {
@@ -621,22 +749,42 @@ export function handleDueloAction(
         finishRound(room, me, "guessed");
       } else {
         me.wrongGuessesThisRound += 1;
-        room.turnPlayerId = opponent.id;
+        if (opponent) {
+          room.turnPlayerId = opponent.id;
+        }
         if (
           room.config.maxWrongGuesses > 0 &&
           me.wrongGuessesThisRound >= room.config.maxWrongGuesses
         ) {
-          finishRound(room, opponent, "opponent_out_of_guesses");
+          me.eliminatedThisRound = true;
+          const active = room.players.filter((p) => !p.eliminatedThisRound);
+          if (room.config.playMode === "teams") {
+            const activeA = active.filter((p) => p.team === "A");
+            const activeB = active.filter((p) => p.team === "B");
+            if (activeA.length === 0 && activeB.length > 0) {
+              finishRound(room, activeB[0], "opponent_out_of_guesses");
+            } else if (activeB.length === 0 && activeA.length > 0) {
+              finishRound(room, activeA[0], "opponent_out_of_guesses");
+            }
+          } else if (active.length === 1) {
+            finishRound(room, active[0], "opponent_out_of_guesses");
+          }
         }
       }
       break;
     }
 
     case "concede_round": {
-      if (room.phase !== "playing" || !opponent) {
+      if (room.phase !== "playing") {
         throw new DueloRoomError("No hay una ronda activa.", 409);
       }
-      finishRound(room, opponent, "conceded");
+      const winner = action.winnerId
+        ? room.players.find((p) => p.id === action.winnerId)
+        : opponent;
+      if (!winner || winner.id === me.id) {
+        throw new DueloRoomError("Selecciona a quién otorgar la ronda.", 400);
+      }
+      finishRound(room, winner, "conceded");
       break;
     }
 
@@ -660,13 +808,41 @@ export function handleDueloAction(
       room.questions = [];
       room.guesses = [];
       room.roundWinnerId = null;
+      room.roundWinnerTeam = null;
       room.roundWinReason = null;
       room.matchWinnerId = null;
+      room.matchWinnerTeam = null;
+      room.teamScores = { A: 0, B: 0 };
       room.turnPlayerId = null;
       for (const p of room.players) {
         p.score = 0;
         p.wrongGuessesThisRound = 0;
+        p.eliminatedThisRound = false;
         p.assignedCharacter = null;
+      }
+      break;
+    }
+
+    case "kick_player": {
+      if (!me.isCreator) {
+        throw new DueloRoomError(
+          "Solo el creador puede expulsar jugadores.",
+          403
+        );
+      }
+      if (action.targetId === me.id) {
+        throw new DueloRoomError("No puedes expulsarte a ti mismo.", 400);
+      }
+      room.players = room.players.filter((p) => p.id !== action.targetId);
+      if (room.players.length < 2) {
+        room.phase = "lobby";
+        room.round = 0;
+        room.questions = [];
+        room.guesses = [];
+        room.roundWinnerId = null;
+        room.roundWinnerTeam = null;
+        room.matchWinnerId = null;
+        room.matchWinnerTeam = null;
       }
       break;
     }
@@ -678,39 +854,39 @@ export function handleDueloAction(
           403
         );
       }
-      const oppIdx = room.players.findIndex((p) => !p.isCreator);
-      if (oppIdx !== -1) {
-        room.players.splice(oppIdx, 1);
-      }
+      room.players = room.players.filter((p) => p.isCreator);
       room.phase = "lobby";
       room.round = 0;
       room.questions = [];
       room.guesses = [];
       room.roundWinnerId = null;
+      room.roundWinnerTeam = null;
       room.roundWinReason = null;
       room.matchWinnerId = null;
+      room.matchWinnerTeam = null;
+      room.teamScores = { A: 0, B: 0 };
       room.turnPlayerId = null;
       me.score = 0;
       me.wrongGuessesThisRound = 0;
+      me.eliminatedThisRound = false;
       me.assignedCharacter = null;
       break;
     }
 
     case "leave": {
-      if (me.isCreator && room.players.length === 1) {
+      if (room.players.length === 1) {
         rooms.delete(room.code);
         listeners.delete(room.code);
         return { left: true };
       }
       room.players.splice(playerIdx, 1);
-      if (room.players.length === 1) {
+      if (!room.players.some((p) => p.isCreator) && room.players.length > 0) {
         room.players[0].isCreator = true;
-        room.players[0].score = 0;
-        room.players[0].wrongGuessesThisRound = 0;
-        room.players[0].assignedCharacter = null;
       }
-      room.phase = "lobby";
-      room.round = 0;
+      if (room.players.length < 2) {
+        room.phase = "lobby";
+        room.round = 0;
+      }
       notifyRoom(room);
       return { left: true };
     }

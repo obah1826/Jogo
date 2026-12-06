@@ -210,8 +210,10 @@ function pickRandomCharacter(room: ServerSubastaRoom): SubastaCharacter {
   return picked;
 }
 
+const MAX_SUBASTA_PLAYERS = 6;
+
 function getSoloClaimPlayer(room: ServerSubastaRoom): ServerSubastaPlayer | null {
-  if (room.players.length !== 2) return null;
+  if (room.players.length < 2) return null;
   const incomplete = room.players.filter(
     (p) => p.picks.length < room.config.teamSize
   );
@@ -219,10 +221,32 @@ function getSoloClaimPlayer(room: ServerSubastaRoom): ServerSubastaPlayer | null
   return null;
 }
 
+function findNextActiveBidder(
+  room: ServerSubastaRoom,
+  fromPlayerId: string
+): string | null {
+  const n = room.players.length;
+  if (n === 0) return null;
+  const startIdx = Math.max(
+    0,
+    room.players.findIndex((p) => p.id === fromPlayerId)
+  );
+  for (let offset = 1; offset <= n; offset++) {
+    const candidate = room.players[(startIdx + offset) % n];
+    if (
+      candidate.picks.length < room.config.teamSize &&
+      !candidate.passedThisRound
+    ) {
+      return candidate.id;
+    }
+  }
+  return null;
+}
+
 function startAuctionRound(room: ServerSubastaRoom, roundNumber: number) {
-  if (room.players.length !== 2) {
+  if (room.players.length < 2) {
     throw new SubastaRoomError(
-      "Se necesitan exactamente 2 jugadores en la sala.",
+      "Se necesitan al menos 2 jugadores en la sala.",
       400
     );
   }
@@ -254,7 +278,11 @@ function startAuctionRound(room: ServerSubastaRoom, roundNumber: number) {
   if (solo) {
     room.turnPlayerId = solo.id;
   } else {
-    room.turnPlayerId = room.players[(roundNumber - 1) % 2].id;
+    const eligible = room.players.filter(
+      (p) => p.picks.length < room.config.teamSize
+    );
+    room.turnPlayerId =
+      eligible[(roundNumber - 1) % Math.max(1, eligible.length)]?.id ?? null;
   }
 }
 
@@ -309,23 +337,25 @@ function buildPlayerView(
   room: ServerSubastaRoom,
   player: ServerSubastaPlayer
 ): SubastaPlayerView {
-  const opponentRaw = room.players.find((p) => p.id !== player.id) ?? null;
+  const creator = room.players.find((p) => p.isCreator) ?? room.players[0];
+  const playersPublic: SubastaPlayerPublic[] = room.players.map((p) => ({
+    id: p.id,
+    name: p.name,
+    budget: p.budget,
+    picks: [...p.picks],
+    isCreator: p.isCreator,
+    isMe: p.id === player.id,
+    hasSubmittedSecretBid: p.secretBid !== null,
+    hasPassedThisRound: p.passedThisRound,
+    needsMorePicks: p.picks.length < room.config.teamSize,
+  }));
 
-  const opponent: SubastaPlayerPublic | null = opponentRaw
-    ? {
-        id: opponentRaw.id,
-        name: opponentRaw.name,
-        budget: opponentRaw.budget,
-        picks: [...opponentRaw.picks],
-        isCreator: opponentRaw.isCreator,
-        hasSubmittedSecretBid: opponentRaw.secretBid !== null,
-        hasPassedThisRound: opponentRaw.passedThisRound,
-      }
-    : null;
+  const opponent = playersPublic.find((p) => p.id !== player.id) ?? null;
 
   const highestBidder = room.players.find(
     (p) => p.id === room.highestBidderId
   );
+  const turnPlayer = room.players.find((p) => p.id === room.turnPlayerId);
   const soloPlayer = getSoloClaimPlayer(room);
 
   return {
@@ -335,6 +365,7 @@ function buildPlayerView(
     themeLabel: room.themeLabel,
     wordPoolCount: room.wordPool.length,
     config: { ...room.config },
+    creatorName: creator?.name ?? player.name,
     me: {
       id: player.id,
       name: player.name,
@@ -346,9 +377,11 @@ function buildPlayerView(
       hasPassedThisRound: player.passedThisRound,
       needsMorePicks: player.picks.length < room.config.teamSize,
     },
+    players: playersPublic,
     opponent,
     currentCharacter: room.currentCharacter,
     turnPlayerId: room.turnPlayerId,
+    turnPlayerName: turnPlayer?.name ?? null,
     highestBid: room.highestBid,
     highestBidderId: room.highestBidderId,
     highestBidderName: highestBidder?.name ?? null,
@@ -452,8 +485,11 @@ export function joinSubastaRoom(
     }
   }
 
-  if (room.players.length >= 2) {
-    throw new SubastaRoomError("La sala 1v1 ya está completa (2/2).", 409);
+  if (room.players.length >= MAX_SUBASTA_PLAYERS) {
+    throw new SubastaRoomError(
+      `La sala ya alcanzó el máximo de ${MAX_SUBASTA_PLAYERS} jugadores.`,
+      409
+    );
   }
 
   const name = rawName.trim().slice(0, 20);
@@ -604,9 +640,9 @@ export function handleSubastaAction(
           403
         );
       }
-      if (room.players.length !== 2) {
+      if (room.players.length < 2) {
         throw new SubastaRoomError(
-          "Esperando al segundo jugador para iniciar la subasta 1v1.",
+          "Se necesitan al menos 2 jugadores para iniciar la subasta.",
           400
         );
       }
@@ -653,22 +689,23 @@ export function handleSubastaAction(
       player.secretBid = rawAmount;
       player.secretBidAt = Date.now();
 
-      const p1 = room.players[0];
-      const p2 = room.players[1];
-      if (p1 && p2 && p1.secretBid !== null && p2.secretBid !== null) {
-        const b1 = p1.secretBid;
-        const b2 = p2.secretBid;
-        if (b1 === 0 && b2 === 0) {
+      const eligible = room.players.filter(
+        (p) => p.picks.length < room.config.teamSize
+      );
+      if (eligible.length > 0 && eligible.every((p) => p.secretBid !== null)) {
+        const maxBid = Math.max(...eligible.map((p) => p.secretBid ?? 0));
+        if (maxBid === 0) {
           concludeRound(room, null, 0, "all_passed");
-        } else if (b1 > b2) {
-          concludeRound(room, p1, b1, "highest_bid");
-        } else if (b2 > b1) {
-          concludeRound(room, p2, b2, "highest_bid");
         } else {
-          const t1 = p1.secretBidAt ?? 0;
-          const t2 = p2.secretBidAt ?? 0;
-          const winner = t1 <= t2 ? p1 : p2;
-          concludeRound(room, winner, b1, "tie_fastest");
+          const contenders = eligible.filter((p) => p.secretBid === maxBid);
+          if (contenders.length === 1) {
+            concludeRound(room, contenders[0], maxBid, "highest_bid");
+          } else {
+            contenders.sort(
+              (a, b) => (a.secretBidAt ?? 0) - (b.secretBidAt ?? 0)
+            );
+            concludeRound(room, contenders[0], maxBid, "tie_fastest");
+          }
         }
       }
 
@@ -715,11 +752,16 @@ export function handleSubastaAction(
       room.highestBidderId = player.id;
       player.passedThisRound = false;
 
-      const opponent = room.players.find((p) => p.id !== player.id);
-      if (!opponent || opponent.passedThisRound) {
+      const othersActive = room.players.filter(
+        (p) =>
+          p.id !== player.id &&
+          p.picks.length < room.config.teamSize &&
+          !p.passedThisRound
+      );
+      if (othersActive.length === 0) {
         concludeRound(room, player, rawAmount, "opponent_passed");
       } else {
-        room.turnPlayerId = opponent.id;
+        room.turnPlayerId = findNextActiveBidder(room, player.id);
       }
 
       notifyRoom(room);
@@ -735,14 +777,29 @@ export function handleSubastaAction(
       }
 
       player.passedThisRound = true;
-      const opponent = room.players.find((p) => p.id !== player.id);
+      const remainingActive = room.players.filter(
+        (p) =>
+          p.picks.length < room.config.teamSize && !p.passedThisRound
+      );
+      const highestBidder = room.highestBidderId
+        ? room.players.find((p) => p.id === room.highestBidderId)
+        : null;
 
-      if (room.highestBidderId && opponent && room.highestBidderId === opponent.id) {
-        concludeRound(room, opponent, room.highestBid, "opponent_passed");
-      } else if (opponent && !opponent.passedThisRound) {
-        room.turnPlayerId = opponent.id;
-      } else {
+      if (
+        highestBidder &&
+        remainingActive.length === 1 &&
+        remainingActive[0].id === highestBidder.id
+      ) {
+        concludeRound(
+          room,
+          highestBidder,
+          room.highestBid,
+          "opponent_passed"
+        );
+      } else if (remainingActive.length === 0) {
         concludeRound(room, null, 0, "all_passed");
+      } else {
+        room.turnPlayerId = findNextActiveBidder(room, player.id);
       }
 
       notifyRoom(room);
@@ -816,8 +873,8 @@ export function handleSubastaAction(
           403
         );
       }
-      if (room.players.length !== 2) {
-        throw new SubastaRoomError("Se necesitan 2 jugadores.", 400);
+      if (room.players.length < 2) {
+        throw new SubastaRoomError("Se necesitan al menos 2 jugadores.", 400);
       }
       resetPlayersForMatch(room);
       startAuctionRound(room, 1);
@@ -839,6 +896,27 @@ export function handleSubastaAction(
       room.highestBid = 0;
       room.highestBidderId = null;
       resetPlayersForMatch(room);
+      notifyRoom(room);
+      return buildPlayerView(room, player);
+    }
+
+    case "kick_player": {
+      if (!player.isCreator) {
+        throw new SubastaRoomError(
+          "Solo el anfitrión puede expulsar jugadores.",
+          403
+        );
+      }
+      if (action.targetId === player.id) {
+        throw new SubastaRoomError("No puedes expulsarte a ti mismo.", 400);
+      }
+      room.players = room.players.filter((p) => p.id !== action.targetId);
+      if (room.players.length < 2) {
+        room.phase = "lobby";
+        room.round = 0;
+        room.currentCharacter = null;
+        resetPlayersForMatch(room);
+      }
       notifyRoom(room);
       return buildPlayerView(room, player);
     }

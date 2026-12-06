@@ -1,6 +1,8 @@
 export type DueloPhase = "lobby" | "playing" | "round_over" | "match_over";
 
 export type DueloVisibilityMode = "own_secret" | "headband";
+export type DueloPlayMode = "ffa" | "teams";
+export type DueloTeamId = "A" | "B";
 
 export interface DueloCharacter {
   id: string;
@@ -12,6 +14,7 @@ export interface DueloCharacter {
 
 export interface DueloConfig {
   visibilityMode: DueloVisibilityMode;
+  playMode: DueloPlayMode;
   targetWins: 1 | 2 | 3;
   maxWrongGuesses: 0 | 1 | 3;
   showFranchiseHint: boolean;
@@ -22,7 +25,17 @@ export interface DueloPlayerPublic {
   name: string;
   score: number;
   wrongGuessesThisRound: number;
+  team: DueloTeamId;
+  eliminatedThisRound: boolean;
   isCreator: boolean;
+  isMe?: boolean;
+}
+
+export interface DueloVisibleCard {
+  playerId: string;
+  playerName: string;
+  team: DueloTeamId;
+  character: DueloCharacter;
 }
 
 export interface DueloQuestionEntry {
@@ -55,9 +68,13 @@ export interface DueloSelfView {
   name: string;
   score: number;
   wrongGuessesThisRound: number;
+  team: DueloTeamId;
+  eliminatedThisRound: boolean;
   isCreator: boolean;
   visibleCharacter: DueloCharacter | null;
   visibleOwner: "mine" | "opponent" | null;
+  visibleCards: DueloVisibleCard[];
+  targetPlayerName: string | null;
   targetFranchiseHint: string | null;
 }
 
@@ -68,15 +85,20 @@ export interface DueloPlayerView {
   themeLabel: string;
   wordPoolCount: number;
   config: DueloConfig;
+  creatorName: string;
   me: DueloSelfView;
+  players: DueloPlayerPublic[];
   opponent: DueloPlayerPublic | null;
+  teamScores: { A: number; B: number } | null;
   turnPlayerId: string | null;
   questions: DueloQuestionEntry[];
   guesses: DueloGuessAttempt[];
   roundWinnerId: string | null;
+  roundWinnerTeam: DueloTeamId | null;
   roundWinnerName: string | null;
   roundWinReason: "guessed" | "conceded" | "opponent_out_of_guesses" | null;
   matchWinnerId: string | null;
+  matchWinnerTeam: DueloTeamId | null;
   matchWinnerName: string | null;
   revealedCharacters: DueloRevealedAssignment[];
   updatedAt: number;
@@ -89,6 +111,7 @@ export type DueloActionPayload =
       themeLabel?: string;
       wordPool?: DueloCharacter[];
     }
+  | { type: "switch_team"; team?: DueloTeamId }
   | {
       type: "start_match";
       config?: Partial<DueloConfig>;
@@ -102,8 +125,9 @@ export type DueloActionPayload =
       answer: "yes" | "no" | "maybe";
     }
   | { type: "submit_guess"; guessText: string }
-  | { type: "concede_round" }
+  | { type: "concede_round"; winnerId?: string }
   | { type: "next_round" }
   | { type: "reset_to_lobby" }
   | { type: "kick_opponent" }
+  | { type: "kick_player"; targetId: string }
   | { type: "leave" };

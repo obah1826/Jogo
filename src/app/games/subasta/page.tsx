@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
 import { PartyGameBanner } from "@/components/party/PartyGameBanner";
+import { useParty } from "@/components/party/PartyProvider";
 import {
   setClientStorageItem,
   useClientStorageItem,
@@ -23,6 +24,7 @@ interface SavedSubastaSession {
 
 export default function SubastaHubPage() {
   const router = useRouter();
+  const { party } = useParty();
   const [creatorName, setCreatorName] = useState("");
   const [joinCode, setJoinCode] = useState("");
   const [isCreating, setIsCreating] = useState(false);
@@ -36,7 +38,12 @@ export default function SubastaHubPage() {
   if (savedSessionRaw) {
     try {
       const parsed = JSON.parse(savedSessionRaw) as SavedSubastaSession;
-      if (parsed?.code) savedSession = parsed;
+      if (
+        parsed?.code &&
+        (!party || party.activeLaunch?.roomCode === parsed.code)
+      ) {
+        savedSession = parsed;
+      }
     } catch {
       savedSession = null;
     }

@@ -283,6 +283,7 @@ function HigherLowerRoomContent() {
   };
 
   const categoryMeta = getCategoryMeta(room.config.categoryId);
+  const canStart = room.players.length >= 2;
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
@@ -350,55 +351,87 @@ function HigherLowerRoomContent() {
                   <div className="flex items-center gap-2">
                     <Swords className="h-4 w-4 text-[#2563EB]" />
                     <h2 className="text-sm font-semibold text-[#09090B]">
-                      Jugadores (1v1)
+                      Jugadores (1v1v1… / Equipos)
                     </h2>
                   </div>
                   <span className="rounded-full bg-[#F8FAFC] px-2.5 py-0.5 text-xs font-semibold text-[#09090B]">
-                    {room.opponent ? "2 / 2" : "1 / 2"}
+                    {room.players.length} / 12
                   </span>
                 </div>
 
-                <div className="mt-3 space-y-2.5">
-                  <div className="flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50/40 px-3.5 py-2.5">
-                    <span className="text-sm font-semibold text-[#09090B]">
-                      {room.me.name} (Tú)
-                    </span>
-                    <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#2563EB]">
-                      Listo
-                    </span>
-                  </div>
-
-                  {room.opponent ? (
-                    <div className="flex items-center justify-between rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3.5 py-2.5">
-                      <span className="text-sm font-semibold text-[#09090B]">
-                        {room.opponent.name}
-                      </span>
+                <div className="mt-3 max-h-64 space-y-2 overflow-y-auto pr-1">
+                  {room.players.map((p) => (
+                    <div
+                      key={p.id}
+                      className={`flex items-center justify-between rounded-lg border px-3.5 py-2 ${
+                        p.isMe
+                          ? "border-blue-200 bg-blue-50/40"
+                          : "border-zinc-200 bg-[#F8FAFC]"
+                      }`}
+                    >
                       <div className="flex items-center gap-2">
-                        <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-                          Conectado
+                        <span className="text-sm font-semibold text-[#09090B]">
+                          {p.name}
+                          {p.isMe ? " (Tú)" : ""}
                         </span>
-                        {room.me.isCreator ? (
+                        {p.isCreator ? (
+                          <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-semibold text-[#71717A]">
+                            Anfitrión
+                          </span>
+                        ) : null}
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        {room.config.playMode === "teams" ? (
+                          <button
+                            type="button"
+                            disabled={!p.isMe || isActing}
+                            onClick={() => sendAction({ type: "switch_team" })}
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+                              p.team === "A"
+                                ? "bg-blue-50 text-[#2563EB] border border-blue-200"
+                                : "bg-amber-50 text-amber-800 border border-amber-200"
+                            } ${p.isMe ? "hover:opacity-80 cursor-pointer" : "cursor-default"}`}
+                            title={
+                              p.isMe ? "Clic para cambiar de equipo" : undefined
+                            }
+                          >
+                            Equipo {p.team}
+                          </button>
+                        ) : (
+                          <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                            Listo
+                          </span>
+                        )}
+
+                        {room.me.isCreator && !p.isMe ? (
                           <button
                             type="button"
                             onClick={() =>
-                              sendAction({ type: "kick_opponent" })
+                              sendAction({
+                                type: "kick_player",
+                                targetId: p.id,
+                              })
                             }
                             className="rounded p-1 text-zinc-400 hover:bg-red-50 hover:text-red-600"
+                            title="Expulsar jugador"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         ) : null}
                       </div>
                     </div>
-                  ) : (
+                  ))}
+
+                  {room.players.length < 2 ? (
                     <div className="rounded-lg border border-dashed border-zinc-300 bg-[#F8FAFC] px-3.5 py-4 text-center text-xs text-[#71717A]">
-                      Esperando rival con el código{" "}
+                      Esperando jugadores con el código{" "}
                       <strong className="font-mono text-[#09090B]">
                         {room.code}
                       </strong>
                       …
                     </div>
-                  )}
+                  ) : null}
                 </div>
               </div>
 
@@ -406,7 +439,7 @@ function HigherLowerRoomContent() {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-xs font-medium text-[#71717A]">
-                      Invitar rival
+                      Invitar jugadores
                     </p>
                     <p className="mt-1 font-mono text-3xl font-bold tracking-[0.2em] text-[#09090B]">
                       {room.code}
@@ -431,7 +464,7 @@ function HigherLowerRoomContent() {
                   </button>
                 </div>
 
-                {!room.opponent ? (
+                {room.players.length < 12 ? (
                   <div className="mt-4 flex flex-col items-center rounded-xl border border-zinc-100 bg-[#F8FAFC] p-3">
                     {qrDataUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -480,39 +513,71 @@ function HigherLowerRoomContent() {
                 })}
               </div>
 
-              <div className="mt-5">
-                <label className="block text-xs font-medium text-[#71717A]">
-                  Vidas por Jugador
-                </label>
-                <div className="mt-1.5 grid grid-cols-2 gap-2">
-                  {([1, 3] as const).map((lives) => (
-                    <button
-                      key={lives}
-                      type="button"
-                      disabled={!room.me.isCreator}
-                      onClick={() => updateConfig({ lives })}
-                      className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
-                        room.config.lives === lives
-                          ? "border-[#2563EB] bg-blue-50 text-[#2563EB]"
-                          : "border-zinc-200 bg-white text-[#09090B] hover:bg-zinc-50"
-                      } disabled:cursor-default`}
-                    >
-                      {lives === 1 ? "1 vida (Muerte súbita)" : "3 vidas"}
-                    </button>
-                  ))}
+              <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-medium text-[#71717A]">
+                    Modalidad
+                  </label>
+                  <div className="mt-1.5 grid grid-cols-2 gap-2">
+                    {(
+                      [
+                        { id: "ffa", label: "Todos vs Todos" },
+                        { id: "teams", label: "Equipos A vs B" },
+                      ] as const
+                    ).map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        disabled={!room.me.isCreator}
+                        onClick={() => updateConfig({ playMode: m.id })}
+                        className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+                          room.config.playMode === m.id
+                            ? "border-[#2563EB] bg-blue-50 text-[#2563EB]"
+                            : "border-zinc-200 bg-white text-[#09090B] hover:bg-zinc-50"
+                        } disabled:cursor-default`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#71717A]">
+                    Vidas por Jugador
+                  </label>
+                  <div className="mt-1.5 grid grid-cols-2 gap-2">
+                    {([1, 3] as const).map((lives) => (
+                      <button
+                        key={lives}
+                        type="button"
+                        disabled={!room.me.isCreator}
+                        onClick={() => updateConfig({ lives })}
+                        className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+                          room.config.lives === lives
+                            ? "border-[#2563EB] bg-blue-50 text-[#2563EB]"
+                            : "border-zinc-200 bg-white text-[#09090B] hover:bg-zinc-50"
+                        } disabled:cursor-default`}
+                      >
+                        {lives === 1 ? "1 vida (Muerte súbita)" : "3 vidas"}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 
               {room.me.isCreator ? (
                 <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-4">
                   <span className="text-xs text-[#71717A]">
-                    {!room.opponent
-                      ? "Esperando al segundo jugador…"
-                      : "Todo listo para competir."}
+                    {!canStart
+                      ? "Esperando al menos 2 jugadores…"
+                      : room.config.playMode === "teams"
+                        ? "Equipos listos (toca tu etiqueta para cambiar de equipo)."
+                        : `${room.players.length} jugadores listos para competir.`}
                   </span>
                   <button
                     type="button"
-                    disabled={isActing || !room.opponent}
+                    disabled={isActing || !canStart}
                     onClick={() => sendAction({ type: "start_match" })}
                     className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
                   >
@@ -522,7 +587,7 @@ function HigherLowerRoomContent() {
                 </div>
               ) : (
                 <p className="mt-5 border-t border-zinc-100 pt-4 text-center text-xs text-[#71717A]">
-                  Esperando a que {room.opponent?.name} inicie la partida…
+                  Esperando a que {room.creatorName} inicie la partida…
                 </p>
               )}
             </div>
@@ -532,40 +597,58 @@ function HigherLowerRoomContent() {
         {/* PLAYING */}
         {room.phase === "playing" ? (
           <div className="space-y-4">
-            {/* Live Rival Progress Bar */}
-            {room.opponent ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-xs shadow-sm">
-                <span className="text-[#71717A]">
-                  Rival:{" "}
-                  <strong className="text-[#09090B]">
-                    {room.opponent.name}
-                  </strong>
-                </span>
-                <div className="flex items-center gap-4">
-                  <span>
-                    Mejor racha:{" "}
-                    <strong className="font-mono text-[#09090B]">
-                      {room.opponent.bestStreak}
-                    </strong>
+            {/* Live Leaderboard Strip */}
+            <div className="rounded-xl border border-zinc-200 bg-white px-4 py-3 shadow-sm">
+              {room.teamScores ? (
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 pb-2 text-xs">
+                  <span className="font-semibold text-[#2563EB]">
+                    Equipo A: {room.teamScores.A.totalBestStreak} racha acumulada
                   </span>
-                  <span>
-                    Racha actual:{" "}
-                    <strong className="font-mono text-[#2563EB]">
-                      {room.opponent.currentStreak}
-                    </strong>
-                  </span>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 font-semibold ${
-                      room.opponent.finished
-                        ? "bg-zinc-100 text-[#71717A]"
-                        : "bg-emerald-50 text-emerald-700"
-                    }`}
-                  >
-                    {room.opponent.finished ? "Terminó" : "Jugando…"}
+                  <span className="font-semibold text-amber-700">
+                    Equipo B: {room.teamScores.B.totalBestStreak} racha acumulada
                   </span>
                 </div>
+              ) : null}
+              <div className="flex flex-wrap gap-2">
+                {room.players.map((p) => (
+                  <div
+                    key={p.id}
+                    className={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs ${
+                      p.isMe
+                        ? "border-blue-200 bg-blue-50/50"
+                        : "border-zinc-200 bg-[#F8FAFC]"
+                    }`}
+                  >
+                    {room.config.playMode === "teams" ? (
+                      <span
+                        className={`rounded px-1 text-[10px] font-bold ${
+                          p.team === "A"
+                            ? "bg-blue-100 text-[#2563EB]"
+                            : "bg-amber-100 text-amber-800"
+                        }`}
+                      >
+                        {p.team}
+                      </span>
+                    ) : null}
+                    <span className="font-semibold text-[#09090B]">
+                      {p.name}
+                    </span>
+                    <span className="font-mono text-[#2563EB]">
+                      {p.bestStreak}
+                    </span>
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                        p.finished
+                          ? "bg-zinc-200 text-[#71717A]"
+                          : "bg-emerald-50 text-emerald-700"
+                      }`}
+                    >
+                      {p.finished ? "Fin" : "En juego"}
+                    </span>
+                  </div>
+                ))}
               </div>
-            ) : null}
+            </div>
 
             {room.me.finished || !room.me.currentItem || !room.me.nextItem ? (
               <div className="rounded-xl border border-zinc-200 bg-white p-6 text-center shadow-sm">
@@ -577,8 +660,8 @@ function HigherLowerRoomContent() {
                   <strong className="text-[#2563EB]">
                     {room.me.bestStreak}
                   </strong>{" "}
-                  ({room.me.correctCount} aciertos). Esperando a que{" "}
-                  {room.opponent?.name} termine…
+                  ({room.me.correctCount} aciertos). Esperando a que los demás
+                  jugadores terminen…
                 </p>
               </div>
             ) : (
@@ -600,7 +683,7 @@ function HigherLowerRoomContent() {
 
         {/* FINISHED */}
         {room.phase === "finished" ? (
-          <div className="mx-auto max-w-xl rounded-xl border border-zinc-200 bg-white p-6 text-center shadow-sm">
+          <div className="mx-auto max-w-2xl rounded-xl border border-zinc-200 bg-white p-6 text-center shadow-sm">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700">
               <Trophy className="h-6 w-6" />
             </div>
@@ -608,40 +691,87 @@ function HigherLowerRoomContent() {
             <h1 className="mt-4 text-2xl font-bold text-[#09090B]">
               {room.isTie
                 ? "¡Empate Técnico!"
-                : room.winnerId === room.me.id
-                  ? `¡Ganaste el Duelo, ${room.me.name}!`
-                  : `¡Ganó ${room.winnerName}!`}
+                : room.winnerTeam
+                  ? `¡Ganó el ${room.winnerName}!`
+                  : room.winnerId === room.me.id
+                    ? `¡Ganaste el Duelo, ${room.me.name}!`
+                    : `¡Ganó ${room.winnerName}!`}
             </h1>
             <p className="mt-1 text-xs text-[#71717A]">
-              Criterio: racha más larga (desempate por aciertos totales).
+              Criterio: mejor racha (desempate por aciertos totales).
             </p>
 
-            <div className="mt-5 grid grid-cols-1 gap-3 text-left sm:grid-cols-2">
-              <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4">
-                <p className="text-xs font-semibold text-[#2563EB]">
-                  {room.me.name} (Tú)
-                </p>
-                <p className="mt-1 font-mono text-2xl font-bold text-[#09090B]">
-                  Racha {room.me.bestStreak}
-                </p>
-                <p className="text-xs text-[#71717A]">
-                  {room.me.correctCount} aciertos totales
-                </p>
-              </div>
-
-              {room.opponent ? (
-                <div className="rounded-xl border border-zinc-200 bg-[#F8FAFC] p-4">
-                  <p className="text-xs font-semibold text-[#71717A]">
-                    {room.opponent.name}
+            {room.teamScores ? (
+              <div className="mt-5 grid grid-cols-1 gap-3 text-left sm:grid-cols-2">
+                <div
+                  className={`rounded-xl border p-4 ${
+                    room.winnerTeam === "A"
+                      ? "border-blue-300 bg-blue-50/50"
+                      : "border-zinc-200 bg-[#F8FAFC]"
+                  }`}
+                >
+                  <p className="text-xs font-semibold text-[#2563EB]">
+                    Equipo A ({room.teamScores.A.members} jug.)
                   </p>
                   <p className="mt-1 font-mono text-2xl font-bold text-[#09090B]">
-                    Racha {room.opponent.bestStreak}
+                    Racha {room.teamScores.A.totalBestStreak}
                   </p>
                   <p className="text-xs text-[#71717A]">
-                    {room.opponent.correctCount} aciertos totales
+                    {room.teamScores.A.totalCorrect} aciertos acumulados
                   </p>
                 </div>
-              ) : null}
+                <div
+                  className={`rounded-xl border p-4 ${
+                    room.winnerTeam === "B"
+                      ? "border-amber-300 bg-amber-50/50"
+                      : "border-zinc-200 bg-[#F8FAFC]"
+                  }`}
+                >
+                  <p className="text-xs font-semibold text-amber-800">
+                    Equipo B ({room.teamScores.B.members} jug.)
+                  </p>
+                  <p className="mt-1 font-mono text-2xl font-bold text-[#09090B]">
+                    Racha {room.teamScores.B.totalBestStreak}
+                  </p>
+                  <p className="text-xs text-[#71717A]">
+                    {room.teamScores.B.totalCorrect} aciertos acumulados
+                  </p>
+                </div>
+              </div>
+            ) : null}
+
+            <div className="mt-5 space-y-2 text-left">
+              {room.players.map((p, idx) => (
+                <div
+                  key={p.id}
+                  className={`flex items-center justify-between rounded-xl border px-4 py-3 ${
+                    p.isMe
+                      ? "border-blue-200 bg-blue-50/40"
+                      : "border-zinc-200 bg-[#F8FAFC]"
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono text-sm font-bold text-[#71717A]">
+                      #{idx + 1}
+                    </span>
+                    <div>
+                      <p className="text-sm font-semibold text-[#09090B]">
+                        {p.name}
+                        {p.isMe ? " (Tú)" : ""}
+                      </p>
+                      <p className="text-[11px] text-[#71717A]">
+                        {p.correctCount} aciertos totales
+                        {room.config.playMode === "teams"
+                          ? ` · Equipo ${p.team}`
+                          : ""}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="font-mono text-lg font-bold text-[#09090B]">
+                    Racha {p.bestStreak}
+                  </p>
+                </div>
+              ))}
             </div>
 
             {room.me.isCreator ? (
@@ -667,7 +797,7 @@ function HigherLowerRoomContent() {
               </div>
             ) : (
               <p className="mt-5 text-xs text-[#71717A]">
-                Esperando a que {room.opponent?.name} inicie la revancha…
+                Esperando a que {room.creatorName} inicie la revancha…
               </p>
             )}
           </div>

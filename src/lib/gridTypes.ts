@@ -8,7 +8,8 @@ export type GridUniverseId =
   | "futbol"
   | "superheroes";
 
-export type GridMark = "X" | "O";
+export type GridMark = "X" | "O" | "▲" | "◆";
+export type GridPlayMode = "teams" | "ffa";
 
 export interface GridTagDef {
   id: string;
@@ -45,6 +46,7 @@ export type GridPhase = "lobby" | "playing" | "finished";
 
 export interface GridConfig {
   universeId: GridUniverseId;
+  playMode: GridPlayMode;
   turnSeconds: 0 | 20 | 30 | 45;
   showSuggestions: boolean;
 }
@@ -55,6 +57,7 @@ export interface GridPlayerPublic {
   mark: GridMark;
   score: number;
   isCreator: boolean;
+  isMe?: boolean;
 }
 
 export interface GridBoardData {
@@ -73,6 +76,7 @@ export interface GridPlayerView {
   phase: GridPhase;
   config: GridConfig;
   board: GridBoardData | null;
+  creatorName: string;
   me: {
     id: string;
     name: string;
@@ -80,8 +84,12 @@ export interface GridPlayerView {
     score: number;
     isCreator: boolean;
   };
+  players: GridPlayerPublic[];
   opponent: GridPlayerPublic | null;
   currentTurnMark: GridMark;
+  currentTurnPlayerId: string | null;
+  currentTurnPlayerName: string | null;
+  teamScores: { X: number; O: number } | null;
   turnEndsAt: number | null;
   winnerMark: GridMark | "DRAW" | null;
   winnerName: string | null;
@@ -97,10 +105,12 @@ export interface GridPlayerView {
 
 export type GridActionPayload =
   | { type: "update_config"; config: Partial<GridConfig> }
+  | { type: "switch_team"; mark?: "X" | "O" }
   | { type: "start_match"; config?: Partial<GridConfig> }
   | { type: "claim_cell"; row: number; col: number; answer: string }
   | { type: "pass_turn" }
   | { type: "timeout_turn" }
   | { type: "reset_to_lobby" }
   | { type: "kick_opponent" }
+  | { type: "kick_player"; targetId: string }
   | { type: "leave" };
