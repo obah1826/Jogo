@@ -601,7 +601,7 @@ export function handleTierListAction(
       if (room.phase !== "voting") {
         throw new TierListRoomError("La votación no está abierta.", 400);
       }
-      if (action.targetPlayerId === player.id) {
+      if (room.players.length > 2 && action.targetPlayerId === player.id) {
         throw new TierListRoomError(
           "No puedes votar por tu propio Tier List.",
           400

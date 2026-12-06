@@ -24,7 +24,6 @@ import {
   Play,
   RefreshCw,
   RotateCcw,
-  SkipForward,
   Sparkles,
   Swords,
   Trash2,
@@ -746,9 +745,11 @@ function SubastaRoomContent() {
                               {room.config.teamSize}.
                             </p>
                             <p className="mt-1 text-[#71717A]">
-                              Faltan {room.config.teamSize - room.me.picks.length}{" "}
-                              cupo(s) en tu equipo: puedes fichar este personaje
-                              por $0 o saltar al siguiente.
+                              Te falta(n){" "}
+                              {room.config.teamSize - room.me.picks.length}{" "}
+                              cupo(s): no puedes saltar — ¡lo que toca toca!
+                              Ficha este personaje por $0 para completar tu
+                              equipo.
                             </p>
                           </div>
 
@@ -762,18 +763,7 @@ function SubastaRoomContent() {
                               className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#18181B] px-4 py-3 text-sm font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
                             >
                               <Check className="h-4 w-4" />
-                              <span>Fichar gratis ($0)</span>
-                            </button>
-                            <button
-                              type="button"
-                              disabled={isActing}
-                              onClick={() =>
-                                sendAction({ type: "skip_solo_character" })
-                              }
-                              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-4 py-3 text-xs font-semibold text-[#09090B] hover:bg-zinc-50 disabled:opacity-50"
-                            >
-                              <SkipForward className="h-4 w-4" />
-                              <span>Saltar</span>
+                              <span>Fichar ($0) · Lo que toca toca</span>
                             </button>
                           </div>
                         </div>

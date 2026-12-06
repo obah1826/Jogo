@@ -672,7 +672,7 @@ export function handleSubastaAction(
       }
       if (getSoloClaimPlayer(room)) {
         throw new SubastaRoomError(
-          "Tu rival ya completó su equipo; usa Fichar o Saltar.",
+          "Los demás ya completaron su equipo; ficha el personaje actual.",
           400
         );
       }
@@ -727,7 +727,7 @@ export function handleSubastaAction(
       }
       if (getSoloClaimPlayer(room)) {
         throw new SubastaRoomError(
-          "Tu rival ya completó su equipo; usa Fichar o Saltar.",
+          "Los demás ya completaron su equipo; ficha el personaje actual.",
           400
         );
       }
@@ -831,19 +831,10 @@ export function handleSubastaAction(
     }
 
     case "skip_solo_character": {
-      if (room.phase !== "bidding") {
-        throw new SubastaRoomError("La subasta no está activa.", 400);
-      }
-      const solo = getSoloClaimPlayer(room);
-      if (!solo || solo.id !== player.id) {
-        throw new SubastaRoomError(
-          "Solo puedes saltar si estás completando tu equipo en solitario.",
-          400
-        );
-      }
-      room.currentCharacter = pickRandomCharacter(room);
-      notifyRoom(room);
-      return buildPlayerView(room, player);
+      throw new SubastaRoomError(
+        "Los demás ya completaron sus equipos: no puedes saltar personajes, ¡lo que toca toca!",
+        400
+      );
     }
 
     case "next_round": {

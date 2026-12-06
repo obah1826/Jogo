@@ -255,6 +255,57 @@ function TierListRoomContent() {
     return groupAssignments(room.items, room.me.assignments);
   }, [room]);
 
+  const duelStats = useMemo(() => {
+    if (!room || room.players.length !== 2 || room.items.length === 0) {
+      return null;
+    }
+    const [p1, p2] = room.players;
+    if (!p1?.tiers || !p2?.tiers) return null;
+
+    const findRank = (
+      tiers: Record<TierRank, TierListItem[]>,
+      itemId: string
+    ): TierRank | null => {
+      for (const r of TIER_RANKS) {
+        if (tiers[r]?.some((it) => it.id === itemId)) return r;
+      }
+      return null;
+    };
+
+    let totalSimilarity = 0;
+    let comparableCount = 0;
+    let biggestGap: {
+      name: string;
+      r1: TierRank;
+      r2: TierRank;
+      gap: number;
+    } | null = null;
+
+    for (const item of room.items) {
+      const r1 = findRank(p1.tiers, item.id);
+      const r2 = findRank(p2.tiers, item.id);
+      if (!r1 || !r2) continue;
+      comparableCount += 1;
+      const gap = Math.abs(TIER_RANKS.indexOf(r1) - TIER_RANKS.indexOf(r2));
+      totalSimilarity += Math.max(0, 1 - gap / 4);
+      if (!biggestGap || gap > biggestGap.gap) {
+        biggestGap = { name: item.name, r1, r2, gap };
+      }
+    }
+
+    const syncPct =
+      comparableCount > 0
+        ? Math.round((totalSimilarity / comparableCount) * 100)
+        : 0;
+
+    return {
+      p1Name: p1.name,
+      p2Name: p2.name,
+      syncPct,
+      biggestGap: biggestGap && biggestGap.gap > 0 ? biggestGap : null,
+    };
+  }, [room]);
+
   if (!tokenChecked || (playerToken && isLoading && !room)) {
     return (
       <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
@@ -851,11 +902,15 @@ function TierListRoomContent() {
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
               <div>
                 <h2 className="text-lg font-bold text-[#09090B]">
-                  Voten por el Mejor Tier List
+                  {room.players.length === 2
+                    ? "Duelo 1v1 · Elijan al ganador por consenso"
+                    : "Voten por el Mejor Tier List"}
                 </h2>
                 <p className="mt-0.5 text-xs text-[#71717A]">
-                  Criterio: {room.config.criterion} · No puedes votar por ti
-                  mismo.
+                  Criterio: {room.config.criterion} ·{" "}
+                  {room.players.length === 2
+                    ? "En 2 jugadores pueden elegir cualquiera de los 2 tableros (si coinciden, gana 2–0)."
+                    : "No puedes votar por ti mismo."}
                 </p>
               </div>
               {room.me.isCreator ? (
@@ -873,6 +928,7 @@ function TierListRoomContent() {
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {room.players.map((p) => {
                 const isSelf = p.id === room.me.id;
+                const blockSelfVote = room.players.length > 2 && isSelf;
                 const votedThis = room.me.votedForPlayerId === p.id;
                 return (
                   <div
@@ -898,7 +954,7 @@ function TierListRoomContent() {
 
                     <button
                       type="button"
-                      disabled={isSelf || isActing}
+                      disabled={blockSelfVote || isActing}
                       onClick={() => {
                         playGlobalSound("tap");
                         sendAction({
@@ -907,7 +963,7 @@ function TierListRoomContent() {
                         });
                       }}
                       className={`mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-xs font-semibold transition-colors ${
-                        isSelf
+                        blockSelfVote
                           ? "cursor-not-allowed border-zinc-200 bg-zinc-50 text-zinc-400"
                           : votedThis
                             ? "border-[#2563EB] bg-blue-50 text-[#2563EB]"
@@ -916,11 +972,13 @@ function TierListRoomContent() {
                     >
                       <Vote className="h-3.5 w-3.5" />
                       <span>
-                        {isSelf
+                        {blockSelfVote
                           ? "Tu propio tablero"
                           : votedThis
                             ? "Voto registrado"
-                            : `Votar por ${p.name}`}
+                            : isSelf
+                              ? `Votar por el mío (${p.name})`
+                              : `Votar por ${p.name}`}
                       </span>
                     </button>
                   </div>
@@ -944,6 +1002,24 @@ function TierListRoomContent() {
               <p className="mt-1 text-xs text-[#71717A]">
                 Temática: {room.themeLabel} · Criterio: {room.config.criterion}
               </p>
+
+              {duelStats ? (
+                <div className="mx-auto mt-3 inline-flex flex-wrap items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-[#F8FAFC] px-3.5 py-2 text-xs text-[#09090B]">
+                  <span>
+                    Sincronía entre tableros:{" "}
+                    <strong className="text-[#2563EB]">
+                      {duelStats.syncPct}%
+                    </strong>
+                  </span>
+                  {duelStats.biggestGap ? (
+                    <span className="text-[#71717A]">
+                      · Mayor choque: <strong>{duelStats.biggestGap.name}</strong>{" "}
+                      ({duelStats.p1Name}: {duelStats.biggestGap.r1} vs{" "}
+                      {duelStats.p2Name}: {duelStats.biggestGap.r2})
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
 
               <div className="mx-auto mt-4 flex max-w-md flex-wrap justify-center gap-2">
                 {room.players
