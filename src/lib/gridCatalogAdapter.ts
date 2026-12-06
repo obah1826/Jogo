@@ -89,11 +89,20 @@ function toGridEntity(
   };
 }
 
+function deriveCommonAnimeTags(char: CharacterEntry): string[] {
+  const extra: string[] = [];
+  if (char.role === "main") extra.push("main_cast");
+  if (char.power >= 3500) extra.push("high_power");
+  if (char.power < 2200) extra.push("tactical_power");
+  return extra;
+}
+
 export function buildNarutoGridEntities(extras: GridEntity[] = []): GridEntity[] {
   const naruto = MASTER_ANIME_BY_SUBTHEME.naruto;
   if (!naruto) return extras;
   const allowed = new Set([
     "leaf",
+    "rogue_other",
     "akatsuki",
     "uchiha",
     "kage_sannin",
@@ -104,8 +113,14 @@ export function buildNarutoGridEntities(extras: GridEntity[] = []): GridEntity[]
     "villain",
     "dark_hair",
     "light_hair",
+    "main_cast",
+    "high_power",
   ]);
-  const primary = naruto.characters.map((c) => toGridEntity("g-nr", c, allowed));
+  const primary = naruto.characters.map((c) => {
+    const extra = deriveCommonAnimeTags(c);
+    if (!c.tags.includes("leaf")) extra.push("rogue_other");
+    return toGridEntity("g-nr", c, allowed, {}, extra);
+  });
   return mergeGridEntities(primary, extras);
 }
 
@@ -122,10 +137,17 @@ export function buildDbGridEntities(extras: GridEntity[] = []): GridEntity[] {
     "golden_silver",
     "dark_hair",
     "weapon_ki",
+    "main_cast",
+    "high_power",
+    "mortal_tier",
   ]);
-  const primary = db.characters.map((c) =>
-    toGridEntity("g-db", c, allowed, { weapon: "weapon_ki" })
-  );
+  const primary = db.characters.map((c) => {
+    const extra: string[] = [];
+    if (c.role === "main") extra.push("main_cast");
+    if (c.power >= 4500) extra.push("high_power");
+    if (c.power < 2500) extra.push("mortal_tier");
+    return toGridEntity("g-db", c, allowed, { weapon: "weapon_ki" }, extra);
+  });
   return mergeGridEntities(primary, extras);
 }
 
@@ -137,15 +159,22 @@ export function buildOnePieceGridEntities(extras: GridEntity[] = []): GridEntity
     "yonko_legend",
     "marine_wg",
     "devil_fruit",
+    "no_fruit",
     "conqueror",
     "sword",
     "protag",
     "villain",
     "elemental",
+    "main_cast",
+    "high_power",
   ]);
-  const primary = op.characters.map((c) =>
-    toGridEntity("g-op", c, allowed, { weapon: "sword" })
-  );
+  const primary = op.characters.map((c) => {
+    const extra: string[] = [];
+    if (c.role === "main") extra.push("main_cast");
+    if (c.power >= 3800) extra.push("high_power");
+    if (!c.tags.includes("devil_fruit")) extra.push("no_fruit");
+    return toGridEntity("g-op", c, allowed, { weapon: "sword" }, extra);
+  });
   return mergeGridEntities(primary, extras);
 }
 
@@ -162,18 +191,23 @@ export function buildJjkKnyGridEntities(): GridEntity[] {
     "dark_hair",
     "light_hair",
     "elemental",
+    "main_cast",
+    "high_power",
+    "apprentice",
   ]);
   const list: GridEntity[] = [];
-  if (jjk) {
-    for (const c of jjk.characters) {
-      list.push(toGridEntity("g-jk", c, allowed, { weapon: "sword" }, ["jjk"]));
+  const addFor = (fran: FranchiseEntry | undefined, prefix: string, tag: string) => {
+    if (!fran) return;
+    for (const c of fran.characters) {
+      const extra = [tag];
+      if (c.role === "main") extra.push("main_cast");
+      if (c.power >= 3500) extra.push("high_power");
+      if (c.power < 2400) extra.push("apprentice");
+      list.push(toGridEntity(prefix, c, allowed, { weapon: "sword" }, extra));
     }
-  }
-  if (kny) {
-    for (const c of kny.characters) {
-      list.push(toGridEntity("g-kn", c, allowed, { weapon: "sword" }, ["kny"]));
-    }
-  }
+  };
+  addFor(jjk, "g-jk", "jjk");
+  addFor(kny, "g-kn", "kny");
   return list;
 }
 
@@ -191,6 +225,9 @@ export function buildShonenMixGridEntities(): GridEntity[] {
     "dark_hair",
     "light_hair",
     "fire_energy",
+    "main_cast",
+    "high_power",
+    "tactical_power",
   ]);
   const remapper = {
     weapon: "sword",
@@ -213,57 +250,82 @@ export function buildShonenMixGridEntities(): GridEntity[] {
     const fran = MASTER_ANIME_BY_SUBTHEME[m.subId];
     if (!fran) continue;
     for (const c of fran.characters) {
-      all.push(toGridEntity(`g-mix-${m.tag}`, c, allowed, remapper, [m.tag]));
+      all.push(
+        toGridEntity(`g-mix-${m.tag}`, c, allowed, remapper, [
+          m.tag,
+          ...deriveCommonAnimeTags(c),
+        ])
+      );
     }
   }
   return mergeGridEntities(all, []);
 }
 
-const MULTIVERSO_GROUP_BY_SUBTHEME: Record<string, "big_classic" | "new_gen" | "tactical_cult"> = {
-  // Clásicos Shōnen (los 4 grandes clásicos + clásicos pre-2010)
-  dragon_ball: "big_classic",
-  naruto: "big_classic",
-  one_piece: "big_classic",
-  bleach: "big_classic",
-  hunter_x_hunter: "big_classic",
-  fullmetal_alchemist: "big_classic",
-  saint_seiya: "big_classic",
-  inuyasha: "big_classic",
-  yugioh: "big_classic",
-  pokemon_anime: "big_classic",
+const MULTIVERSO_GROUP_BY_SUBTHEME: Record<
+  string,
+  "shonen_big3" | "modern_shonen" | "classic_90s" | "tactical_cult" | "sports_fantasy"
+> = {
+  dragon_ball: "shonen_big3",
+  naruto: "shonen_big3",
+  one_piece: "shonen_big3",
 
-  // Nueva Era / Shōnen Moderno
-  jujutsu_kaisen: "new_gen",
-  demon_slayer: "new_gen",
-  attack_on_titan: "new_gen",
-  my_hero_academia: "new_gen",
-  chainsaw_man: "new_gen",
-  one_punch_man: "new_gen",
-  tokyo_ghoul: "new_gen",
-  sword_art_online: "new_gen",
-  black_clover: "new_gen",
-  mob_psycho_100: "new_gen",
-  solo_leveling: "new_gen",
-  frieren: "new_gen",
-  haikyuu: "new_gen",
-  blue_lock: "new_gen",
+  jujutsu_kaisen: "modern_shonen",
+  demon_slayer: "modern_shonen",
+  attack_on_titan: "modern_shonen",
+  my_hero_academia: "modern_shonen",
+  chainsaw_man: "modern_shonen",
 
-  // Tácticos, Culto y Seinen
+  bleach: "classic_90s",
+  hunter_x_hunter: "classic_90s",
+  fullmetal_alchemist: "classic_90s",
+  saint_seiya: "classic_90s",
+  inuyasha: "classic_90s",
+  yugioh: "classic_90s",
+  pokemon_anime: "classic_90s",
+
   death_note: "tactical_cult",
   jojo: "tactical_cult",
   evangelion: "tactical_cult",
   cowboy_bebop: "tactical_cult",
   vinland_saga: "tactical_cult",
   code_geass: "tactical_cult",
+
+  solo_leveling: "sports_fantasy",
+  one_punch_man: "sports_fantasy",
+  mob_psycho_100: "sports_fantasy",
+  black_clover: "sports_fantasy",
+  frieren: "sports_fantasy",
+  sword_art_online: "sports_fantasy",
+  tokyo_ghoul: "sports_fantasy",
+  haikyuu: "sports_fantasy",
+  blue_lock: "sports_fantasy",
 };
+
+const LINEAGE_SOURCE_TAGS = new Set([
+  "uchiha",
+  "dojutsu",
+  "jinchuriki",
+  "saiyan",
+  "god_fusion",
+  "android_bio",
+  "devil_fruit",
+  "conqueror",
+  "elite",
+]);
 
 export function buildAnimeMultiversoGridEntities(): GridEntity[] {
   const allowed = new Set([
-    "big_classic",
-    "new_gen",
+    "shonen_big3",
+    "modern_shonen",
+    "classic_90s",
     "tactical_cult",
+    "sports_fantasy",
     "protag",
     "villain",
+    "main_cast",
+    "high_power",
+    "tactical_power",
+    "lineage_eye",
     "weapon",
     "power_energy",
     "dark_hair",
@@ -278,7 +340,11 @@ export function buildAnimeMultiversoGridEntities(): GridEntity[] {
     const groupTag = MULTIVERSO_GROUP_BY_SUBTHEME[fran.subThemeId];
     if (!groupTag) continue;
     for (const c of fran.characters) {
-      list.push(toGridEntity("g-mv", c, allowed, remapper, [groupTag]));
+      const extra = [groupTag, ...deriveCommonAnimeTags(c)];
+      if (c.tags.some((t) => LINEAGE_SOURCE_TAGS.has(t))) {
+        extra.push("lineage_eye");
+      }
+      list.push(toGridEntity("g-mv", c, allowed, remapper, extra));
     }
   }
   return mergeGridEntities(list, []);
@@ -336,13 +402,28 @@ export function buildVideojuegosGridEntities(): GridEntity[] {
     "weapon",
     "classic",
     "modern",
+    "main_cast",
+    "high_power",
+    "tactical_power",
+    "magic_power",
   ]);
   const list: GridEntity[] = [];
   for (const fran of MASTER_VIDEOGAMES as FranchiseEntry[]) {
     const groupTag = GAME_GROUP_BY_SUBTHEME[fran.subThemeId];
     if (!groupTag) continue;
     for (const c of fran.characters) {
-      list.push(toGridEntity("g-vg", c, allowed, {}, [groupTag]));
+      const extra: string[] = [groupTag];
+      if (c.role === "main") extra.push("main_cast");
+      if (c.power >= 3500) extra.push("high_power");
+      if (c.power < 2200) extra.push("tactical_power");
+      if (
+        c.tags.includes("power_energy") ||
+        c.tags.includes("elemental") ||
+        c.tags.includes("magic")
+      ) {
+        extra.push("magic_power");
+      }
+      list.push(toGridEntity("g-vg", c, allowed, {}, extra));
     }
   }
   return mergeGridEntities(list, []);

@@ -19,6 +19,7 @@ import {
 } from "./gridTypes";
 
 const MAX_GRID_PLAYERS = 8;
+const MAX_GRID_PASSES = 3;
 const FFA_MARKS: GridMark[] = ["X", "O", "▲", "◆"];
 
 interface ServerGridPlayer {
@@ -27,6 +28,7 @@ interface ServerGridPlayer {
   name: string;
   mark: GridMark;
   score: number;
+  passesUsed: number;
   isCreator: boolean;
 }
 
@@ -181,17 +183,29 @@ function syncMarksForMode(room: ServerGridRoom) {
   }
 }
 
+function shuffleIds(ids: string[]): string[] {
+  const copy = [...ids];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(0, i + 1);
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
 function buildTurnOrder(room: ServerGridRoom): string[] {
   if (room.config.playMode === "ffa") {
-    return room.players.map((p) => p.id);
+    return shuffleIds(room.players.map((p) => p.id));
   }
-  const teamX = room.players.filter((p) => p.mark === "X");
-  const teamO = room.players.filter((p) => p.mark === "O");
+  const teamX = shuffleIds(room.players.filter((p) => p.mark === "X").map((p) => p.id));
+  const teamO = shuffleIds(room.players.filter((p) => p.mark === "O").map((p) => p.id));
+  const xFirst = crypto.randomInt(0, 2) === 0;
+  const firstTeam = xFirst ? teamX : teamO;
+  const secondTeam = xFirst ? teamO : teamX;
   const order: string[] = [];
-  const rounds = Math.max(teamX.length, teamO.length);
+  const rounds = Math.max(firstTeam.length, secondTeam.length);
   for (let i = 0; i < rounds; i++) {
-    if (teamX.length > 0) order.push(teamX[i % teamX.length].id);
-    if (teamO.length > 0) order.push(teamO[i % teamO.length].id);
+    if (firstTeam.length > 0) order.push(firstTeam[i % firstTeam.length]);
+    if (secondTeam.length > 0) order.push(secondTeam[i % secondTeam.length]);
   }
   return order;
 }
@@ -260,6 +274,7 @@ export function createGridRoom(rawName: string): {
     name: cleanName,
     mark: "X",
     score: 0,
+    passesUsed: 0,
     isCreator: true,
   };
 
@@ -359,6 +374,7 @@ export function joinGridRoom(
     name: cleanName,
     mark: nextMark,
     score: 0,
+    passesUsed: 0,
     isCreator: false,
   };
 
@@ -409,6 +425,7 @@ export function getGridPlayerView(
     name: p.name,
     mark: p.mark,
     score: p.score,
+    passesLeft: Math.max(0, MAX_GRID_PASSES - p.passesUsed),
     isCreator: p.isCreator,
     isMe: p.id === me.id,
   }));
@@ -435,6 +452,7 @@ export function getGridPlayerView(
       name: me.name,
       mark: me.mark,
       score: me.score,
+      passesLeft: Math.max(0, MAX_GRID_PASSES - me.passesUsed),
       isCreator: me.isCreator,
     },
     players: playersPublic,
@@ -444,6 +462,7 @@ export function getGridPlayerView(
           name: opponent.name,
           mark: opponent.mark,
           score: opponent.score,
+          passesLeft: Math.max(0, MAX_GRID_PASSES - opponent.passesUsed),
           isCreator: opponent.isCreator,
           isMe: false,
         }
@@ -577,6 +596,9 @@ export function handleGridAction(
       room.winnerMark = null;
       room.winningLine = null;
       room.lastEvent = null;
+      for (const p of room.players) {
+        p.passesUsed = 0;
+      }
       room.turnOrder = buildTurnOrder(room);
       room.turnOrderIdx = 0;
       const firstPlayer =
@@ -716,8 +738,16 @@ export function handleGridAction(
       ) {
         throw new GridRoomError("No es tu turno.", 403);
       }
+      if (me.passesUsed >= MAX_GRID_PASSES) {
+        throw new GridRoomError(
+          `Ya agotaste tus ${MAX_GRID_PASSES} skips de turno en esta partida.`,
+          400
+        );
+      }
+      me.passesUsed += 1;
+      const left = Math.max(0, MAX_GRID_PASSES - me.passesUsed);
       room.lastEvent = {
-        text: `${me.name} pasó su turno.`,
+        text: `${me.name} pasó su turno (le ${left === 1 ? "queda" : "quedan"} ${left} ${left === 1 ? "skip" : "skips"}).`,
         ok: false,
       };
       advanceTurn(room);
@@ -743,6 +773,9 @@ export function handleGridAction(
       room.winningLine = null;
       room.usedEntityIds.clear();
       room.lastEvent = null;
+      for (const p of room.players) {
+        p.passesUsed = 0;
+      }
       break;
     }
 

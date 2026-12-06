@@ -821,6 +821,7 @@ function GridRoomContent() {
               }
               cellExamples={room.cellExamples}
               disabled={isActing}
+              passesLeft={room.me.passesLeft}
               onClaimCell={(row, col, answer) =>
                 sendAction({ type: "claim_cell", row, col, answer })
               }

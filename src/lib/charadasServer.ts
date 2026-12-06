@@ -37,6 +37,7 @@ interface ServerCharadasRoom {
   turnEndsAt: number | null;
   activeTurnLogs: CharadasTurnWordLog[];
   activeTurnPoints: number;
+  activeTurnSkipsUsed: number;
   lastTurnSummary: CharadasTurnSummary | null;
   createdAt: number;
   updatedAt: number;
@@ -60,7 +61,17 @@ globalStore.__jogoCharadasListeners = listeners;
 const ROOM_TTL_MS = 2 * 60 * 60 * 1000;
 const MAX_ROOMS = 250;
 const MAX_PLAYERS = 12;
+const MAX_CHARADAS_SKIPS_PER_TURN = 3;
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function shuffleCharadasIds(ids: string[]): string[] {
+  const copy = [...ids];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(0, i + 1);
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
 
 export class CharadasRoomError extends Error {
   status: number;
@@ -210,16 +221,23 @@ function pickNextWord(room: ServerCharadasRoom): CharadasWordItem {
 
 function buildTurnOrder(room: ServerCharadasRoom): string[] {
   if (room.config.gameMode === "individual") {
-    return room.players.map((p) => p.id);
+    return shuffleCharadasIds(room.players.map((p) => p.id));
   }
-  // Interleave Team A and Team B so teams alternate fairly
-  const teamA = room.players.filter((p) => p.team === "A");
-  const teamB = room.players.filter((p) => p.team === "B");
+  // Interleave Team A and Team B randomly on each round start
+  const teamA = shuffleCharadasIds(
+    room.players.filter((p) => p.team === "A").map((p) => p.id)
+  );
+  const teamB = shuffleCharadasIds(
+    room.players.filter((p) => p.team === "B").map((p) => p.id)
+  );
+  const aFirst = crypto.randomInt(0, 2) === 0;
+  const firstTeam = aFirst ? teamA : teamB;
+  const secondTeam = aFirst ? teamB : teamA;
   const order: string[] = [];
-  const maxLen = Math.max(teamA.length, teamB.length);
+  const maxLen = Math.max(firstTeam.length, secondTeam.length);
   for (let i = 0; i < maxLen; i++) {
-    if (teamA[i]) order.push(teamA[i].id);
-    if (teamB[i]) order.push(teamB[i].id);
+    if (firstTeam[i]) order.push(firstTeam[i]);
+    if (secondTeam[i]) order.push(secondTeam[i]);
   }
   return order;
 }
@@ -318,6 +336,7 @@ export function createCharadasRoom(rawName: string): {
     turnEndsAt: null,
     activeTurnLogs: [],
     activeTurnPoints: 0,
+    activeTurnSkipsUsed: 0,
     lastTurnSummary: null,
     createdAt: now,
     updatedAt: now,
@@ -449,6 +468,11 @@ export function getCharadasPlayerView(
       isCreator: me.isCreator,
       isCurrentActor,
       canGuess,
+      skipsLeft: Math.max(
+        0,
+        MAX_CHARADAS_SKIPS_PER_TURN - room.activeTurnSkipsUsed
+      ),
+      maxSkips: MAX_CHARADAS_SKIPS_PER_TURN,
       // Strict anti-spoiler: only the active actor receives the secret word
       currentWord:
         room.phase === "turn_active" && isCurrentActor
@@ -606,6 +630,7 @@ export function handleCharadasAction(
       room.turnEndsAt = null;
       room.activeTurnLogs = [];
       room.activeTurnPoints = 0;
+      room.activeTurnSkipsUsed = 0;
       room.lastTurnSummary = null;
       room.phase = "turn_ready";
       break;
@@ -624,6 +649,7 @@ export function handleCharadasAction(
       room.currentWord = pickNextWord(room);
       room.activeTurnLogs = [];
       room.activeTurnPoints = 0;
+      room.activeTurnSkipsUsed = 0;
       room.turnEndsAt = Date.now() + room.config.turnSeconds * 1000;
       room.phase = "turn_active";
       break;
@@ -662,6 +688,13 @@ export function handleCharadasAction(
           403
         );
       }
+      if (room.activeTurnSkipsUsed >= MAX_CHARADAS_SKIPS_PER_TURN) {
+        throw new CharadasRoomError(
+          `Máximo ${MAX_CHARADAS_SKIPS_PER_TURN} skips permitidos por turno.`,
+          400
+        );
+      }
+      room.activeTurnSkipsUsed += 1;
       if (room.currentWord) {
         room.activeTurnLogs.push({
           word: room.currentWord,
@@ -783,6 +816,7 @@ export function handleCharadasAction(
       room.turnEndsAt = null;
       room.activeTurnLogs = [];
       room.activeTurnPoints = 0;
+      room.activeTurnSkipsUsed = 0;
       room.lastTurnSummary = null;
       for (const p of room.players) {
         p.score = 0;

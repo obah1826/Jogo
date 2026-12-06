@@ -564,7 +564,8 @@
         "tags": [
           "protag",
           "power_energy",
-          "android_bio"
+          "android_bio",
+          "light_hair"
         ],
         "aliases": [
           "16",
@@ -814,7 +815,8 @@
         "description": "Elegante mano derecha de Freezer con transformación monstruosa",
         "tags": [
           "villain",
-          "power_energy"
+          "power_energy",
+          "light_hair"
         ],
         "power": 4000,
         "imageUrl": null
@@ -1074,7 +1076,8 @@
         "description": "Héroe del planeta Konats que le regaló su espada a Trunks",
         "tags": [
           "protag",
-          "weapon"
+          "weapon",
+          "light_hair"
         ],
         "power": 4600,
         "imageUrl": null
@@ -1190,7 +1193,8 @@
         "tags": [
           "protag",
           "power_energy",
-          "leaf"
+          "leaf",
+          "light_hair"
         ],
         "aliases": [
           "Sakura"
@@ -1294,7 +1298,8 @@
           "villain",
           "power_energy",
           "akatsuki",
-          "dojutsu"
+          "dojutsu",
+          "light_hair"
         ],
         "aliases": [
           "Pain",
@@ -1389,7 +1394,8 @@
           "villain",
           "power_energy",
           "kage_sannin",
-          "jinchuriki"
+          "jinchuriki",
+          "light_hair"
         ],
         "power": 4900,
         "imageUrl": null
@@ -1582,7 +1588,8 @@
         "tags": [
           "villain",
           "weapon",
-          "akatsuki"
+          "akatsuki",
+          "light_hair"
         ],
         "power": 4500,
         "imageUrl": null
@@ -1935,7 +1942,8 @@
           "protag",
           "power_energy",
           "leaf",
-          "jinchuriki"
+          "jinchuriki",
+          "light_hair"
         ],
         "aliases": [
           "Kushina"
@@ -2015,7 +2023,8 @@
         "description": "Origen del Sello Maldito capaz de absorber energía natural",
         "tags": [
           "protag",
-          "power_energy"
+          "power_energy",
+          "light_hair"
         ],
         "power": 3800,
         "imageUrl": null
@@ -2160,7 +2169,8 @@
         "tags": [
           "villain",
           "power_energy",
-          "akatsuki"
+          "akatsuki",
+          "dark_hair"
         ],
         "aliases": [
           "Zetsu",
@@ -2290,7 +2300,8 @@
         "description": "Jefe de la División de Tortura e Interrogación de Konoha",
         "tags": [
           "protag",
-          "leaf"
+          "leaf",
+          "dark_hair"
         ],
         "aliases": [
           "Ibiki"
@@ -2362,7 +2373,8 @@
           "protag",
           "weapon",
           "strawhat",
-          "conqueror"
+          "conqueror",
+          "light_hair"
         ],
         "aliases": [
           "Zoro",
@@ -2380,7 +2392,8 @@
           "protag",
           "weapon",
           "strawhat",
-          "elemental"
+          "elemental",
+          "light_hair"
         ],
         "power": 2600,
         "imageUrl": null
@@ -2465,7 +2478,8 @@
           "protag",
           "weapon",
           "power_energy",
-          "strawhat"
+          "strawhat",
+          "light_hair"
         ],
         "power": 4000,
         "imageUrl": null
@@ -2513,7 +2527,8 @@
           "protag",
           "weapon",
           "yonko_legend",
-          "conqueror"
+          "conqueror",
+          "light_hair"
         ],
         "aliases": [
           "Pelirrojo"
@@ -2586,7 +2601,8 @@
           "protag",
           "power_energy",
           "devil_fruit",
-          "conqueror"
+          "conqueror",
+          "light_hair"
         ],
         "aliases": [
           "Kid",
@@ -2691,7 +2707,8 @@
           "yonko_legend",
           "devil_fruit",
           "conqueror",
-          "elemental"
+          "elemental",
+          "light_hair"
         ],
         "aliases": [
           "Big Mom",
@@ -2889,7 +2906,8 @@
           "weapon",
           "power_energy",
           "devil_fruit",
-          "conqueror"
+          "conqueror",
+          "dark_hair"
         ],
         "aliases": [
           "Katakuri",
@@ -3127,7 +3145,8 @@
         "description": "Joven marine discípulo de Garp que sueña con ser Almirante",
         "tags": [
           "protag",
-          "marine_wg"
+          "marine_wg",
+          "light_hair"
         ],
         "aliases": [
           "Coby"
@@ -3143,7 +3162,8 @@
         "tags": [
           "protag",
           "weapon",
-          "strawhat"
+          "strawhat",
+          "light_hair"
         ],
         "aliases": [
           "Vivi",
@@ -3265,7 +3285,8 @@
         "tags": [
           "villain",
           "power_energy",
-          "devil_fruit"
+          "devil_fruit",
+          "dark_hair"
         ],
         "aliases": [
           "Moria",
@@ -3283,7 +3304,8 @@
           "protag",
           "villain",
           "power_energy",
-          "devil_fruit"
+          "devil_fruit",
+          "light_hair"
         ],
         "power": 2500,
         "imageUrl": null
@@ -3327,7 +3349,8 @@
         "tags": [
           "protag",
           "power_energy",
-          "devil_fruit"
+          "devil_fruit",
+          "light_hair"
         ],
         "aliases": [
           "Barto"
@@ -3391,7 +3414,8 @@
         "tags": [
           "protag",
           "power_energy",
-          "devil_fruit"
+          "devil_fruit",
+          "light_hair"
         ],
         "aliases": [
           "Bonney",
@@ -3428,7 +3452,8 @@
           "power_energy",
           "marine_wg",
           "devil_fruit",
-          "elemental"
+          "elemental",
+          "dark_hair"
         ],
         "power": 5300,
         "imageUrl": null
@@ -3550,7 +3575,8 @@
           "villain",
           "weapon",
           "marine_wg",
-          "devil_fruit"
+          "devil_fruit",
+          "dark_hair"
         ],
         "power": 4400,
         "imageUrl": null
@@ -3564,7 +3590,8 @@
           "protag",
           "villain",
           "power_energy",
-          "devil_fruit"
+          "devil_fruit",
+          "light_hair"
         ],
         "power": 4500,
         "imageUrl": null
@@ -3605,7 +3632,8 @@
         "description": "Recipiente de Sukuna",
         "tags": [
           "protag",
-          "power_energy"
+          "power_energy",
+          "light_hair"
         ],
         "aliases": [
           "Itadori",
@@ -3638,7 +3666,8 @@
         "tags": [
           "protag",
           "weapon",
-          "power_energy"
+          "power_energy",
+          "light_hair"
         ],
         "aliases": [
           "Nobara"
@@ -4649,7 +4678,8 @@
         "tags": [
           "protag",
           "weapon",
-          "elite"
+          "elite",
+          "light_hair"
         ],
         "aliases": [
           "Mitsuri"
@@ -4755,7 +4785,8 @@
         "tags": [
           "villain",
           "power_energy",
-          "elite"
+          "elite",
+          "light_hair"
         ],
         "aliases": [
           "Luna Superior 3"
@@ -4958,7 +4989,8 @@
           "protag",
           "weapon",
           "elite",
-          "elemental"
+          "elemental",
+          "dark_hair"
         ],
         "aliases": [
           "Urokodaki",
@@ -4975,7 +5007,8 @@
         "tags": [
           "protag",
           "weapon",
-          "elemental"
+          "elemental",
+          "light_hair"
         ],
         "power": 3000,
         "imageUrl": null
@@ -5203,7 +5236,8 @@
         "description": "Lore extendido (Modo Friki) · Demon Slayer (Kimetsu no Yaiba)",
         "tags": [
           "villain",
-          "power_energy"
+          "power_energy",
+          "dark_hair"
         ],
         "power": 2800,
         "imageUrl": null
@@ -5475,7 +5509,8 @@
         "tags": [
           "bleach_aot",
           "protag",
-          "weapon"
+          "weapon",
+          "dark_hair"
         ],
         "aliases": [
           "Jean"
@@ -5508,7 +5543,8 @@
         "tags": [
           "bleach_aot",
           "protag",
-          "weapon"
+          "weapon",
+          "dark_hair"
         ],
         "aliases": [
           "Connie"
@@ -5651,7 +5687,8 @@
         "tags": [
           "bleach_aot",
           "villain",
-          "weapon"
+          "weapon",
+          "light_hair"
         ],
         "aliases": [
           "Floch"
@@ -5995,7 +6032,8 @@
         "tags": [
           "bleach_aot",
           "protag",
-          "weapon"
+          "weapon",
+          "dark_hair"
         ],
         "aliases": [
           "Oluo"
@@ -6059,7 +6097,8 @@
         "tags": [
           "bleach_aot",
           "protag",
-          "weapon"
+          "weapon",
+          "dark_hair"
         ],
         "aliases": [
           "Moblit"
@@ -6123,7 +6162,8 @@
         "tags": [
           "protag",
           "weapon",
-          "power_energy"
+          "power_energy",
+          "light_hair"
         ],
         "aliases": [
           "Ichigo"
@@ -6297,7 +6337,8 @@
         "tags": [
           "bleach_aot",
           "protag",
-          "weapon"
+          "weapon",
+          "light_hair"
         ],
         "aliases": [
           "Renji"
@@ -6313,7 +6354,8 @@
         "tags": [
           "bleach_aot",
           "protag",
-          "power_energy"
+          "power_energy",
+          "light_hair"
         ],
         "aliases": [
           "Orihime"
@@ -6565,7 +6607,8 @@
         "tags": [
           "bleach_aot",
           "villain",
-          "power_energy"
+          "power_energy",
+          "light_hair"
         ],
         "power": 6150,
         "imageUrl": null
@@ -6904,7 +6947,8 @@
         "description": "Lore extendido (Modo Friki) · Bleach",
         "tags": [
           "bleach_aot",
-          "villain"
+          "villain",
+          "light_hair"
         ],
         "aliases": [
           "Riruka"
@@ -7027,7 +7071,8 @@
         "tags": [
           "bleach_aot",
           "villain",
-          "power_energy"
+          "power_energy",
+          "light_hair"
         ],
         "aliases": [
           "Candice"
@@ -7183,7 +7228,8 @@
           "big_classic",
           "villain",
           "weapon",
-          "power_energy"
+          "power_energy",
+          "light_hair"
         ],
         "aliases": [
           "Hisoka"
@@ -10386,7 +10432,8 @@
         "description": "Demonio del Control",
         "tags": [
           "villain",
-          "power_energy"
+          "power_energy",
+          "light_hair"
         ],
         "power": 5700,
         "imageUrl": null
@@ -11116,7 +11163,8 @@
         "tags": [
           "new_gen",
           "protag",
-          "power_energy"
+          "power_energy",
+          "light_hair"
         ],
         "power": 7850,
         "imageUrl": null
@@ -11143,7 +11191,8 @@
         "tags": [
           "weapon",
           "villain",
-          "power_energy"
+          "power_energy",
+          "light_hair"
         ],
         "aliases": [
           "Alber"
@@ -11185,7 +11234,8 @@
         "tags": [
           "new_gen",
           "villain",
-          "power_energy"
+          "power_energy",
+          "light_hair"
         ],
         "power": 7750,
         "imageUrl": null
@@ -14607,7 +14657,8 @@
         "description": "Payasos",
         "tags": [
           "devil_fruit",
-          "protag"
+          "protag",
+          "light_hair"
         ],
         "power": 4650,
         "imageUrl": null
@@ -18345,7 +18396,8 @@
         "tags": [
           "new_gen",
           "protag",
-          "weapon"
+          "weapon",
+          "light_hair"
         ],
         "power": 5700,
         "imageUrl": null

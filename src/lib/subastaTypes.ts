@@ -31,6 +31,7 @@ export interface SubastaPlayerPublic {
   name: string;
   budget: number;
   picks: SubastaPick[];
+  skipsLeft: number;
   isCreator: boolean;
   isMe?: boolean;
   hasSubmittedSecretBid: boolean;
@@ -43,6 +44,8 @@ export interface SubastaSelfView {
   name: string;
   budget: number;
   picks: SubastaPick[];
+  skipsLeft: number;
+  maxSkips: number;
   isCreator: boolean;
   mySecretBid: number | null;
   hasSubmittedSecretBid: boolean;

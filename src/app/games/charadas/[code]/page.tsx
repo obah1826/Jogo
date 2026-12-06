@@ -963,12 +963,16 @@ function CharadasRoomContent() {
                     {room.config.allowSkips ? (
                       <button
                         type="button"
-                        disabled={isActing}
+                        disabled={isActing || room.me.skipsLeft <= 0}
                         onClick={() => sendAction({ type: "skip_word" })}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2.5 text-xs font-semibold text-[#09090B] hover:bg-zinc-100"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2.5 text-xs font-semibold text-[#09090B] hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <FastForward className="h-3.5 w-3.5" />
-                        <span>Pasar palabra</span>
+                        <span>
+                          {room.me.skipsLeft > 0
+                            ? `Pasar (${room.me.skipsLeft}/${room.me.maxSkips})`
+                            : `Sin skips (0/${room.me.maxSkips})`}
+                        </span>
                       </button>
                     ) : (
                       <div />

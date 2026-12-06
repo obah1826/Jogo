@@ -17,6 +17,7 @@ interface ServerSubastaPlayer {
   name: string;
   budget: number;
   picks: SubastaPick[];
+  skipsUsed: number;
   isCreator: boolean;
   secretBid: number | null;
   secretBidAt: number | null;
@@ -32,6 +33,7 @@ interface ServerSubastaRoom {
   usedCharacterIds: Set<string>;
   config: SubastaConfig;
   players: ServerSubastaPlayer[];
+  turnOrder: string[];
   currentCharacter: SubastaCharacter | null;
   turnPlayerId: string | null;
   highestBid: number;
@@ -60,7 +62,17 @@ globalStore.__jogoSubastaListeners = listeners;
 
 const ROOM_TTL_MS = 2 * 60 * 60 * 1000;
 const MAX_ROOMS = 250;
+const MAX_SUBASTA_SKIPS = 3;
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function shuffleSubastaIds(ids: string[]): string[] {
+  const copy = [...ids];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(0, i + 1);
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
 
 export class SubastaRoomError extends Error {
   status: number;
@@ -222,18 +234,33 @@ function getSoloClaimPlayer(room: ServerSubastaRoom): ServerSubastaPlayer | null
   return null;
 }
 
+function getOrderedPlayers(room: ServerSubastaRoom): ServerSubastaPlayer[] {
+  if (room.turnOrder.length === 0) return room.players;
+  const byId = new Map(room.players.map((p) => [p.id, p]));
+  const ordered: ServerSubastaPlayer[] = [];
+  for (const id of room.turnOrder) {
+    const p = byId.get(id);
+    if (p) ordered.push(p);
+  }
+  for (const p of room.players) {
+    if (!ordered.some((o) => o.id === p.id)) ordered.push(p);
+  }
+  return ordered;
+}
+
 function findNextActiveBidder(
   room: ServerSubastaRoom,
   fromPlayerId: string
 ): string | null {
-  const n = room.players.length;
+  const ordered = getOrderedPlayers(room);
+  const n = ordered.length;
   if (n === 0) return null;
   const startIdx = Math.max(
     0,
-    room.players.findIndex((p) => p.id === fromPlayerId)
+    ordered.findIndex((p) => p.id === fromPlayerId)
   );
   for (let offset = 1; offset <= n; offset++) {
-    const candidate = room.players[(startIdx + offset) % n];
+    const candidate = ordered[(startIdx + offset) % n];
     if (
       candidate.picks.length < room.config.teamSize &&
       !candidate.passedThisRound
@@ -279,11 +306,12 @@ function startAuctionRound(room: ServerSubastaRoom, roundNumber: number) {
   if (solo) {
     room.turnPlayerId = solo.id;
   } else {
-    const eligible = room.players.filter(
+    const orderedEligible = getOrderedPlayers(room).filter(
       (p) => p.picks.length < room.config.teamSize
     );
     room.turnPlayerId =
-      eligible[(roundNumber - 1) % Math.max(1, eligible.length)]?.id ?? null;
+      orderedEligible[(roundNumber - 1) % Math.max(1, orderedEligible.length)]
+        ?.id ?? null;
   }
 }
 
@@ -344,6 +372,7 @@ function buildPlayerView(
     name: p.name,
     budget: p.budget,
     picks: [...p.picks],
+    skipsLeft: Math.max(0, MAX_SUBASTA_SKIPS - p.skipsUsed),
     isCreator: p.isCreator,
     isMe: p.id === player.id,
     hasSubmittedSecretBid: p.secretBid !== null,
@@ -372,6 +401,8 @@ function buildPlayerView(
       name: player.name,
       budget: player.budget,
       picks: [...player.picks],
+      skipsLeft: Math.max(0, MAX_SUBASTA_SKIPS - player.skipsUsed),
+      maxSkips: MAX_SUBASTA_SKIPS,
       isCreator: player.isCreator,
       mySecretBid: player.secretBid,
       hasSubmittedSecretBid: player.secretBid !== null,
@@ -430,6 +461,7 @@ export function createSubastaRoom(rawName: string): {
     name,
     budget: 1000,
     picks: [],
+    skipsUsed: 0,
     isCreator: true,
     secretBid: null,
     secretBidAt: null,
@@ -450,6 +482,7 @@ export function createSubastaRoom(rawName: string): {
       teamSize: 5,
     },
     players: [player],
+    turnOrder: [],
     currentCharacter: null,
     turnPlayerId: null,
     highestBid: 0,
@@ -518,6 +551,7 @@ export function joinSubastaRoom(
     name,
     budget: room.config.startingBudget,
     picks: [],
+    skipsUsed: 0,
     isCreator: false,
     secretBid: null,
     secretBidAt: null,
@@ -597,10 +631,12 @@ function resetPlayersForMatch(room: ServerSubastaRoom) {
   for (const p of room.players) {
     p.budget = room.config.startingBudget;
     p.picks = [];
+    p.skipsUsed = 0;
     p.secretBid = null;
     p.secretBidAt = null;
     p.passedThisRound = false;
   }
+  room.turnOrder = shuffleSubastaIds(room.players.map((p) => p.id));
   room.history = [];
   room.slotVotes = {};
   room.lastOutcome = null;
@@ -694,6 +730,15 @@ export function handleSubastaAction(
           400
         );
       }
+      if (rawAmount === 0 && player.budget > 0) {
+        if (player.skipsUsed >= MAX_SUBASTA_SKIPS) {
+          throw new SubastaRoomError(
+            `Ya agotaste tus ${MAX_SUBASTA_SKIPS} skips ($0) de personaje. Debes ofertar al menos $1.`,
+            400
+          );
+        }
+        player.skipsUsed += 1;
+      }
 
       player.secretBid = rawAmount;
       player.secretBidAt = Date.now();
@@ -783,6 +828,15 @@ export function handleSubastaAction(
       }
       if (room.turnPlayerId !== player.id) {
         throw new SubastaRoomError("No es tu turno.", 400);
+      }
+      if (room.highestBidderId === null) {
+        if (player.skipsUsed >= MAX_SUBASTA_SKIPS) {
+          throw new SubastaRoomError(
+            `Ya agotaste tus ${MAX_SUBASTA_SKIPS} skips de personaje. Haz una oferta por este personaje.`,
+            400
+          );
+        }
+        player.skipsUsed += 1;
       }
 
       player.passedThisRound = true;

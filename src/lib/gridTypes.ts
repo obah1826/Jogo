@@ -58,6 +58,7 @@ export interface GridPlayerPublic {
   name: string;
   mark: GridMark;
   score: number;
+  passesLeft: number;
   isCreator: boolean;
   isMe?: boolean;
 }
@@ -84,6 +85,7 @@ export interface GridPlayerView {
     name: string;
     mark: GridMark;
     score: number;
+    passesLeft: number;
     isCreator: boolean;
   };
   players: GridPlayerPublic[];

@@ -857,7 +857,9 @@ function SubastaRoomContent() {
                                   }`}
                                 >
                                   {preset === 0
-                                    ? "$0 (Pasar)"
+                                    ? room.me.budget > 0
+                                      ? `$0 (Skip · ${room.me.skipsLeft}/${room.me.maxSkips})`
+                                      : "$0 (Sin saldo)"
                                     : preset === room.me.budget
                                       ? `All-in ($${preset})`
                                       : `$${preset}`}
@@ -1047,14 +1049,19 @@ function SubastaRoomContent() {
 
                             <button
                               type="button"
-                              disabled={isActing}
+                              disabled={
+                                isActing ||
+                                (!room.highestBidderId && room.me.skipsLeft <= 0)
+                              }
                               onClick={() => sendAction({ type: "pass_turn" })}
-                              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-4 py-2.5 text-xs font-semibold text-[#71717A] hover:bg-zinc-50 hover:text-[#09090B]"
+                              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-4 py-2.5 text-xs font-semibold text-[#71717A] hover:bg-zinc-50 hover:text-[#09090B] disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               <span>
                                 {room.highestBidderId
                                   ? "Retirarse (ceder al rival)"
-                                  : "Pasar (no ofertar)"}
+                                  : room.me.skipsLeft > 0
+                                    ? `Pasar / skipear personaje (${room.me.skipsLeft}/${room.me.maxSkips})`
+                                    : `Sin skips disponibles (0/${room.me.maxSkips}) · Oferta por este lote`}
                               </span>
                             </button>
                           </>

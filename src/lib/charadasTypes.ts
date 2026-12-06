@@ -55,6 +55,8 @@ export interface CharadasSelfView {
   isCreator: boolean;
   isCurrentActor: boolean;
   canGuess: boolean;
+  skipsLeft: number;
+  maxSkips: number;
   currentWord: CharadasWordItem | null;
 }
 

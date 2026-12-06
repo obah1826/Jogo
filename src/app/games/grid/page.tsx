@@ -46,6 +46,7 @@ interface LocalGridGame {
   turnEndsAt: number | null;
   board: GridBoardData;
   currentTurnMark: GridMark;
+  passesUsed: { X: number; O: number };
   usedEntityIds: string[];
   winnerMark: GridMark | "DRAW" | null;
   winningLine: number[] | null;
@@ -108,6 +109,10 @@ export default function GridHubPage() {
   const startLocalGame = () => {
     if (!universeId) return;
     const board = generateValidGridBoard(universeId);
+    const buf = new Uint32Array(1);
+    crypto.getRandomValues(buf);
+    const initialMark: GridMark =
+      localMode === "solo" || buf[0] % 2 === 0 ? "X" : "O";
     setLocalGame({
       mode: localMode,
       universeId,
@@ -118,7 +123,8 @@ export default function GridHubPage() {
           ? Date.now() + turnSeconds * 1000
           : null,
       board,
-      currentTurnMark: "X",
+      currentTurnMark: initialMark,
+      passesUsed: { X: 0, O: 0 },
       usedEntityIds: [],
       winnerMark: null,
       winningLine: null,
@@ -236,8 +242,16 @@ export default function GridHubPage() {
 
   const handleLocalPass = () => {
     if (!localGame || localGame.winnerMark) return;
+    const activeMark: "X" | "O" = localGame.currentTurnMark === "O" ? "O" : "X";
+    if (localGame.passesUsed[activeMark] >= 3) return;
+    const nextPasses = {
+      ...localGame.passesUsed,
+      [activeMark]: localGame.passesUsed[activeMark] + 1,
+    };
+    const left = Math.max(0, 3 - nextPasses[activeMark]);
     setLocalGame({
       ...localGame,
+      passesUsed: nextPasses,
       currentTurnMark:
         localGame.mode === "solo"
           ? "X"
@@ -249,7 +263,7 @@ export default function GridHubPage() {
           ? Date.now() + localGame.turnSeconds * 1000
           : null,
       lastEvent: {
-        text: `Jugador ${localGame.currentTurnMark} pasó su turno.`,
+        text: `Jugador ${localGame.currentTurnMark} pasó su turno (le quedan ${left} skips).`,
         ok: false,
       },
     });
@@ -401,6 +415,17 @@ export default function GridHubPage() {
                 : undefined
             }
             cellExamples={cellExamples}
+            passesLeft={
+              localGame.mode === "pass_play"
+                ? Math.max(
+                    0,
+                    3 -
+                      localGame.passesUsed[
+                        localGame.currentTurnMark === "O" ? "O" : "X"
+                      ]
+                  )
+                : undefined
+            }
             onClaimCell={handleLocalClaim}
             onPassTurn={
               localGame.mode === "pass_play" ? handleLocalPass : undefined

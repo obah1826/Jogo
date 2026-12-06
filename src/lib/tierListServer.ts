@@ -445,6 +445,10 @@ function applyConfig(room: ServerTLRoom, partial?: Partial<TierListConfig>) {
 }
 
 function startPresentationPhase(room: ServerTLRoom) {
+  for (let i = room.players.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(0, i + 1);
+    [room.players[i], room.players[j]] = [room.players[j], room.players[i]];
+  }
   room.phase = "presenting";
   room.presenterIndex = 0;
   room.defenseEndsAt =

@@ -680,7 +680,11 @@ export function handleWavelengthAction(
       room.teamScores = { A: 0, B: 0 };
       room.history = [];
       room.lastTurnResult = null;
-      room.psychicIndex = 0;
+      for (let i = room.players.length - 1; i > 0; i--) {
+        const j = crypto.randomInt(0, i + 1);
+        [room.players[i], room.players[j]] = [room.players[j], room.players[i]];
+      }
+      room.psychicIndex = crypto.randomInt(0, room.players.length);
       setupTurn(room, 1);
       break;
     }

@@ -19,6 +19,7 @@ interface GridBoardProps {
   candidateEntries?: CandidateEntry[];
   cellExamples: string[][] | null;
   disabled?: boolean;
+  passesLeft?: number;
   onClaimCell: (row: number, col: number, answer: string) => void;
   onPassTurn?: () => void;
 }
@@ -32,6 +33,7 @@ export function GridBoard({
   candidateEntries,
   cellExamples,
   disabled = false,
+  passesLeft,
   onClaimCell,
   onPassTurn,
 }: GridBoardProps) {
@@ -237,12 +239,18 @@ export function GridBoard({
           <div className="mt-4 flex justify-end border-t border-zinc-100 pt-3">
             <button
               type="button"
-              disabled={disabled}
+              disabled={disabled || (passesLeft !== undefined && passesLeft <= 0)}
               onClick={onPassTurn}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-1.5 text-xs font-medium text-[#71717A] hover:bg-zinc-100 hover:text-[#09090B]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-1.5 text-xs font-medium text-[#71717A] hover:bg-zinc-100 hover:text-[#09090B] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <SkipForward className="h-3.5 w-3.5" />
-              <span>Pasar turno</span>
+              <span>
+                {passesLeft !== undefined
+                  ? passesLeft > 0
+                    ? `Pasar turno (${passesLeft}/3)`
+                    : "Sin skips (0/3)"
+                  : "Pasar turno"}
+              </span>
             </button>
           </div>
         ) : null}
