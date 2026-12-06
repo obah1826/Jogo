@@ -111,6 +111,7 @@ function SiluetaRoomContent() {
   const [nickname, setNickname] = useState("");
   const [isJoining, setIsJoining] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
+  const [isPoolLoading, setIsPoolLoading] = useState(false);
 
   // QR + link
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
@@ -451,6 +452,7 @@ function SiluetaRoomContent() {
                   currentThemeLabel={room.themeLabel}
                   wordPoolCount={room.wordPoolCount}
                   onApplyPool={handleApplyPool}
+                  onLoadingChange={setIsPoolLoading}
                 />
               ) : (
                 <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
@@ -690,21 +692,23 @@ function SiluetaRoomContent() {
                 {room.me.isCreator ? (
                   <button
                     type="button"
-                    disabled={isActing || room.wordPoolCount < 3}
+                    disabled={isActing || isPoolLoading || room.wordPoolCount < 3}
                     onClick={() => sendAction({ type: "start_match" })}
                     className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#18181B] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
                   >
-                    {isActing ? (
+                    {isActing || isPoolLoading ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
                       <Play className="h-4 w-4" />
                     )}
                     <span>
-                      {room.wordPoolCount === 0
-                        ? "Elige una temática o Aleatorio…"
-                        : room.wordPoolCount < 3
-                          ? "Faltan personajes (mín. 3)…"
-                          : "Iniciar Partida"}
+                      {isPoolLoading
+                        ? "Cargando temática…"
+                        : room.wordPoolCount === 0
+                          ? "Elige una temática o Aleatorio…"
+                          : room.wordPoolCount < 3
+                            ? "Faltan personajes (mín. 3)…"
+                            : "Iniciar Partida"}
                     </span>
                   </button>
                 ) : (

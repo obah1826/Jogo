@@ -89,6 +89,7 @@ function SubastaRoomContent() {
     Record<number, number>
   >({});
   const [isActing, setIsActing] = useState(false);
+  const [isPoolLoading, setIsPoolLoading] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const handleAuthInvalid = useCallback(() => {
@@ -352,7 +353,9 @@ function SubastaRoomContent() {
 
   const minRequiredPool = room.config.teamSize * 2;
   const canStart =
-    room.players.length >= 2 && room.wordPoolCount >= minRequiredPool;
+    !isPoolLoading &&
+    room.players.length >= 2 &&
+    room.wordPoolCount >= minRequiredPool;
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
@@ -422,6 +425,7 @@ function SubastaRoomContent() {
                   currentThemeLabel={room.themeLabel}
                   wordPoolCount={room.wordPoolCount}
                   onApplyPool={handleApplyPool}
+                  onLoadingChange={setIsPoolLoading}
                 />
               ) : (
                 <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
@@ -652,19 +656,21 @@ function SubastaRoomContent() {
                     onClick={() => sendAction({ type: "start_match" })}
                     className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#18181B] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
                   >
-                    {isActing ? (
+                    {isActing || isPoolLoading ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
                       <Play className="h-4 w-4" />
                     )}
                     <span>
-                      {room.players.length < 2
-                        ? "Esperando jugadores (mín. 2)…"
-                        : room.wordPoolCount === 0
-                          ? "Elige una temática o Aleatorio…"
-                          : room.wordPoolCount < minRequiredPool
-                            ? `Faltan personajes (mín. ${minRequiredPool})…`
-                            : "Iniciar Subasta"}
+                      {isPoolLoading
+                        ? "Cargando temática…"
+                        : room.players.length < 2
+                          ? "Esperando jugadores (mín. 2)…"
+                          : room.wordPoolCount === 0
+                            ? "Elige una temática o Aleatorio…"
+                            : room.wordPoolCount < minRequiredPool
+                              ? `Faltan personajes (mín. ${minRequiredPool})…`
+                              : "Iniciar Subasta"}
                     </span>
                   </button>
                 ) : (

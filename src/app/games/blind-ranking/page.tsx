@@ -52,6 +52,7 @@ export default function BlindRankingHubPage() {
   // Local Solo / Pass & Play config
   const [themeLabel, setThemeLabel] = useState("Sin tema seleccionado");
   const [wordPool, setWordPool] = useState<BlindRankingItem[]>([]);
+  const [isPoolLoading, setIsPoolLoading] = useState(false);
   const [slotsCount, setSlotsCount] = useState<5 | 10>(5);
   const [localPlayerNamesText, setLocalPlayerNamesText] = useState("Jugador 1");
   const [deckMode, setDeckMode] = useState<BlindRankingDeckMode>("shared");
@@ -332,6 +333,7 @@ export default function BlindRankingHubPage() {
               wordPoolCount={wordPool.length}
               includeMimicryCategory
               mimicryDescription="Categorías variadas para ordenar del 1 al 5 o del 1 al 10 a ciegas, sin saber qué viene después."
+              onLoadingChange={setIsPoolLoading}
               onApplyPool={async (label, items) => {
                 setThemeLabel(label);
                 setWordPool(items);
@@ -426,12 +428,14 @@ export default function BlindRankingHubPage() {
               <div className="mt-5 flex justify-end border-t border-zinc-100 pt-4">
                 <button
                   type="button"
-                  disabled={wordPool.length < slotsCount}
+                  disabled={isPoolLoading || wordPool.length < slotsCount}
                   onClick={startLocalGame}
                   className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
                 >
                   <Play className="h-4 w-4" />
-                  <span>Empezar Top {slotsCount}</span>
+                  <span>
+                    {isPoolLoading ? "Cargando…" : `Empezar Top ${slotsCount}`}
+                  </span>
                 </button>
               </div>
             </div>

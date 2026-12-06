@@ -50,6 +50,7 @@ interface SiluetaThemeSelectorProps {
   currentThemeLabel: string;
   wordPoolCount: number;
   onApplyPool: (themeLabel: string, items: SiluetaCharacter[]) => Promise<void>;
+  onLoadingChange?: (isLoading: boolean) => void;
 }
 
 function toVisualCharacters(items: DraftItem[]): SiluetaCharacter[] {
@@ -83,6 +84,7 @@ export function SiluetaThemeSelector({
   currentThemeLabel,
   wordPoolCount,
   onApplyPool,
+  onLoadingChange,
 }: SiluetaThemeSelectorProps) {
   const [activeCategory, setActiveCategory] =
     useState<ThemeCategoryId>("pokemon");
@@ -107,13 +109,34 @@ export function SiluetaThemeSelector({
     onApplyPoolRef.current = onApplyPool;
   }, [onApplyPool]);
 
+  const onLoadingChangeRef = useRef(onLoadingChange);
+  useEffect(() => {
+    onLoadingChangeRef.current = onLoadingChange;
+  }, [onLoadingChange]);
+
+  const wordPoolCountRef = useRef(wordPoolCount);
+  useEffect(() => {
+    wordPoolCountRef.current = wordPoolCount;
+  }, [wordPoolCount]);
+
+  useEffect(() => {
+    onLoadingChangeRef.current?.(isLoadingPool);
+  }, [isLoadingPool]);
+
+  useEffect(() => {
+    return () => {
+      onLoadingChangeRef.current?.(false);
+    };
+  }, []);
+
   const isFirstRenderRef = useRef(true);
   const prevHasSelectionRef = useRef(
     selectedSubThemes.length > 0 || extraItems.length >= 3
   );
 
   useEffect(() => {
-    const shouldSkipInitial = isFirstRenderRef.current && wordPoolCount > 0;
+    const shouldSkipInitial =
+      isFirstRenderRef.current && wordPoolCountRef.current > 0;
     isFirstRenderRef.current = false;
     if (shouldSkipInitial) {
       prevHasSelectionRef.current =
@@ -123,7 +146,7 @@ export function SiluetaThemeSelector({
     const hasSelection =
       selectedSubThemes.length > 0 || extraItems.length >= 3;
     if (!hasSelection) {
-      if (prevHasSelectionRef.current || wordPoolCount > 0) {
+      if (prevHasSelectionRef.current || wordPoolCountRef.current > 0) {
         prevHasSelectionRef.current = false;
         onApplyPoolRef.current("Sin tema seleccionado", []);
       }
@@ -136,7 +159,6 @@ export function SiluetaThemeSelector({
       setPoolError(null);
       setWarnings([]);
       setIsLoadingPool(true);
-
       try {
         const res = await fetchDraftPool(selectedSubThemes, undefined, extraItems);
         if (cancelled) return;
@@ -146,6 +168,7 @@ export function SiluetaThemeSelector({
           setPoolError(
             "No se encontraron suficientes personajes con imagen real en esta selección."
           );
+          await onApplyPoolRef.current("Sin tema válido", []);
           return;
         }
 
@@ -175,7 +198,7 @@ export function SiluetaThemeSelector({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [selectedSubThemes, extraItems, wordPoolCount]);
+  }, [selectedSubThemes, extraItems]);
 
   // Debounced live search for Anime, Videojuegos, and Cine/Series
   useEffect(() => {
@@ -219,11 +242,11 @@ export function SiluetaThemeSelector({
 
   const handleToggleSubTheme = (subId: string) => {
     setPoolError(null);
-    setSelectedSubThemes((prev) =>
-      prev.includes(subId)
-        ? prev.filter((id) => id !== subId)
-        : [...prev, subId]
-    );
+    const next = selectedSubThemes.includes(subId)
+      ? selectedSubThemes.filter((id) => id !== subId)
+      : [...selectedSubThemes, subId];
+    setIsLoadingPool(next.length > 0 || extraItems.length >= 3);
+    setSelectedSubThemes(next);
   };
 
   const handleCategoryChange = (catId: ThemeCategoryId) => {
@@ -261,6 +284,7 @@ export function SiluetaThemeSelector({
 
     handleCategoryChange(picked.catId);
     setExtraItems([]);
+    setIsLoadingPool(true);
     setSelectedSubThemes([picked.subId]);
   };
 
@@ -414,7 +438,10 @@ export function SiluetaThemeSelector({
           ))}
           <button
             type="button"
-            onClick={() => setSelectedSubThemes([])}
+            onClick={() => {
+              setIsLoadingPool(extraItems.length >= 3);
+              setSelectedSubThemes([]);
+            }}
             className="px-1.5 text-[11px] font-medium text-[#71717A] hover:text-[#09090B]"
           >
             Limpiar
@@ -439,7 +466,13 @@ export function SiluetaThemeSelector({
                     key={item.id}
                     type="button"
                     onClick={() => {
-                      if (!added) setExtraItems((prev) => [...prev, item]);
+                      if (!added) {
+                        const nextExtra = [...extraItems, item];
+                        setIsLoadingPool(
+                          selectedSubThemes.length > 0 || nextExtra.length >= 3
+                        );
+                        setExtraItems(nextExtra);
+                      }
                     }}
                     disabled={added}
                     className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium ${

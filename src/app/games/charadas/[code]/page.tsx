@@ -74,6 +74,7 @@ function CharadasRoomContent() {
   const [guessText, setGuessText] = useState("");
   const [guessFeedback, setGuessFeedback] = useState<string | null>(null);
   const [isActing, setIsActing] = useState(false);
+  const [isPoolLoading, setIsPoolLoading] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const expiredSentForTurnRef = useRef<number | null>(null);
 
@@ -529,6 +530,7 @@ function CharadasRoomContent() {
                   currentThemeLabel={room.themeLabel}
                   wordPoolCount={room.wordPoolCount}
                   includeMimicryCategory
+                  onLoadingChange={setIsPoolLoading}
                   onApplyPool={async (themeLabel, items) => {
                     await sendAction({
                       type: "update_config",
@@ -718,18 +720,21 @@ function CharadasRoomContent() {
                 {room.me.isCreator ? (
                   <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-4">
                     <span className="text-xs text-[#71717A]">
-                      {room.players.length < 2
-                        ? "Esperando al menos 2 jugadores…"
-                        : isTeamsMode && (countTeamA === 0 || countTeamB === 0)
-                          ? "Asegúrate de tener jugadores en Equipo A y B."
-                          : room.wordPoolCount < 3
-                            ? "Carga una temática con al menos 3 palabras."
-                            : `Listos (${room.players.length} jugadores · ${room.wordPoolCount} tarjetas).`}
+                      {isPoolLoading
+                        ? "Cargando temática seleccionada…"
+                        : room.players.length < 2
+                          ? "Esperando al menos 2 jugadores…"
+                          : isTeamsMode && (countTeamA === 0 || countTeamB === 0)
+                            ? "Asegúrate de tener jugadores en Equipo A y B."
+                            : room.wordPoolCount < 3
+                              ? "Carga una temática con al menos 3 palabras."
+                              : `Listos (${room.players.length} jugadores · ${room.wordPoolCount} tarjetas).`}
                     </span>
                     <button
                       type="button"
                       disabled={
                         isActing ||
+                        isPoolLoading ||
                         room.players.length < 2 ||
                         room.wordPoolCount < 3 ||
                         (isTeamsMode && (countTeamA === 0 || countTeamB === 0))
@@ -738,7 +743,9 @@ function CharadasRoomContent() {
                       className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
                     >
                       <Play className="h-4 w-4" />
-                      <span>¡Empezar Charadas!</span>
+                      <span>
+                        {isPoolLoading ? "Cargando…" : "¡Empezar Charadas!"}
+                      </span>
                     </button>
                   </div>
                 ) : (

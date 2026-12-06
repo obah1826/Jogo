@@ -26,6 +26,7 @@ interface ImpostorThemeSelectorProps {
   initialCategory?: ThemeCategoryId;
   initialSubThemes?: string[];
   onApplyPool: (themeLabel: string, items: ImpostorWordItem[]) => Promise<void>;
+  onLoadingChange?: (isLoading: boolean) => void;
 }
 
 function getPackLabel(id: string): string {
@@ -42,6 +43,7 @@ export function ImpostorThemeSelector({
   initialCategory,
   initialSubThemes,
   onApplyPool,
+  onLoadingChange,
 }: ImpostorThemeSelectorProps) {
   const [activeCategory, setActiveCategory] = useState<SelectorTabId>(
     initialCategory ?? (includeMimicryCategory ? "mimicry" : "futbol")
@@ -61,13 +63,39 @@ export function ImpostorThemeSelector({
     onApplyPoolRef.current = onApplyPool;
   }, [onApplyPool]);
 
+  const onLoadingChangeRef = useRef(onLoadingChange);
+  useEffect(() => {
+    onLoadingChangeRef.current = onLoadingChange;
+  }, [onLoadingChange]);
+
+  const wordPoolCountRef = useRef(wordPoolCount);
+  useEffect(() => {
+    wordPoolCountRef.current = wordPoolCount;
+  }, [wordPoolCount]);
+
+  const activeCategoryRef = useRef(activeCategory);
+  useEffect(() => {
+    activeCategoryRef.current = activeCategory;
+  }, [activeCategory]);
+
+  useEffect(() => {
+    onLoadingChangeRef.current?.(isLoadingPool);
+  }, [isLoadingPool]);
+
+  useEffect(() => {
+    return () => {
+      onLoadingChangeRef.current?.(false);
+    };
+  }, []);
+
   const isFirstRenderRef = useRef(true);
   const prevSelectionCountRef = useRef(selectedSubThemes.length);
 
   useEffect(() => {
-    if (activeCategory === "custom") return;
+    if (activeCategoryRef.current === "custom") return;
 
-    const shouldSkipInitial = isFirstRenderRef.current && wordPoolCount > 0;
+    const shouldSkipInitial =
+      isFirstRenderRef.current && wordPoolCountRef.current > 0;
     isFirstRenderRef.current = false;
     if (shouldSkipInitial) {
       prevSelectionCountRef.current = selectedSubThemes.length;
@@ -75,7 +103,7 @@ export function ImpostorThemeSelector({
     }
 
     if (selectedSubThemes.length === 0) {
-      if (prevSelectionCountRef.current > 0 || wordPoolCount > 0) {
+      if (prevSelectionCountRef.current > 0 || wordPoolCountRef.current > 0) {
         prevSelectionCountRef.current = 0;
         onApplyPoolRef.current("Sin tema seleccionado", []);
       }
@@ -127,6 +155,7 @@ export function ImpostorThemeSelector({
           setPoolError(
             "No se encontraron palabras en las subtemáticas elegidas."
           );
+          await onApplyPoolRef.current("Sin tema válido", []);
           return;
         }
 
@@ -165,15 +194,15 @@ export function ImpostorThemeSelector({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [activeCategory, selectedSubThemes, wordPoolCount, frikiMode]);
+  }, [selectedSubThemes, frikiMode]);
 
   const handleToggleSubTheme = (subId: string) => {
     setPoolError(null);
-    setSelectedSubThemes((prev) =>
-      prev.includes(subId)
-        ? prev.filter((id) => id !== subId)
-        : [...prev, subId]
-    );
+    const next = selectedSubThemes.includes(subId)
+      ? selectedSubThemes.filter((id) => id !== subId)
+      : [...selectedSubThemes, subId];
+    setIsLoadingPool(next.length > 0);
+    setSelectedSubThemes(next);
   };
 
   const handlePickRandomTheme = () => {
@@ -203,6 +232,7 @@ export function ImpostorThemeSelector({
     if (!picked) return;
 
     setActiveCategory(picked.tabId);
+    setIsLoadingPool(true);
     setSelectedSubThemes([picked.subId]);
   };
 
@@ -366,7 +396,10 @@ export function ImpostorThemeSelector({
           ))}
           <button
             type="button"
-            onClick={() => setSelectedSubThemes([])}
+            onClick={() => {
+              setIsLoadingPool(false);
+              setSelectedSubThemes([]);
+            }}
             className="px-1.5 text-[11px] font-medium text-[#71717A] hover:text-[#09090B]"
           >
             Limpiar
@@ -440,7 +473,12 @@ export function ImpostorThemeSelector({
                 <input
                   type="checkbox"
                   checked={frikiMode}
-                  onChange={(e) => setFrikiMode(e.target.checked)}
+                  onChange={(e) => {
+                    if (selectedSubThemes.length > 0) {
+                      setIsLoadingPool(true);
+                    }
+                    setFrikiMode(e.target.checked);
+                  }}
                   className="h-3.5 w-3.5 rounded border-zinc-300 text-[#2563EB] focus:ring-[#2563EB]"
                 />
                 <span>Modo Friki (50–70+ / rebuscados)</span>

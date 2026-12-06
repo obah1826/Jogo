@@ -99,6 +99,7 @@ function TierListRoomContent() {
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
   const [isActing, setIsActing] = useState(false);
+  const [isPoolLoading, setIsPoolLoading] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [criterionDraft, setCriterionDraft] = useState("");
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
@@ -548,6 +549,7 @@ function TierListRoomContent() {
                   currentThemeLabel={room.themeLabel}
                   wordPoolCount={room.wordPoolCount}
                   onApplyPool={handleApplyPool}
+                  onLoadingChange={setIsPoolLoading}
                 />
               ) : (
                 <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
@@ -640,7 +642,9 @@ function TierListRoomContent() {
                   <button
                     type="button"
                     disabled={
-                      isActing || room.wordPoolCount < room.config.itemsCount
+                      isActing ||
+                      isPoolLoading ||
+                      room.wordPoolCount < room.config.itemsCount
                     }
                     onClick={() => {
                       playGlobalSound("tap");
@@ -649,7 +653,9 @@ function TierListRoomContent() {
                     className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#18181B] px-4 py-3 text-sm font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
                   >
                     <Play className="h-4 w-4" />
-                    <span>Iniciar Batalla</span>
+                    <span>
+                      {isPoolLoading ? "Cargando temática…" : "Iniciar Batalla"}
+                    </span>
                   </button>
                 ) : (
                   <div className="mt-4 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2.5 text-center text-xs text-[#71717A]">

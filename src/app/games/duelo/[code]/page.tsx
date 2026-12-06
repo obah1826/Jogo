@@ -75,6 +75,7 @@ function DueloRoomContent() {
   const [questionText, setQuestionText] = useState("");
   const [guessText, setGuessText] = useState("");
   const [isActing, setIsActing] = useState(false);
+  const [isPoolLoading, setIsPoolLoading] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const handleAuthInvalid = useCallback(() => {
@@ -330,7 +331,9 @@ function DueloRoomContent() {
       ? 2
       : Math.max(2, room.players.length);
   const canStart =
-    room.players.length >= 2 && room.wordPoolCount >= minRequiredChars;
+    !isPoolLoading &&
+    room.players.length >= 2 &&
+    room.wordPoolCount >= minRequiredChars;
   const remainingAttempts =
     room.config.maxWrongGuesses > 0
       ? Math.max(
@@ -541,6 +544,7 @@ function DueloRoomContent() {
                 <ImpostorThemeSelector
                   currentThemeLabel={room.themeLabel}
                   wordPoolCount={room.wordPoolCount}
+                  onLoadingChange={setIsPoolLoading}
                   onApplyPool={async (themeLabel, items) => {
                     await sendAction({
                       type: "update_config",
@@ -764,11 +768,13 @@ function DueloRoomContent() {
                 {room.me.isCreator ? (
                   <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-4">
                     <span className="text-xs text-[#71717A]">
-                      {room.players.length < 2
-                        ? "Esperando al menos 2 jugadores…"
-                        : room.wordPoolCount < minRequiredChars
-                          ? `Carga una temática con al menos ${minRequiredChars} personajes.`
-                          : `${room.players.length} jugadores listos para empezar.`}
+                      {isPoolLoading
+                        ? "Cargando temática seleccionada…"
+                        : room.players.length < 2
+                          ? "Esperando al menos 2 jugadores…"
+                          : room.wordPoolCount < minRequiredChars
+                            ? `Carga una temática con al menos ${minRequiredChars} personajes.`
+                            : `${room.players.length} jugadores listos para empezar.`}
                     </span>
                     <button
                       type="button"
@@ -777,7 +783,9 @@ function DueloRoomContent() {
                       className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
                     >
                       <Play className="h-4 w-4" />
-                      <span>¡Empezar Duelo!</span>
+                      <span>
+                        {isPoolLoading ? "Cargando…" : "¡Empezar Duelo!"}
+                      </span>
                     </button>
                   </div>
                 ) : (

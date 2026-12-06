@@ -64,6 +64,7 @@ function ImpostorHostContent() {
   const [copiedLink, setCopiedLink] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [isActing, setIsActing] = useState(false);
+  const [isPoolLoading, setIsPoolLoading] = useState(false);
 
   const { data: room, setData, error, isLoading, isConnected } =
     useImpostorRoomSync<HostRoomView>({
@@ -379,6 +380,7 @@ function ImpostorHostContent() {
               <ImpostorThemeSelector
                 currentThemeLabel={room.themeLabel}
                 wordPoolCount={room.wordPoolCount}
+                onLoadingChange={setIsPoolLoading}
                 onApplyPool={async (themeLabel, wordPool) => {
                   await sendAction({
                     type: "update_config",
@@ -521,16 +523,19 @@ function ImpostorHostContent() {
 
                 <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-4">
                   <p className="text-xs text-[#71717A]">
-                    {room.players.length < 3
-                      ? `Faltan ${3 - room.players.length} jugador(es) para iniciar.`
-                      : room.wordPoolCount === 0
-                        ? "Carga una temática de palabras antes de iniciar."
-                        : `Todo listo con ${room.players.length} jugadores y ${room.wordPoolCount} palabras.`}
+                    {isPoolLoading
+                      ? "Cargando temática seleccionada…"
+                      : room.players.length < 3
+                        ? `Faltan ${3 - room.players.length} jugador(es) para iniciar.`
+                        : room.wordPoolCount === 0
+                          ? "Carga una temática de palabras antes de iniciar."
+                          : `Todo listo con ${room.players.length} jugadores y ${room.wordPoolCount} palabras.`}
                   </p>
                   <button
                     type="button"
                     disabled={
                       isActing ||
+                      isPoolLoading ||
                       room.players.length < 3 ||
                       room.wordPoolCount === 0
                     }
@@ -538,7 +543,7 @@ function ImpostorHostContent() {
                     className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
                   >
                     <Play className="h-4 w-4" />
-                    <span>Iniciar Partida</span>
+                    <span>{isPoolLoading ? "Cargando…" : "Iniciar Partida"}</span>
                   </button>
                 </div>
               </div>

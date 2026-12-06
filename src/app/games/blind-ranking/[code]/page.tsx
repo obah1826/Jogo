@@ -64,6 +64,7 @@ function BlindRankingRoomContent() {
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
   const [isActing, setIsActing] = useState(false);
+  const [isPoolLoading, setIsPoolLoading] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const handleAuthInvalid = useCallback(() => {
@@ -442,6 +443,7 @@ function BlindRankingRoomContent() {
                   wordPoolCount={room.wordPoolCount}
                   includeMimicryCategory
                   mimicryDescription="Categorías variadas para ordenar del 1 al 5 o del 1 al 10 a ciegas, sin saber qué viene después."
+                  onLoadingChange={setIsPoolLoading}
                   onApplyPool={async (themeLabel, items) => {
                     await sendAction({
                       type: "update_config",
@@ -544,16 +546,19 @@ function BlindRankingRoomContent() {
                 {room.me.isCreator ? (
                   <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-4">
                     <span className="text-xs text-[#71717A]">
-                      {room.players.length < 2
-                        ? "Esperando al menos 2 jugadores…"
-                        : room.wordPoolCount < needed
-                          ? `Necesitas al menos ${needed} elementos cargados.`
-                          : `Todo listo (${room.players.length} jugadores).`}
+                      {isPoolLoading
+                        ? "Cargando temática seleccionada…"
+                        : room.players.length < 2
+                          ? "Esperando al menos 2 jugadores…"
+                          : room.wordPoolCount < needed
+                            ? `Necesitas al menos ${needed} elementos cargados.`
+                            : `Todo listo (${room.players.length} jugadores).`}
                     </span>
                     <button
                       type="button"
                       disabled={
                         isActing ||
+                        isPoolLoading ||
                         room.players.length < 2 ||
                         room.wordPoolCount < needed
                       }
@@ -561,7 +566,9 @@ function BlindRankingRoomContent() {
                       className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
                     >
                       <Play className="h-4 w-4" />
-                      <span>¡Iniciar Top {needed}!</span>
+                      <span>
+                        {isPoolLoading ? "Cargando…" : `¡Iniciar Top ${needed}!`}
+                      </span>
                     </button>
                   </div>
                 ) : (
