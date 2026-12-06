@@ -121,6 +121,7 @@ export function PartyProvider({ children }: { children: ReactNode }) {
   const [createName, setCreateName] = useState("");
   const [joinCode, setJoinCode] = useState("");
   const [joinName, setJoinName] = useState("");
+  const [invitedPartyCode, setInvitedPartyCode] = useState<string | null>(null);
   const [drawerError, setDrawerError] = useState<string | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [copiedInvite, setCopiedInvite] = useState(false);
@@ -252,9 +253,9 @@ export function PartyProvider({ children }: { children: ReactNode }) {
     };
   }, [clearLocalParty, hydrated, refreshParty, session]);
 
-  // Check ?party=CODE query param on mount so QR scans auto-open join drawer
+  // Check ?party=CODE query param on mount so QR scans / invite links auto-open direct join
   useEffect(() => {
-    if (typeof window === "undefined" || session) return;
+    if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     const partyParam = params.get("party");
     if (partyParam && partyParam.trim().length >= 4) {
@@ -264,14 +265,20 @@ export function PartyProvider({ children }: { children: ReactNode }) {
         .replace(/[^A-Z0-9]/g, "")
         .slice(0, 4);
       if (clean.length === 4) {
+        if (session?.code === clean) return;
         const t = setTimeout(() => {
+          if (session && session.code !== clean) {
+            clearLocalParty();
+          }
+          setInvitedPartyCode(clean);
           setJoinCode(clean);
+          setDrawerError(null);
           setIsDrawerOpen(true);
         }, 0);
         return () => clearTimeout(t);
       }
     }
-  }, [session]);
+  }, [clearLocalParty, session]);
 
   const inviteUrl = useMemo(() => {
     if (typeof window === "undefined" || !party) return "";
@@ -293,7 +300,12 @@ export function PartyProvider({ children }: { children: ReactNode }) {
     (initialTab: "members" | "games" = "members", joinCodePrefill?: string) => {
       setDrawerError(null);
       setDrawerTab(initialTab);
-      if (joinCodePrefill) setJoinCode(joinCodePrefill);
+      if (joinCodePrefill) {
+        setJoinCode(joinCodePrefill);
+        setInvitedPartyCode(joinCodePrefill);
+      } else {
+        setInvitedPartyCode(null);
+      }
       setIsDrawerOpen(true);
     },
     []
@@ -465,7 +477,11 @@ export function PartyProvider({ children }: { children: ReactNode }) {
       );
       setParty(data.view);
       setJoinName("");
+      setInvitedPartyCode(null);
       setGlobalNotice(null);
+      if (typeof window !== "undefined" && window.location.search.includes("party=")) {
+        window.history.replaceState({}, "", window.location.pathname);
+      }
       if (data.view.activeLaunch && data.view.myAssignment) {
         applyAssignmentIfNew(data.view);
       } else if (
@@ -700,83 +716,157 @@ export function PartyProvider({ children }: { children: ReactNode }) {
               ) : null}
 
               {!party ? (
-                <div className="space-y-5">
-                  <form
-                    onSubmit={handleCreateParty}
-                    className="rounded-xl border border-zinc-200 bg-[#F8FAFC] p-4"
-                  >
-                    <h3 className="text-xs font-bold text-[#09090B]">
-                      Crear una Party nueva
-                    </h3>
-                    <p className="mt-1 text-[11px] text-[#71717A]">
-                      Serás el líder y podrás cambiar entre todos los juegos con
-                      el mismo grupo.
-                    </p>
-                    <input
-                      type="text"
-                      maxLength={20}
-                      value={createName}
-                      onChange={(e) => setCreateName(e.target.value)}
-                      placeholder="Tu nombre (ej: Tobias)"
-                      className="mt-3 w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs text-[#09090B] focus:border-[#2563EB] focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      disabled={isActing || createName.trim().length < 2}
-                      className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#18181B] px-3 py-2.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:bg-zinc-200 disabled:text-zinc-500"
+                invitedPartyCode ? (
+                  <div className="space-y-4">
+                    <form
+                      onSubmit={handleJoinParty}
+                      className="rounded-xl border border-blue-200 bg-white p-5 shadow-sm"
                     >
-                      {isActing ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Plus className="h-3.5 w-3.5" />
-                      )}
-                      <span>Crear Party</span>
-                    </button>
-                  </form>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center rounded-lg bg-[#18181B] px-2.5 py-1 font-mono text-xs font-bold tracking-widest text-white">
+                          {invitedPartyCode}
+                        </span>
+                        <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#2563EB]">
+                          Invitación directa
+                        </span>
+                      </div>
 
-                  <form
-                    onSubmit={handleJoinParty}
-                    className="rounded-xl border border-zinc-200 bg-white p-4"
-                  >
-                    <h3 className="text-xs font-bold text-[#09090B]">
-                      Unirse a una Party existente
-                    </h3>
-                    <div className="mt-3 grid grid-cols-3 gap-2">
-                      <input
-                        type="text"
-                        maxLength={4}
-                        value={joinCode}
-                        onChange={(e) =>
-                          setJoinCode(
-                            e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "")
-                          )
-                        }
-                        placeholder="Código"
-                        className="rounded-lg border border-zinc-200 bg-[#F8FAFC] px-2.5 py-2 text-center font-mono text-xs font-bold uppercase tracking-widest text-[#09090B] focus:border-[#2563EB] focus:bg-white focus:outline-none"
-                      />
+                      <h3 className="mt-4 text-sm font-bold text-[#09090B]">
+                        Unirme a la Party {invitedPartyCode}
+                      </h3>
+                      <p className="mt-1 text-xs text-[#71717A]">
+                        Escribe tu nombre para entrar directo al grupo.
+                      </p>
+
+                      <label className="mt-4 block text-xs font-semibold text-[#09090B]">
+                        Tu nombre
+                      </label>
                       <input
                         type="text"
                         maxLength={20}
+                        autoFocus
                         value={joinName}
                         onChange={(e) => setJoinName(e.target.value)}
-                        placeholder="Tu nombre"
-                        className="col-span-2 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2 text-xs text-[#09090B] focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                        placeholder="Ej. Sofia"
+                        className="mt-1.5 w-full rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2.5 text-sm text-[#09090B] focus:border-[#2563EB] focus:bg-white focus:outline-none"
                       />
-                    </div>
+
+                      <button
+                        type="submit"
+                        disabled={
+                          isActing ||
+                          joinCode.trim().length !== 4 ||
+                          joinName.trim().length < 2
+                        }
+                        className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-3 text-xs font-semibold text-white hover:bg-blue-700 disabled:bg-zinc-200 disabled:text-zinc-500"
+                      >
+                        {isActing ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <>
+                            <span>Unirme a la Party</span>
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </>
+                        )}
+                      </button>
+                    </form>
+
                     <button
-                      type="submit"
-                      disabled={
-                        isActing ||
-                        joinCode.trim().length !== 4 ||
-                        joinName.trim().length < 2
-                      }
-                      className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-2.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:bg-zinc-200 disabled:text-zinc-500"
+                      type="button"
+                      onClick={() => {
+                        setInvitedPartyCode(null);
+                        setJoinCode("");
+                        if (
+                          typeof window !== "undefined" &&
+                          window.location.search.includes("party=")
+                        ) {
+                          window.history.replaceState({}, "", window.location.pathname);
+                        }
+                      }}
+                      className="w-full text-center text-xs font-medium text-[#71717A] hover:text-[#09090B] hover:underline"
                     >
-                      <span>Unirme a la Party</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
+                      ¿Prefieres crear una Party nueva o usar otro código?
                     </button>
-                  </form>
-                </div>
+                  </div>
+                ) : (
+                  <div className="space-y-5">
+                    <form
+                      onSubmit={handleCreateParty}
+                      className="rounded-xl border border-zinc-200 bg-[#F8FAFC] p-4"
+                    >
+                      <h3 className="text-xs font-bold text-[#09090B]">
+                        Crear una Party nueva
+                      </h3>
+                      <p className="mt-1 text-[11px] text-[#71717A]">
+                        Serás el líder y podrás cambiar entre todos los juegos con
+                        el mismo grupo.
+                      </p>
+                      <input
+                        type="text"
+                        maxLength={20}
+                        value={createName}
+                        onChange={(e) => setCreateName(e.target.value)}
+                        placeholder="Tu nombre (ej: Tobias)"
+                        className="mt-3 w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs text-[#09090B] focus:border-[#2563EB] focus:outline-none"
+                      />
+                      <button
+                        type="submit"
+                        disabled={isActing || createName.trim().length < 2}
+                        className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#18181B] px-3 py-2.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:bg-zinc-200 disabled:text-zinc-500"
+                      >
+                        {isActing ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Plus className="h-3.5 w-3.5" />
+                        )}
+                        <span>Crear Party</span>
+                      </button>
+                    </form>
+
+                    <form
+                      onSubmit={handleJoinParty}
+                      className="rounded-xl border border-zinc-200 bg-white p-4"
+                    >
+                      <h3 className="text-xs font-bold text-[#09090B]">
+                        Unirse a una Party existente
+                      </h3>
+                      <div className="mt-3 grid grid-cols-3 gap-2">
+                        <input
+                          type="text"
+                          maxLength={4}
+                          value={joinCode}
+                          onChange={(e) =>
+                            setJoinCode(
+                              e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "")
+                            )
+                          }
+                          placeholder="Código"
+                          className="rounded-lg border border-zinc-200 bg-[#F8FAFC] px-2.5 py-2 text-center font-mono text-xs font-bold uppercase tracking-widest text-[#09090B] focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                        />
+                        <input
+                          type="text"
+                          maxLength={20}
+                          value={joinName}
+                          onChange={(e) => setJoinName(e.target.value)}
+                          placeholder="Tu nombre"
+                          className="col-span-2 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2 text-xs text-[#09090B] focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        disabled={
+                          isActing ||
+                          joinCode.trim().length !== 4 ||
+                          joinName.trim().length < 2
+                        }
+                        className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-2.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:bg-zinc-200 disabled:text-zinc-500"
+                      >
+                        <span>Unirme a la Party</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    </form>
+                  </div>
+                )
               ) : (
                 <div className="space-y-4">
                   {/* Tabs: Members vs Switch Game */}
