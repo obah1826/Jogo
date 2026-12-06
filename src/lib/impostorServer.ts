@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { recordPartyMatchResult } from "./partyScoreboard";
 import {
   HostActionPayload,
   HostRoomView,
@@ -450,6 +451,15 @@ function resolveVoting(room: ServerRoom) {
   if (winner) {
     room.winner = winner;
     room.phase = "game_over";
+    const winnerNames = room.players
+      .filter((p) => (winner === "impostor" ? p.isImpostor : !p.isImpostor))
+      .map((p) => p.name);
+    recordPartyMatchResult(
+      "impostor",
+      room.code,
+      `r${room.round}-${room.history.length}-${winner}`,
+      winnerNames
+    );
   } else {
     room.phase = "round_result";
   }
@@ -630,6 +640,17 @@ export function handleHostAction(
       if (winner) {
         room.winner = winner;
         room.phase = "game_over";
+        const winnerNames = room.players
+          .filter((p) =>
+            winner === "impostor" ? p.isImpostor : !p.isImpostor
+          )
+          .map((p) => p.name);
+        recordPartyMatchResult(
+          "impostor",
+          room.code,
+          `r${room.round}-${room.history.length}-${winner}`,
+          winnerNames
+        );
       } else {
         room.round += 1;
         for (const p of room.players) {

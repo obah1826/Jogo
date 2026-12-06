@@ -138,6 +138,20 @@ export interface PartyLaunchInfo {
   participantIds: string[];
 }
 
+export interface PartyScoreEntry {
+  memberId: string;
+  name: string;
+  points: number;
+  wins: number;
+  gamesPlayed: number;
+}
+
+export interface PartyMatchHistoryEntry {
+  gameTitle: string;
+  winners: string[];
+  completedAt: number;
+}
+
 export interface PartyView {
   code: string;
   disbanded: boolean;
@@ -151,6 +165,9 @@ export interface PartyView {
   };
   activeLaunch: PartyLaunchInfo | null;
   myAssignment: PartyLaunchAssignment | null;
+  scoreboard: PartyScoreEntry[];
+  matchesCompleted: number;
+  matchHistory: PartyMatchHistoryEntry[];
   reconfigRequired: boolean;
   notice: string | null;
   updatedAt: number;
@@ -163,6 +180,7 @@ export type PartyActionPayload =
       participantIds?: string[];
     }
   | { type: "clear_reconfig" }
+  | { type: "reset_scoreboard" }
   | { type: "transfer_leader"; memberId: string }
   | { type: "kick_member"; memberId: string }
   | { type: "leave_party" }

@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { recordPartyMatchResult } from "./partyScoreboard";
 import {
   TIER_RANKS,
   TierAssignments,
@@ -469,6 +470,13 @@ function finalizeVotingWithTiebreaker(room: ServerTLRoom) {
     room.tiebreakWinnerId = null;
   }
   room.phase = "finished";
+
+  const finalWinnerNames = room.tiebreakWinnerId
+    ? room.players
+        .filter((p) => p.id === room.tiebreakWinnerId)
+        .map((p) => p.name)
+    : tiedTop.map((p) => p.name);
+  recordPartyMatchResult("tier_list", room.code, `r${room.round}`, finalWinnerNames);
 }
 
 export function handleTierListAction(

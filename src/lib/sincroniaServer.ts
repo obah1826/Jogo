@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { areWordsConverged, pickRandomPenalty } from "./sincroniaDatasets";
+import { recordPartyMatchResult } from "./partyScoreboard";
 import {
   SincroniaActionPayload,
   SincroniaConfig,
@@ -647,6 +648,12 @@ export function handleSincroniaAction(
           room.lastSyncedWord = w1;
           room.roundsWon += 1;
           room.phase = "round_won";
+          recordPartyMatchResult(
+            "sincronia",
+            room.code,
+            `won-r${room.round}-${room.roundsWon}`,
+            room.players.map((p) => p.name)
+          );
         } else {
           const penalty = room.pairStep === 1 ? 0 : room.config.missPenalty;
           const afterPenalty = Math.max(0, currentCredits - penalty);
@@ -727,6 +734,12 @@ export function handleSincroniaAction(
         room.lastSyncedWord = `${lastPair.wordA} / ${lastPair.wordB}`;
         room.roundsWon += 1;
         room.phase = "round_won";
+        recordPartyMatchResult(
+          "sincronia",
+          room.code,
+          `won-r${room.round}-${room.roundsWon}`,
+          room.players.map((p) => p.name)
+        );
         for (const p of room.players) {
           p.pendingWord = null;
           p.acceptedManualSync = false;
@@ -773,6 +786,20 @@ export function handleSincroniaAction(
         if (!room.assignedPenalty) {
           room.assignedPenalty = pickRandomPenalty(room.config.penaltyLevel);
         }
+        const topScore = Math.max(...room.players.map((p) => p.score), 0);
+        const winnerNames =
+          topScore > 0
+            ? room.players
+                .filter((p) => p.score === topScore)
+                .map((p) => p.name)
+            : [];
+        recordPartyMatchResult(
+          "sincronia",
+          room.code,
+          `teams-r${room.round}-${room.players.map((p) => p.score).join(",")}`,
+          winnerNames,
+          winnerNames.length === 0
+        );
         notifyRoom(room);
       }
       return buildPlayerView(room, player);
@@ -803,6 +830,20 @@ export function handleSincroniaAction(
         if (!room.assignedPenalty) {
           room.assignedPenalty = pickRandomPenalty(room.config.penaltyLevel);
         }
+        const topScore = Math.max(...room.players.map((p) => p.score), 0);
+        const winnerNames =
+          topScore > 0
+            ? room.players
+                .filter((p) => p.score === topScore)
+                .map((p) => p.name)
+            : [];
+        recordPartyMatchResult(
+          "sincronia",
+          room.code,
+          `teams-r${room.round}-${room.players.map((p) => p.score).join(",")}`,
+          winnerNames,
+          winnerNames.length === 0
+        );
         notifyRoom(room);
       }
       return buildPlayerView(room, player);

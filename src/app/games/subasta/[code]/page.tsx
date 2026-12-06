@@ -1155,7 +1155,8 @@ function SubastaRoomContent() {
                     ¡Equipos Completos!
                   </h2>
                   <p className="text-xs text-[#71717A]">
-                    Compara cada posición y voten al ganador de cada duelo.
+                    Compara cada posición y voten los duelos al ganador para
+                    sumar puntos al Ranking de la Party.
                   </p>
                 </div>
               </div>

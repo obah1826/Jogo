@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { recordPartyMatchResult } from "./partyScoreboard";
 import {
   evaluateGridWinner,
   findMatchingEntity,
@@ -671,6 +672,26 @@ export function handleGridAction(
               p.score += 1;
             }
           }
+          const winnerNames = room.players
+            .filter((p) => p.mark === evaluation.winnerMark)
+            .map((p) => p.name);
+          const scoreSum = room.players.reduce((sum, p) => sum + p.score, 0);
+          recordPartyMatchResult(
+            "grid",
+            room.code,
+            `g${scoreSum}-${room.teamScores.X}-${room.teamScores.O}`,
+            winnerNames
+          );
+        } else {
+          const filledCount = room.board.cells.filter((c) => c.mark).length;
+          const scoreSum = room.players.reduce((sum, p) => sum + p.score, 0);
+          recordPartyMatchResult(
+            "grid",
+            room.code,
+            `draw-${scoreSum}-${filledCount}`,
+            [],
+            true
+          );
         }
       } else {
         advanceTurn(room);

@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { recordPartyMatchResult } from "./partyScoreboard";
 import {
   BlindRankingActionPayload,
   BlindRankingConfig,
@@ -477,6 +478,17 @@ export function handleBRAction(
 
       if (room.players.every((p) => p.finished)) {
         room.phase = "finished";
+        const seqKey = room.players
+          .map((p) => `${p.id}:${p.slots.map((s) => s?.id ?? "").join(",")}`)
+          .join("|")
+          .slice(0, 64);
+        recordPartyMatchResult(
+          "blind_ranking",
+          room.code,
+          `br-${seqKey}`,
+          [],
+          true
+        );
       }
       break;
     }

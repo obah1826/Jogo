@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { recordPartyMatchResult } from "./partyScoreboard";
 import {
   SiluetaActionPayload,
   SiluetaCharacter,
@@ -869,6 +870,19 @@ export function handleSiluetaAction(
       }
       if (room.round >= room.config.totalRounds) {
         room.phase = "game_over";
+        const top = Math.max(...room.players.map((p) => p.score), 0);
+        const winnerNames =
+          top > 0
+            ? room.players.filter((p) => p.score === top).map((p) => p.name)
+            : [];
+        const sig = room.players.map((p) => `${p.id}:${p.score}`).join("|");
+        recordPartyMatchResult(
+          "silueta",
+          room.code,
+          `r${room.round}-${sig}`,
+          winnerNames,
+          winnerNames.length === 0
+        );
       } else {
         startRound(room, room.round + 1);
       }

@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { recordPartyMatchResult } from "./partyScoreboard";
 import {
   buildMixedMatchPairs,
   getItemsForCategory,
@@ -644,6 +645,23 @@ export function handleHLAction(
 
       if (room.players.every((p) => p.finished)) {
         room.phase = "finished";
+        const topStreak = Math.max(...room.players.map((p) => p.bestStreak), 0);
+        const winnerNames =
+          topStreak > 0
+            ? room.players
+                .filter((p) => p.bestStreak === topStreak)
+                .map((p) => p.name)
+            : [];
+        const sig = room.players
+          .map((p) => `${p.id}:${p.bestStreak}:${p.correctCount}`)
+          .join("|");
+        recordPartyMatchResult(
+          "higher_lower",
+          room.code,
+          `${room.config.categoryId}-${sig}`,
+          winnerNames,
+          winnerNames.length === 0
+        );
       }
       break;
     }

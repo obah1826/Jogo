@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { getSpectrumPool } from "./wavelengthDatasets";
+import { recordPartyMatchResult } from "./partyScoreboard";
 import {
   WavelengthActionPayload,
   WavelengthConfig,
@@ -779,6 +780,42 @@ export function handleWavelengthAction(
       }
       if (room.turnNumber >= room.config.totalTurns) {
         room.phase = "game_over";
+        let winnerNames: string[] = [];
+        let isDraw = false;
+        if (room.config.scoreMode === "teams") {
+          if (room.teamScores.A > room.teamScores.B) {
+            winnerNames = room.players
+              .filter((p) => p.team === "A")
+              .map((p) => p.name);
+          } else if (room.teamScores.B > room.teamScores.A) {
+            winnerNames = room.players
+              .filter((p) => p.team === "B")
+              .map((p) => p.name);
+          } else {
+            isDraw = true;
+          }
+        } else if (room.config.scoreMode === "versus") {
+          const top = Math.max(...room.players.map((p) => p.score), 0);
+          if (top > 0) {
+            winnerNames = room.players
+              .filter((p) => p.score === top)
+              .map((p) => p.name);
+          } else {
+            isDraw = true;
+          }
+        } else {
+          winnerNames =
+            room.coopScore > 0 ? room.players.map((p) => p.name) : [];
+          isDraw = winnerNames.length === 0;
+        }
+        const sig = `${room.coopScore}-${room.teamScores.A}-${room.teamScores.B}-${room.players.map((p) => p.score).join(",")}`;
+        recordPartyMatchResult(
+          "wavelength",
+          room.code,
+          `t${room.turnNumber}-${sig}`,
+          winnerNames,
+          isDraw
+        );
       } else {
         room.psychicIndex =
           (room.psychicIndex + 1) % Math.max(1, room.players.length);

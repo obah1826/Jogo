@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { recordPartyMatchResult } from "./partyScoreboard";
 import {
   DueloActionPayload,
   DueloCharacter,
@@ -299,6 +300,15 @@ function finishRound(
       room.matchWinnerId = winner.id;
       room.matchWinnerTeam = winner.team;
       room.phase = "match_over";
+      const winnerNames = room.players
+        .filter((p) => p.team === winner.team)
+        .map((p) => p.name);
+      recordPartyMatchResult(
+        "duelo",
+        room.code,
+        `r${room.round}-t${winner.team}-${room.teamScores[winner.team]}`,
+        winnerNames
+      );
     } else {
       room.phase = "round_over";
     }
@@ -306,6 +316,12 @@ function finishRound(
     room.matchWinnerId = winner.id;
     room.matchWinnerTeam = null;
     room.phase = "match_over";
+    recordPartyMatchResult(
+      "duelo",
+      room.code,
+      `r${room.round}-${winner.id}-${winner.score}`,
+      [winner.name]
+    );
   } else {
     room.phase = "round_over";
   }

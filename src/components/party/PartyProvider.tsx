@@ -24,7 +24,9 @@ import {
   LogOut,
   Plus,
   RefreshCw,
+  RotateCcw,
   Trash2,
+  Trophy,
   UserMinus,
   Users,
   X,
@@ -77,7 +79,10 @@ interface PartyContextValue {
   isConnected: boolean;
   isActing: boolean;
   isDrawerOpen: boolean;
-  openDrawer: (initialTab?: "members" | "games", joinCodePrefill?: string) => void;
+  openDrawer: (
+    initialTab?: "members" | "ranking" | "games",
+    joinCodePrefill?: string
+  ) => void;
   closeDrawer: () => void;
   launchGameWithParty: (gameId: PartyGameId) => Promise<void>;
   sendPartyAction: (action: PartyActionPayload) => Promise<PartyView | null>;
@@ -117,7 +122,9 @@ export function PartyProvider({ children }: { children: ReactNode }) {
 
   // Drawer & modals
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [drawerTab, setDrawerTab] = useState<"members" | "games">("members");
+  const [drawerTab, setDrawerTab] = useState<"members" | "ranking" | "games">(
+    "members"
+  );
   const [createName, setCreateName] = useState("");
   const [joinCode, setJoinCode] = useState("");
   const [joinName, setJoinName] = useState("");
@@ -315,7 +322,10 @@ export function PartyProvider({ children }: { children: ReactNode }) {
   }, [inviteUrl]);
 
   const openDrawer = useCallback(
-    (initialTab: "members" | "games" = "members", joinCodePrefill?: string) => {
+    (
+      initialTab: "members" | "ranking" | "games" = "members",
+      joinCodePrefill?: string
+    ) => {
       setDrawerError(null);
       setDrawerTab(initialTab);
       if (joinCodePrefill) {
@@ -899,8 +909,8 @@ export function PartyProvider({ children }: { children: ReactNode }) {
                 )
               ) : (
                 <div className="space-y-4">
-                  {/* Tabs: Members vs Switch Game */}
-                  <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-zinc-200 bg-[#F8FAFC] p-1">
+                  {/* Tabs: Members vs Ranking vs Switch Game */}
+                  <div className="grid grid-cols-3 gap-1 rounded-lg border border-zinc-200 bg-[#F8FAFC] p-1">
                     <button
                       type="button"
                       onClick={() => {
@@ -919,6 +929,21 @@ export function PartyProvider({ children }: { children: ReactNode }) {
                       type="button"
                       onClick={() => {
                         setDrawerError(null);
+                        setDrawerTab("ranking");
+                      }}
+                      className={`inline-flex items-center justify-center gap-1 rounded-md py-1.5 text-xs font-semibold ${
+                        drawerTab === "ranking"
+                          ? "bg-white text-[#09090B] shadow-sm"
+                          : "text-[#71717A]"
+                      }`}
+                    >
+                      <Trophy className="h-3 w-3 text-amber-600" />
+                      <span>Ranking</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDrawerError(null);
                         setDrawerTab("games");
                       }}
                       className={`rounded-md py-1.5 text-xs font-semibold ${
@@ -927,7 +952,7 @@ export function PartyProvider({ children }: { children: ReactNode }) {
                           : "text-[#71717A]"
                       }`}
                     >
-                      Cambiar de Juego
+                      Juegos
                     </button>
                   </div>
 
@@ -1082,6 +1107,110 @@ export function PartyProvider({ children }: { children: ReactNode }) {
                           </div>
                         ))}
                       </div>
+                    </div>
+                  ) : drawerTab === "ranking" ? (
+                    <div className="space-y-4">
+                      <div className="rounded-xl border border-zinc-200 bg-[#F8FAFC] p-3.5">
+                        <div className="flex items-center justify-between">
+                          <p className="text-xs font-bold text-[#09090B]">
+                            Ranking de Sesión · Party {party.code}
+                          </p>
+                          <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-[#71717A] ring-1 ring-zinc-200">
+                            {party.matchesCompleted}{" "}
+                            {party.matchesCompleted === 1
+                              ? "partida"
+                              : "partidas"}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-[11px] text-[#71717A]">
+                          +3 pts ganar · +2 pts empate/equipo · +1 pt jugar. Se
+                          reinicia al cerrar la Party.
+                        </p>
+                      </div>
+
+                      <div className="space-y-2">
+                        {party.scoreboard.map((entry, idx) => (
+                          <div
+                            key={entry.memberId}
+                            className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 ${
+                              idx === 0 && entry.points > 0
+                                ? "border-amber-200 bg-amber-50/40"
+                                : "border-zinc-200 bg-white"
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5">
+                              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#F8FAFC] font-mono text-xs font-bold text-[#09090B] ring-1 ring-zinc-200">
+                                {idx + 1}
+                              </span>
+                              <div>
+                                <p className="text-xs font-bold text-[#09090B]">
+                                  {entry.name}
+                                  {entry.memberId === party.me.id
+                                    ? " (Tú)"
+                                    : ""}
+                                </p>
+                                <p className="text-[11px] text-[#71717A]">
+                                  {entry.wins}{" "}
+                                  {entry.wins === 1 ? "victoria" : "victorias"} ·{" "}
+                                  {entry.gamesPlayed}{" "}
+                                  {entry.gamesPlayed === 1
+                                    ? "jugada"
+                                    : "jugadas"}
+                                </p>
+                              </div>
+                            </div>
+
+                            <span className="font-mono text-sm font-bold text-[#2563EB]">
+                              {entry.points} pts
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+
+                      {party.matchHistory.length > 0 ? (
+                        <div className="rounded-xl border border-zinc-200 bg-white p-3.5">
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
+                            Historial de esta sesión
+                          </p>
+                          <div className="mt-2 space-y-1.5">
+                            {party.matchHistory.map((item, i) => (
+                              <div
+                                key={`${item.completedAt}-${i}`}
+                                className="flex items-center justify-between text-xs"
+                              >
+                                <span className="font-medium text-[#09090B]">
+                                  {item.gameTitle}
+                                </span>
+                                <span className="text-[#71717A]">
+                                  {item.winners.length > 0
+                                    ? `Ganó ${item.winners.join(", ")}`
+                                    : "Completada"}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="rounded-xl border border-dashed border-zinc-200 bg-white px-4 py-5 text-center text-xs text-[#71717A]">
+                          Aún no terminan ningún minijuego en esta Party. Al
+                          completar una partida (o votar los duelos en Subasta),
+                          los puntos aparecerán aquí automáticamente.
+                        </p>
+                      )}
+
+                      {party.me.isLeader && party.matchesCompleted > 0 ? (
+                        <button
+                          type="button"
+                          disabled={isActing}
+                          onClick={() =>
+                            sendPartyAction({ type: "reset_scoreboard" })
+                          }
+                          className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-[#71717A] hover:text-[#09090B]"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                          <span>Reiniciar marcador de sesión</span>
+                        </button>
+                      ) : null}
                     </div>
                   ) : (
                     /* Games Launcher Tab */

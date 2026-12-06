@@ -11,8 +11,11 @@ import {
   PartyGameId,
   PartyLaunchAssignment,
   PartyLaunchInfo,
+  PartyMatchHistoryEntry,
+  PartyScoreEntry,
   PartyView,
 } from "./partyTypes";
+import { registerPartyMatchRecorder } from "./partyScoreboard";
 import { createSiluetaRoom, joinSiluetaRoom } from "./siluetaServer";
 import {
   createSincroniaRoom,
@@ -32,12 +35,22 @@ interface ServerPartyMember {
   joinedAt: number;
 }
 
+interface ServerPartyScore {
+  points: number;
+  wins: number;
+  gamesPlayed: number;
+}
+
 interface ServerParty {
   code: string;
   leaderId: string;
   members: ServerPartyMember[];
   activeLaunch: PartyLaunchInfo | null;
   assignments: Map<string, PartyLaunchAssignment>;
+  scores: Map<string, ServerPartyScore>;
+  scoredMatchKeys: Set<string>;
+  matchesCompleted: number;
+  matchHistory: PartyMatchHistoryEntry[];
   reconfigRequired: boolean;
   notice: string | null;
   createdAt: number;
@@ -50,6 +63,7 @@ const globalStore = globalThis as typeof globalThis & {
   __jogoParties?: Map<string, ServerParty>;
   __jogoPartyListeners?: Map<string, Set<PartyListener>>;
   __jogoDisbandedParties?: Map<string, number>;
+  __jogoRoomToParty?: Map<string, string>;
 };
 
 const parties: Map<string, ServerParty> =
@@ -58,10 +72,13 @@ const listeners: Map<string, Set<PartyListener>> =
   globalStore.__jogoPartyListeners ?? new Map<string, Set<PartyListener>>();
 const disbandedParties: Map<string, number> =
   globalStore.__jogoDisbandedParties ?? new Map<string, number>();
+const roomToParty: Map<string, string> =
+  globalStore.__jogoRoomToParty ?? new Map<string, string>();
 
 globalStore.__jogoParties = parties;
 globalStore.__jogoPartyListeners = listeners;
 globalStore.__jogoDisbandedParties = disbandedParties;
+globalStore.__jogoRoomToParty = roomToParty;
 
 const PARTY_TTL_MS = 4 * 60 * 60 * 1000;
 const DISBAND_TTL_MS = 30 * 60 * 1000;
@@ -182,6 +199,9 @@ function buildDisbandedView(code: string): PartyView {
     me: { id: "", name: "", isLeader: false },
     activeLaunch: null,
     myAssignment: null,
+    scoreboard: [],
+    matchesCompleted: 0,
+    matchHistory: [],
     reconfigRequired: false,
     notice: "La party fue eliminada. Todos quedaron sueltos.",
     updatedAt: Date.now(),
@@ -194,6 +214,19 @@ function buildPartyView(
 ): PartyView {
   const leader =
     party.members.find((m) => m.id === party.leaderId) ?? party.members[0];
+
+  const scoreboard: PartyScoreEntry[] = party.members
+    .map((m) => {
+      const s = party.scores.get(m.id);
+      return {
+        memberId: m.id,
+        name: m.name,
+        points: s?.points ?? 0,
+        wins: s?.wins ?? 0,
+        gamesPlayed: s?.gamesPlayed ?? 0,
+      };
+    })
+    .sort((a, b) => b.points - a.points || b.wins - a.wins);
 
   return {
     code: party.code,
@@ -213,6 +246,9 @@ function buildPartyView(
     },
     activeLaunch: party.activeLaunch ? { ...party.activeLaunch } : null,
     myAssignment: party.assignments.get(member.id) ?? null,
+    scoreboard,
+    matchesCompleted: party.matchesCompleted,
+    matchHistory: [...party.matchHistory],
     reconfigRequired: party.reconfigRequired,
     notice: party.notice,
     updatedAt: party.updatedAt,
@@ -258,6 +294,10 @@ export function createParty(rawName: string): {
     members: [leader],
     activeLaunch: null,
     assignments: new Map(),
+    scores: new Map(),
+    scoredMatchKeys: new Set(),
+    matchesCompleted: 0,
+    matchHistory: [],
     reconfigRequired: false,
     notice: null,
     createdAt: now,
@@ -789,6 +829,7 @@ export function handlePartyAction(
       party.assignments = assignments;
       party.reconfigRequired = false;
       party.notice = `${member.name} abrió ${meta.title} (${roomCode}) con la party.`;
+      roomToParty.set(`${action.gameId}:${roomCode}`, party.code);
       notifyParty(party);
       return buildPartyView(party, member);
     }
@@ -799,6 +840,19 @@ export function handlePartyAction(
       }
       party.reconfigRequired = false;
       party.notice = null;
+      notifyParty(party);
+      return buildPartyView(party, member);
+    }
+
+    case "reset_scoreboard": {
+      if (!member.isLeader) {
+        throw new PartyError("Solo el líder puede reiniciar el marcador.", 403);
+      }
+      party.scores.clear();
+      party.scoredMatchKeys.clear();
+      party.matchesCompleted = 0;
+      party.matchHistory = [];
+      party.notice = `${member.name} reinició el ranking de sesión.`;
       notifyParty(party);
       return buildPartyView(party, member);
     }
@@ -842,8 +896,12 @@ export function handlePartyAction(
       const departingName = member.name;
       party.members = party.members.filter((m) => m.id !== member.id);
       party.assignments.delete(member.id);
+      party.scores.delete(member.id);
 
       if (party.members.length === 0) {
+        for (const [rk, pCode] of roomToParty.entries()) {
+          if (pCode === party.code) roomToParty.delete(rk);
+        }
         parties.delete(party.code);
         listeners.delete(party.code);
         return buildDisbandedView(party.code);
@@ -871,6 +929,9 @@ export function handlePartyAction(
       if (!member.isLeader) {
         throw new PartyError("Solo el líder puede eliminar la party.", 403);
       }
+      for (const [rk, pCode] of roomToParty.entries()) {
+        if (pCode === party.code) roomToParty.delete(rk);
+      }
       disbandedParties.set(party.code, Date.now());
       notifyParty(party, "disbanded");
       parties.delete(party.code);
@@ -879,3 +940,56 @@ export function handlePartyAction(
     }
   }
 }
+
+registerPartyMatchRecorder(
+  (gameId, roomCode, matchKey, winnerNames, isDraw = false) => {
+    const partyCode = roomToParty.get(`${gameId}:${roomCode}`);
+    if (!partyCode) return;
+    const party = parties.get(partyCode);
+    if (!party) return;
+
+    const dedupeKey = `${gameId}:${roomCode}:${matchKey}`;
+    if (party.scoredMatchKeys.has(dedupeKey)) return;
+    party.scoredMatchKeys.add(dedupeKey);
+
+    const participantIds =
+      party.activeLaunch &&
+      party.activeLaunch.roomCode === roomCode &&
+      party.activeLaunch.participantIds.length > 0
+        ? new Set(party.activeLaunch.participantIds)
+        : new Set(party.members.map((m) => m.id));
+
+    const winnerNameSet = new Set(
+      winnerNames.map((n) => n.trim().toLowerCase()).filter(Boolean)
+    );
+    const hasWinners = !isDraw && winnerNameSet.size > 0;
+    const winPts = winnerNameSet.size === 1 ? 3 : 2;
+
+    for (const m of party.members) {
+      if (!participantIds.has(m.id)) continue;
+      const cur = party.scores.get(m.id) ?? {
+        points: 0,
+        wins: 0,
+        gamesPlayed: 0,
+      };
+      const isWinner = hasWinners && winnerNameSet.has(m.name.toLowerCase());
+      party.scores.set(m.id, {
+        points: cur.points + (isWinner ? winPts : 1),
+        wins: cur.wins + (isWinner ? 1 : 0),
+        gamesPlayed: cur.gamesPlayed + 1,
+      });
+    }
+
+    party.matchesCompleted += 1;
+    party.matchHistory = [
+      {
+        gameTitle: getPartyGameMeta(gameId).title,
+        winners: isDraw ? [] : winnerNames,
+        completedAt: Date.now(),
+      },
+      ...party.matchHistory,
+    ].slice(0, 10);
+
+    notifyParty(party);
+  }
+);

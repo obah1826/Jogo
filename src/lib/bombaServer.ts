@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { collectBombaPrompts, BOMBA_CATEGORY_PACKS } from "./bombaDatasets";
+import { recordPartyMatchResult } from "./partyScoreboard";
 import {
   BombaActionPayload,
   BombaConfig,
@@ -192,6 +193,16 @@ function startNewRound(room: ServerBombaRoom, roundNum: number) {
   if (alive.length <= 1 && room.players.length > 1) {
     room.phase = "finished";
     room.lastSurvivorName = alive[0]?.name ?? room.lastSurvivorName;
+    const totalExplosions = room.players.reduce(
+      (sum, p) => sum + p.explosionsCount,
+      0
+    );
+    recordPartyMatchResult(
+      "bomba",
+      room.code,
+      `r${room.round}-e${totalExplosions}`,
+      alive[0] ? [alive[0].name] : []
+    );
     return;
   }
 
@@ -236,6 +247,16 @@ function syncRoomClock(room: ServerBombaRoom): boolean {
   if (room.players.length > 1 && alive.length <= 1) {
     room.phase = "finished";
     room.lastSurvivorName = alive[0]?.name ?? null;
+    const totalExplosions = room.players.reduce(
+      (sum, p) => sum + p.explosionsCount,
+      0
+    );
+    recordPartyMatchResult(
+      "bomba",
+      room.code,
+      `r${room.round}-e${totalExplosions}`,
+      alive[0] ? [alive[0].name] : []
+    );
   } else {
     room.phase = "exploded";
   }

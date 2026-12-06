@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { recordPartyMatchResult } from "./partyScoreboard";
 import {
   SubastaActionPayload,
   SubastaCharacter,
@@ -861,6 +862,36 @@ export function handleSubastaAction(
         throw new SubastaRoomError("Jugador inválido.", 400);
       }
       room.slotVotes[idx] = action.winnerId;
+
+      const slotIndices = Array.from(
+        { length: room.config.teamSize },
+        (_, i) => i
+      );
+      const allSlotsVoted = slotIndices.every(
+        (i) => room.slotVotes[i] !== undefined && room.slotVotes[i] !== null
+      );
+      if (allSlotsVoted) {
+        const voteTally = new Map<string, number>();
+        for (const i of slotIndices) {
+          const wId = room.slotVotes[i];
+          if (wId) voteTally.set(wId, (voteTally.get(wId) ?? 0) + 1);
+        }
+        const topCount = Math.max(0, ...voteTally.values());
+        const winnerNames =
+          topCount > 0
+            ? room.players
+                .filter((p) => (voteTally.get(p.id) ?? 0) === topCount)
+                .map((p) => p.name)
+            : [];
+        recordPartyMatchResult(
+          "subasta",
+          room.code,
+          `r${room.round}`,
+          winnerNames,
+          winnerNames.length === 0
+        );
+      }
+
       notifyRoom(room);
       return buildPlayerView(room, player);
     }
@@ -874,6 +905,9 @@ export function handleSubastaAction(
       }
       if (room.players.length < 2) {
         throw new SubastaRoomError("Se necesitan al menos 2 jugadores.", 400);
+      }
+      if (room.phase === "completed" && room.round > 0) {
+        recordPartyMatchResult("subasta", room.code, `r${room.round}`, [], true);
       }
       resetPlayersForMatch(room);
       startAuctionRound(room, 1);

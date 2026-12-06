@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Crown, RotateCcw, Users, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, Crown, RotateCcw, Trophy, Users, Volume2, VolumeX } from "lucide-react";
 import { useParty } from "@/components/party/PartyProvider";
 import { playGlobalSound, useGlobalSound } from "@/lib/globalAudio";
 
@@ -73,18 +73,34 @@ export function TopNav({
           </button>
 
           {party ? (
-            <button
-              type="button"
-              onClick={() => openDrawer("members")}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50/70 px-2.5 py-1.5 text-xs font-semibold text-[#09090B] transition-colors hover:bg-blue-100/70"
-            >
-              <Users className="h-3.5 w-3.5 text-[#2563EB]" />
-              <span className="font-mono">{party.code}</span>
-              <span className="text-[#71717A]">· {party.members.length}</span>
-              {party.me.isLeader ? (
-                <Crown className="h-3 w-3 text-amber-600" />
-              ) : null}
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => openDrawer("ranking")}
+                title="Ver Ranking de la Party"
+                className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#09090B] transition-colors hover:bg-zinc-50"
+              >
+                <Trophy className="h-3.5 w-3.5 text-amber-600" />
+                <span className="hidden sm:inline">Ranking</span>
+                {party.matchesCompleted > 0 ? (
+                  <span className="rounded bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-800">
+                    {party.matchesCompleted}
+                  </span>
+                ) : null}
+              </button>
+              <button
+                type="button"
+                onClick={() => openDrawer("members")}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50/70 px-2.5 py-1.5 text-xs font-semibold text-[#09090B] transition-colors hover:bg-blue-100/70"
+              >
+                <Users className="h-3.5 w-3.5 text-[#2563EB]" />
+                <span className="font-mono">{party.code}</span>
+                <span className="text-[#71717A]">· {party.members.length}</span>
+                {party.me.isLeader ? (
+                  <Crown className="h-3 w-3 text-amber-600" />
+                ) : null}
+              </button>
+            </>
           ) : (
             <button
               type="button"

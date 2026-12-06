@@ -7,12 +7,14 @@ import { motion } from "framer-motion";
 import {
   ArrowRight,
   ArrowUpDown,
+  Brush,
   Clapperboard,
   Crown,
   Flame,
   Gauge,
   Gavel,
   Grid3X3,
+  Hash,
   HelpCircle,
   Layers,
   ListOrdered,
@@ -236,6 +238,30 @@ const MINIGAMES: MinigameCard[] = [
     maxPlayers: 10,
     icon: Flame,
   },
+  {
+    id: "falso-artista",
+    title: "El Falso Artista (Draw & Bluff)",
+    description:
+      "Todos dibujan por turnos sobre un lienzo compartido excepto 1 impostor que no conoce la palabra secreta. ¡Descúbranlo por sus trazos!",
+    available: false,
+    playersLabel: "3 a 8 jugadores · Lienzo en vivo",
+    modeTags: ["TV + Celulares", "Online"],
+    minPlayers: 3,
+    maxPlayers: 8,
+    icon: Brush,
+  },
+  {
+    id: "adivina-cifra",
+    title: "Adivina la Cifra (Wits & Wagers)",
+    description:
+      "Responde preguntas numéricas en secreto, ordena las estimaciones de menor a mayor y apuesta tus fichas al valor más cercano sin pasarse.",
+    available: false,
+    playersLabel: "3 a 10 jugadores · Apuestas con fichas",
+    modeTags: ["TV + Celulares", "Online"],
+    minPlayers: 3,
+    maxPlayers: 10,
+    icon: Hash,
+  },
 ];
 
 const FILTER_CHIPS: Array<{ id: LobbyFilterId; label: string }> = [
@@ -359,14 +385,39 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => openDrawer("members")}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3.5 py-2 text-xs font-semibold text-[#09090B] hover:bg-zinc-100"
-              >
-                <Users className="h-3.5 w-3.5 text-[#2563EB]" />
-                <span>Gestionar Party</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                {party.scoreboard[0] && party.scoreboard[0].points > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => openDrawer("ranking")}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100/70"
+                  >
+                    <Trophy className="h-3.5 w-3.5 text-amber-600" />
+                    <span>
+                      1° {party.scoreboard[0].name} ({party.scoreboard[0].points}{" "}
+                      pts)
+                    </span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => openDrawer("ranking")}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-[#09090B] hover:bg-zinc-50"
+                  >
+                    <Trophy className="h-3.5 w-3.5 text-amber-600" />
+                    <span>Ranking</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => openDrawer("members")}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3.5 py-2 text-xs font-semibold text-[#09090B] hover:bg-zinc-100"
+                >
+                  <Users className="h-3.5 w-3.5 text-[#2563EB]" />
+                  <span>Gestionar Party</span>
+                </button>
+              </div>
             </div>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -567,6 +618,11 @@ export default function HomePage() {
                   <p className="mt-2 text-sm leading-relaxed text-[#71717A]">
                     {game.description}
                   </p>
+                  <div className="mt-3 flex flex-wrap gap-1.5 opacity-70">
+                    {game.modeTags.map((tag) => (
+                      <ModeBadge key={tag} tag={tag} />
+                    ))}
+                  </div>
                 </div>
 
                 <div className="mt-6 flex items-center justify-between border-t border-zinc-200/70 pt-4">

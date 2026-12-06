@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { recordPartyMatchResult } from "./partyScoreboard";
 import {
   CharadasActionPayload,
   CharadasConfig,
@@ -733,6 +734,38 @@ export function handleCharadasAction(
         room.phase = "turn_ready";
       } else {
         room.phase = "game_over";
+        let winnerNames: string[] = [];
+        let isDraw = false;
+        if (room.config.gameMode === "teams") {
+          if (room.teamScores.A > room.teamScores.B) {
+            winnerNames = room.players
+              .filter((p) => p.team === "A")
+              .map((p) => p.name);
+          } else if (room.teamScores.B > room.teamScores.A) {
+            winnerNames = room.players
+              .filter((p) => p.team === "B")
+              .map((p) => p.name);
+          } else {
+            isDraw = true;
+          }
+        } else {
+          const top = Math.max(...room.players.map((p) => p.score), 0);
+          if (top > 0) {
+            winnerNames = room.players
+              .filter((p) => p.score === top)
+              .map((p) => p.name);
+          } else {
+            isDraw = true;
+          }
+        }
+        const sig = room.players.map((p) => `${p.id}:${p.score}`).join("|");
+        recordPartyMatchResult(
+          "charadas",
+          room.code,
+          `r${room.round}-${sig}`,
+          winnerNames,
+          isDraw
+        );
       }
       break;
     }
