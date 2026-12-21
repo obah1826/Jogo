@@ -48,8 +48,14 @@ export function collectCifraQuestions(categoryIds: string[]): CifraQuestion[] {
   return filtered.length > 0 ? filtered : CIFRA_QUESTIONS;
 }
 
-export function formatCifraValue(value: number, decimals = 0): string {
+export function formatCifraValue(
+  value: number,
+  decimals = 0,
+  unit?: string
+): string {
+  const isYear = unit?.trim().toLowerCase() === "año";
   return new Intl.NumberFormat("es-CO", {
+    useGrouping: !isYear,
     minimumFractionDigits: 0,
     maximumFractionDigits: Math.max(decimals, Number.isInteger(value) ? 0 : 3),
   }).format(value);

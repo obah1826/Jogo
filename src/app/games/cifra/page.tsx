@@ -479,7 +479,8 @@ export default function CifraHubPage() {
                   <p className="mt-1 text-2xl font-bold tabular-nums text-[#09090B]">
                     {formatCifraValue(
                       lastSoloRecord.guess,
-                      lastSoloRecord.question.decimals ?? 0
+                      lastSoloRecord.question.decimals ?? 0,
+                      lastSoloRecord.question.unit
                     )}{" "}
                     <span className="text-xs font-medium text-[#71717A]">
                       {lastSoloRecord.question.unit}
@@ -501,7 +502,8 @@ export default function CifraHubPage() {
                   <p className="mt-1 text-2xl font-bold tabular-nums text-[#09090B]">
                     {formatCifraValue(
                       lastSoloRecord.question.answer,
-                      lastSoloRecord.question.decimals ?? 0
+                      lastSoloRecord.question.decimals ?? 0,
+                      lastSoloRecord.question.unit
                     )}{" "}
                     <span className="text-xs font-medium text-[#71717A]">
                       {lastSoloRecord.question.unit}
@@ -558,14 +560,16 @@ export default function CifraHubPage() {
                         <strong className="text-[#09090B]">
                           {formatCifraValue(
                             item.guess,
-                            item.question.decimals ?? 0
+                            item.question.decimals ?? 0,
+                            item.question.unit
                           )}
                         </strong>{" "}
                         · Real:{" "}
                         <strong className="text-emerald-700">
                           {formatCifraValue(
                             item.question.answer,
-                            item.question.decimals ?? 0
+                            item.question.decimals ?? 0,
+                            item.question.unit
                           )}{" "}
                           {item.question.unit}
                         </strong>
@@ -618,8 +622,8 @@ export default function CifraHubPage() {
                   <span>2. Orden de cuotas</span>
                 </div>
                 <p className="mt-1.5 text-xs leading-relaxed text-[#71717A]">
-                  Se ordenan de menor a mayor con pagos de 2:1 (centro) hasta
-                  5:1 y 6:1 («Menor que todas»).
+                  Se ordenan de menor a mayor: las del centro pagan ×2 por
+                  ficha, los extremos hasta ×5 y «Menor que todas» paga ×6.
                 </p>
               </div>
               <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
@@ -628,8 +632,8 @@ export default function CifraHubPage() {
                   <span>3. Apuesta fichas</span>
                 </div>
                 <p className="mt-1.5 text-xs leading-relaxed text-[#71717A]">
-                  Recibes 2 fichas gratis cada ronda y puedes arriesgar hasta 5
-                  fichas extra de tu puntuación.
+                  Tienes 2 fichas gratis sin riesgo cada ronda, y puedes
+                  arriesgar hasta 5 de tus propios puntos para multiplicar más.
                 </p>
               </div>
             </section>

@@ -19,6 +19,7 @@ import {
   Coins,
   Copy,
   Hash,
+  HelpCircle,
   Loader2,
   LogOut,
   Minus,
@@ -90,6 +91,7 @@ function CifraRoomContent() {
   const [copiedLink, setCopiedLink] = useState(false);
   const [isActing, setIsActing] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [showBetHelp, setShowBetHelp] = useState(false);
 
   // Drafts keyed by `${round}-${phase}` so changing rounds resets cleanly without effect setState
   const [guessDraftState, setGuessDraftState] = useState<{
@@ -739,6 +741,59 @@ function CifraRoomContent() {
 
                 <div>
                   <p className="text-xs font-medium text-[#71717A]">
+                    Regla ganadora
+                  </p>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {(
+                      [
+                        {
+                          value: "not_over" as const,
+                          label: "Sin pasarse",
+                          hint: "Clásico Wits & Wagers",
+                        },
+                        {
+                          value: "closest" as const,
+                          label: "Más cercano",
+                          hint: "Aunque se pase",
+                        },
+                      ] as const
+                    ).map((opt) => {
+                      const active = room.config.winRule === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          disabled={!room.me.isCreator}
+                          onClick={() =>
+                            sendAction({
+                              type: "update_config",
+                              config: { winRule: opt.value },
+                            })
+                          }
+                          className={`rounded-lg border px-2.5 py-2 text-left transition-colors ${
+                            active
+                              ? "border-[#18181B] bg-[#18181B] text-white"
+                              : "border-zinc-200 bg-white text-[#09090B] hover:bg-zinc-50"
+                          } disabled:cursor-default disabled:opacity-70`}
+                        >
+                          <span className="block text-xs font-semibold">
+                            {opt.label}
+                          </span>
+                          <span
+                            className={`block text-[10px] ${
+                              active ? "text-zinc-300" : "text-[#71717A]"
+                            }`}
+                          >
+                            {opt.hint}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <p className="text-xs font-medium text-[#71717A]">
                     Categorías{" "}
                     <span className="text-zinc-400">
                       (
@@ -865,7 +920,11 @@ function CifraRoomContent() {
                 <p className="mt-3 text-xs font-medium text-emerald-700">
                   Tu estimación secreta quedó guardada:{" "}
                   <span className="font-bold tabular-nums">
-                    {formatCifraValue(room.me.myGuess, room.question.decimals)}{" "}
+                    {formatCifraValue(
+                      room.me.myGuess,
+                      room.question.decimals,
+                      room.question.unit
+                    )}{" "}
                     {room.question.unit}
                   </span>
                   . Puedes cambiarla hasta que cierren la ronda.
@@ -930,32 +989,84 @@ function CifraRoomContent() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 font-semibold text-[#2563EB]">
+                  <span
+                    title="Recibes 2 fichas gratis en cada ronda. Si fallas no pierdes puntos."
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 font-semibold text-[#2563EB]"
+                  >
                     <Coins className="h-3.5 w-3.5" />
                     <span>
-                      Gratis: {FREE_CHIPS_MAX - totalFreeUsed}/{FREE_CHIPS_MAX}
+                      Gratis (sin riesgo): {FREE_CHIPS_MAX - totalFreeUsed}/
+                      {FREE_CHIPS_MAX}
                     </span>
                   </span>
                   {room.me.maxBonusChips > 0 && (
-                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 font-semibold text-amber-800">
+                    <span
+                      title="Opcional: arriesga hasta 5 de tus puntos acumulados para multiplicar más si aciertas."
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 font-semibold text-amber-800"
+                    >
                       <span>
-                        Extra (riesgo):{" "}
+                        Tus puntos (opcional):{" "}
                         {room.me.maxBonusChips - totalBonusUsed}/
                         {room.me.maxBonusChips}
                       </span>
                     </span>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => setShowBetHelp((v) => !v)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 font-medium text-[#71717A] hover:border-zinc-300 hover:text-[#09090B]"
+                  >
+                    <HelpCircle className="h-3.5 w-3.5 text-[#2563EB]" />
+                    <span>{showBetHelp ? "Ocultar ayuda" : "¿Cómo apostar?"}</span>
+                  </button>
                 </div>
               </div>
 
               <p className="mt-2 text-xs text-[#71717A]">
                 Gana la cifra{" "}
                 <strong className="text-[#09090B]">
-                  más cercana sin pasarse
+                  {room.config.winRule === "closest"
+                    ? "más cercana (sin importar si se pasa)"
+                    : "más cercana sin pasarse"}
                 </strong>
-                . Las fichas gratis no restan si fallas; las fichas extra sí se
-                pierden si no aciertas.
+                . Pon tus 2 fichas gratis donde creas que está la ganadora
+                (nunca restan).
               </p>
+
+              {showBetHelp && (
+                <div className="mt-3 grid grid-cols-1 gap-2.5 rounded-xl border border-zinc-200 bg-[#F8FAFC] p-4 text-xs sm:grid-cols-3">
+                  <div>
+                    <p className="font-semibold text-[#09090B]">
+                      1. Multiplicador (Paga ×2 a ×6)
+                    </p>
+                    <p className="mt-1 leading-relaxed text-[#71717A]">
+                      Indica cuántos puntos ganas por cada ficha si esa casilla
+                      es la ganadora. Los extremos y «Menor que todas» pagan más
+                      porque son más arriesgados.
+                    </p>
+                  </div>
+                  <div>
+                    <p className="font-semibold text-[#2563EB]">
+                      2. Fichas gratis (Sin riesgo)
+                    </p>
+                    <p className="mt-1 leading-relaxed text-[#71717A]">
+                      Cada ronda recibes 2 fichas gratis. Si aciertas suman
+                      puntos multiplicados; si fallas no te restan nada (0).
+                      ¡Úsalas siempre!
+                    </p>
+                  </div>
+                  <div>
+                    <p className="font-semibold text-amber-800">
+                      3. Apostar tus puntos (Opcional)
+                    </p>
+                    <p className="mt-1 leading-relaxed text-[#71717A]">
+                      Si estás muy seguro o necesitas remontar, puedes arriesgar
+                      hasta 5 de tus propios puntos: si aciertas también se
+                      multiplican, pero si fallas los pierdes.
+                    </p>
+                  </div>
+                </div>
+              )}
 
               {/* Betting Mat */}
               <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -976,8 +1087,11 @@ function CifraRoomContent() {
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2">
-                          <span className="rounded-md bg-[#18181B] px-2 py-0.5 text-[11px] font-bold tabular-nums text-white">
-                            {slot.odds}:1
+                          <span
+                            title={`Cada ficha puesta aquí suma +${slot.odds} puntos si esta casilla gana.`}
+                            className="rounded-md bg-[#18181B] px-2 py-0.5 text-[11px] font-bold tabular-nums text-white"
+                          >
+                            Paga ×{slot.odds}
                           </span>
                           {slot.totalChips > 0 && (
                             <span className="text-[11px] font-medium text-[#71717A]">
@@ -992,7 +1106,7 @@ function CifraRoomContent() {
                               Menor que todas
                             </p>
                             <p className="text-[11px] text-[#71717A]">
-                              Gana si todos se pasaron
+                              Gana solo si todos se pasaron de la cifra real
                             </p>
                           </div>
                         ) : (
@@ -1000,7 +1114,8 @@ function CifraRoomContent() {
                             <p className="text-2xl font-bold tabular-nums text-[#09090B]">
                               {formatCifraValue(
                                 slot.value ?? 0,
-                                room.question?.decimals ?? 0
+                                room.question?.decimals ?? 0,
+                                room.question?.unit
                               )}{" "}
                               <span className="text-xs font-medium text-[#71717A]">
                                 {room.question?.unit}
@@ -1016,9 +1131,14 @@ function CifraRoomContent() {
                       {/* Chip controls */}
                       <div className="mt-4 space-y-2 border-t border-zinc-200/80 pt-3">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-medium text-[#09090B]">
-                            Fichas gratis
-                          </span>
+                          <div>
+                            <span className="block text-[11px] font-medium text-[#09090B]">
+                              Fichas gratis
+                            </span>
+                            <span className="text-[10px] text-[#71717A]">
+                              Sin riesgo si falla
+                            </span>
+                          </div>
                           <div className="flex items-center gap-1.5">
                             <button
                               type="button"
@@ -1044,9 +1164,14 @@ function CifraRoomContent() {
 
                         {room.me.maxBonusChips > 0 && (
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-medium text-amber-800">
-                              Extra (riesgo)
-                            </span>
+                            <div>
+                              <span className="block text-[11px] font-medium text-amber-800">
+                                Apostar tus puntos
+                              </span>
+                              <span className="text-[10px] text-amber-700/80">
+                                +{slot.odds} si gana · -1 si falla
+                              </span>
+                            </div>
                             <div className="flex items-center gap-1.5">
                               <button
                                 type="button"
@@ -1074,9 +1199,22 @@ function CifraRoomContent() {
                         )}
 
                         {hasMyChips && (
-                          <p className="text-right text-[11px] font-semibold text-[#2563EB]">
-                            Si gana: +{potentialWin} pts
-                          </p>
+                          <div className="flex items-center justify-between rounded-md bg-white px-2.5 py-1.5 text-[11px] ring-1 ring-zinc-200/80">
+                            <span className="font-semibold text-emerald-700">
+                              Si gana: +{potentialWin} pts
+                            </span>
+                            <span
+                              className={`font-medium ${
+                                bonusHere > 0
+                                  ? "text-red-600"
+                                  : "text-[#71717A]"
+                              }`}
+                            >
+                              {bonusHere > 0
+                                ? `Si falla: -${bonusHere} pt${bonusHere === 1 ? "" : "s"}`
+                                : "Si falla: 0"}
+                            </span>
+                          </div>
                         )}
                       </div>
                     </div>
@@ -1142,7 +1280,8 @@ function CifraRoomContent() {
               <p className="mt-4 text-4xl font-bold tabular-nums tracking-tight text-[#09090B] sm:text-5xl">
                 {formatCifraValue(
                   room.question.answer ?? 0,
-                  room.question.decimals
+                  room.question.decimals,
+                  room.question.unit
                 )}{" "}
                 <span className="text-xl font-medium text-[#71717A]">
                   {room.question.unit}
@@ -1157,56 +1296,77 @@ function CifraRoomContent() {
 
             {/* Mat result highlight */}
             <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {room.slots.map((slot) => (
-                <div
-                  key={slot.id}
-                  className={`rounded-xl border p-4 ${
-                    slot.isWinner
-                      ? "border-emerald-500 bg-emerald-50/70"
-                      : "border-zinc-200 bg-white opacity-75"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span
-                      className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${
-                        slot.isWinner
-                          ? "bg-emerald-600 text-white"
-                          : "bg-zinc-200 text-zinc-700"
-                      }`}
-                    >
-                      {slot.odds}:1
-                    </span>
-                    {slot.isWinner && (
-                      <span className="text-[11px] font-bold text-emerald-700">
-                        GANADORA
+              {room.slots.map((slot) => {
+                const wentOver =
+                  room.config.winRule === "not_over" &&
+                  slot.kind === "guess" &&
+                  slot.value !== null &&
+                  room.question?.answer !== null &&
+                  room.question?.answer !== undefined &&
+                  slot.value > room.question.answer;
+
+                return (
+                  <div
+                    key={slot.id}
+                    className={`rounded-xl border p-4 ${
+                      slot.isWinner
+                        ? "border-emerald-500 bg-emerald-50/70"
+                        : wentOver
+                          ? "border-red-200 bg-red-50/40"
+                          : "border-zinc-200 bg-white opacity-75"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                          slot.isWinner
+                            ? "bg-emerald-600 text-white"
+                            : "bg-zinc-200 text-zinc-700"
+                        }`}
+                      >
+                        Paga ×{slot.odds}
                       </span>
+                      {slot.isWinner ? (
+                        <span className="text-[11px] font-bold text-emerald-700">
+                          GANADORA
+                        </span>
+                      ) : wentOver ? (
+                        <span className="rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-700">
+                          SE PASÓ
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="mt-2.5 text-lg font-bold tabular-nums text-[#09090B]">
+                      {slot.kind === "under"
+                        ? "Menor que todas"
+                        : `${formatCifraValue(slot.value ?? 0, room.question?.decimals ?? 0, room.question?.unit)} ${room.question?.unit ?? ""}`}
+                    </p>
+                    {slot.authorNames.length > 0 && (
+                      <p className="text-[11px] text-[#71717A]">
+                        Por: {slot.authorNames.join(", ")}
+                      </p>
+                    )}
+                    {slot.bettors.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1 border-t border-zinc-200/70 pt-2">
+                        {slot.bettors.map((b) => (
+                          <span
+                            key={b.playerId}
+                            className="rounded border border-zinc-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#09090B]"
+                          >
+                            {b.playerName}:{" "}
+                            {[
+                              b.freeChips > 0 ? `${b.freeChips} gratis` : null,
+                              b.bonusChips > 0 ? `${b.bonusChips} extra` : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" + ")}
+                          </span>
+                        ))}
+                      </div>
                     )}
                   </div>
-                  <p className="mt-2.5 text-lg font-bold tabular-nums text-[#09090B]">
-                    {slot.kind === "under"
-                      ? "Menor que todas"
-                      : `${formatCifraValue(slot.value ?? 0, room.question?.decimals ?? 0)} ${room.question?.unit ?? ""}`}
-                  </p>
-                  {slot.authorNames.length > 0 && (
-                    <p className="text-[11px] text-[#71717A]">
-                      Por: {slot.authorNames.join(", ")}
-                    </p>
-                  )}
-                  {slot.bettors.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-1 border-t border-zinc-200/70 pt-2">
-                      {slot.bettors.map((b) => (
-                        <span
-                          key={b.playerId}
-                          className="rounded border border-zinc-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#09090B]"
-                        >
-                          {b.playerName}: {b.freeChips}
-                          {b.bonusChips > 0 ? `+${b.bonusChips}` : ""}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ))}
+                );
+              })}
             </section>
 
             {/* Round results table */}
@@ -1262,7 +1422,8 @@ function CifraRoomContent() {
                           {res.guess !== null
                             ? formatCifraValue(
                                 res.guess,
-                                room.question?.decimals ?? 0
+                                room.question?.decimals ?? 0,
+                                room.question?.unit
                               )
                             : "—"}
                         </td>

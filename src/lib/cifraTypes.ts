@@ -2,9 +2,12 @@ export type CifraPhase = "lobby" | "guessing" | "betting" | "reveal" | "finished
 
 export type CifraTimerSeconds = 0 | 20 | 30 | 45;
 
+export type CifraWinRule = "not_over" | "closest";
+
 export interface CifraConfig {
   totalRounds: 5 | 7 | 9;
   timerSeconds: CifraTimerSeconds;
+  winRule: CifraWinRule;
   categoryIds: string[];
 }
 

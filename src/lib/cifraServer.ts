@@ -15,6 +15,7 @@ import {
   CifraPlayerView,
   CifraQuestion,
   CifraTimerSeconds,
+  CifraWinRule,
 } from "./cifraTypes";
 
 interface ServerCifraPlayer {
@@ -214,11 +215,15 @@ function sanitizeConfig(
     patch.timerSeconds !== undefined && validTimers.includes(patch.timerSeconds)
       ? patch.timerSeconds
       : current.timerSeconds;
+  const winRule: CifraWinRule =
+    patch.winRule === "closest" || patch.winRule === "not_over"
+      ? patch.winRule
+      : current.winRule;
   const categoryIds = Array.isArray(patch.categoryIds)
     ? patch.categoryIds.filter((id) => typeof id === "string")
     : current.categoryIds;
 
-  return { totalRounds, timerSeconds, categoryIds };
+  return { totalRounds, timerSeconds, winRule, categoryIds };
 }
 
 function nextQuestionForRoom(room: ServerCifraRoom): CifraQuestion {
@@ -273,16 +278,18 @@ function buildSlotsFromGuesses(room: ServerCifraRoom): ServerCifraSlot[] {
   const sortedValues = [...grouped.keys()].sort((a, b) => a - b);
   const guessOdds = computeOddsForGuessSlots(sortedValues.length);
 
-  const slots: ServerCifraSlot[] = [
-    {
+  const slots: ServerCifraSlot[] = [];
+
+  if (room.config.winRule === "not_over" || sortedValues.length === 0) {
+    slots.push({
       id: "under",
       kind: "under",
       value: null,
       authorIds: [],
       authorNames: [],
       odds: 6,
-    },
-  ];
+    });
+  }
 
   sortedValues.forEach((value, idx) => {
     const group = grouped.get(value)!;
@@ -332,7 +339,6 @@ function enterRevealPhase(room: ServerCifraRoom) {
   if (!room.currentQuestion) return;
   const answer = room.currentQuestion.answer;
 
-  // Winning slot = highest guess <= answer, else "under"
   let winningSlot: ServerCifraSlot = room.slots[0] ?? {
     id: "under",
     kind: "under",
@@ -342,9 +348,23 @@ function enterRevealPhase(room: ServerCifraRoom) {
     odds: 6,
   };
 
-  for (const slot of room.slots) {
-    if (slot.kind === "guess" && slot.value !== null && slot.value <= answer) {
-      winningSlot = slot;
+  if (room.config.winRule === "closest") {
+    let bestDist = Infinity;
+    for (const slot of room.slots) {
+      if (slot.kind !== "guess" || slot.value === null) continue;
+      const dist = Math.abs(slot.value - answer);
+      // Tie-breaker favors the lower value (not going over)
+      if (dist < bestDist) {
+        bestDist = dist;
+        winningSlot = slot;
+      }
+    }
+  } else {
+    // Classic Wits & Wagers: highest guess <= answer, else "under"
+    for (const slot of room.slots) {
+      if (slot.kind === "guess" && slot.value !== null && slot.value <= answer) {
+        winningSlot = slot;
+      }
     }
   }
 
@@ -590,6 +610,7 @@ export function createCifraRoom(rawName: string): {
     config: {
       totalRounds: 7,
       timerSeconds: 30,
+      winRule: "not_over",
       categoryIds: [],
     },
     questionDeck: [],

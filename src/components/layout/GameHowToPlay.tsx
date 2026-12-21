@@ -163,8 +163,8 @@ const GAME_GUIDES: Record<GameGuideId, GameGuideEntry> = {
       "Responde preguntas numéricas en secreto, ordena todas las estimaciones de menor a mayor y apuesta tus fichas al valor más cercano sin pasarse.",
     steps: [
       "Escribe tu mejor estimación numérica en secreto antes de que acabe el reloj.",
-      "Todas las cifras se ordenan en el tapete con cuotas de 2:1 (centro) a 5:1 (extremos) y 6:1 en «Menor que todas».",
-      "Coloca tus 2 fichas gratis por ronda (y opcionalmente fichas extra de tu puntuación) sobre las cifras que creas ganadoras.",
+      "Todas las cifras se ordenan de menor a mayor: el centro paga ×2 por ficha, los extremos hasta ×5 y «Menor que todas» paga ×6 (solo gana si todos se pasaron).",
+      "Pon tus 2 fichas gratis (sin riesgo si fallas) y, opcionalmente, arriesga hasta 5 de tus puntos para multiplicar más tus ganancias.",
     ],
   },
   ruleta_beber: {
