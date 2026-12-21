@@ -1,3 +1,4 @@
+import { localizeAnimeOrGameCharacterName } from "@/lib/latamLocalization";
 import {
   buildMegaAnimePool,
   franchiseToDraftItems,
@@ -280,7 +281,7 @@ export async function fetchAniListCharacters(
       .filter((e) => Boolean(e.node?.name?.full))
       .map((e) => ({
         id: `al-${mediaId}-${e.node!.id}`,
-        name: e.node!.name!.full!,
+        name: localizeAnimeOrGameCharacterName(e.node!.name!.full!, label),
         imageUrl: e.node?.image?.medium || null,
         franchise: label,
         subtitle: e.role === "MAIN" ? "Protagonista" : "Personaje",
@@ -324,7 +325,7 @@ async function fetchJikanTopGlobal(): Promise<DraftItem[]> {
 
     return combined.map((c) => ({
       id: `jikan-top-${c.mal_id}`,
-      name: normalizeJikanName(c.name),
+      name: localizeAnimeOrGameCharacterName(normalizeJikanName(c.name)),
       imageUrl:
         c.images?.webp?.image_url || c.images?.jpg?.image_url || null,
       franchise: "Anime Top Global",
@@ -357,7 +358,10 @@ async function fetchJikanShonenChars(
       .slice(0, 80)
       .map((entry) => ({
         id: `jikan-${subThemeId}-${entry.character.mal_id}`,
-        name: normalizeJikanName(entry.character.name),
+        name: localizeAnimeOrGameCharacterName(
+          normalizeJikanName(entry.character.name),
+          cfg.label
+        ),
         imageUrl:
           entry.character.images?.webp?.image_url ||
           entry.character.images?.jpg?.image_url ||
@@ -392,7 +396,7 @@ async function fetchDragonBallApiImages(): Promise<DraftItem[]> {
     );
     return (res.items || []).map((char) => ({
       id: `db-${char.id}`,
-      name: char.name,
+      name: localizeAnimeOrGameCharacterName(char.name, "Dragon Ball"),
       imageUrl: char.image || null,
       franchise: "Dragon Ball",
       subtitle: char.race || char.affiliation || "Guerrero Z",

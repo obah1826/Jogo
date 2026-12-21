@@ -7,6 +7,7 @@ import { createHLRoom, joinHLRoom } from "./higherLowerServer";
 import { createRoom as createImpostorRoom, joinRoom as joinImpostorRoom } from "./impostorServer";
 import {
   getPartyGameMeta,
+  getSingleScreenGameMeta,
   PartyActionPayload,
   PartyGameId,
   PartyLaunchAssignment,
@@ -28,7 +29,9 @@ import { createBombaRoom, joinBombaRoom } from "./bombaServer";
 import { createCifraRoom, joinCifraRoom } from "./cifraServer";
 import {
   JoinedRoomRedirect,
+  removePlayerFromRoomByName,
   resolveAndJoinAnyGameRoom,
+  syncRoomHostByName,
 } from "./roomResolver";
 import { createWavelengthRoom, joinWavelengthRoom } from "./wavelengthServer";
 
@@ -369,8 +372,8 @@ export function joinParty(
   party.members.push(member);
   party.notice = `${member.name} se unió a la party.`;
 
-  // If the party already has an active game room open, auto-join the new member into that room too!
-  if (party.activeLaunch) {
+  // If the party already has an active multi-device game room open, auto-join the new member into that room too!
+  if (party.activeLaunch && party.activeLaunch.mode !== "single_screen") {
     try {
       const joined = resolveAndJoinAnyGameRoom(
         party.activeLaunch.roomCode,
@@ -506,8 +509,21 @@ export function createPartyForNewRoom(params: {
   storageKey: string;
   playerToken: string;
   hostName: string;
-}): { code: string; memberToken: string; launchId: string } {
+  existingPartyCode?: string;
+  existingPartyToken?: string;
+}): { code: string; memberToken: string; launchId: string } | null {
   cleanupExpiredParties();
+
+  // Never create an orphan duplicate Party if the caller is already in a valid active Party!
+  if (params.existingPartyCode && params.existingPartyToken) {
+    const existing = parties.get(normalizePartyCode(params.existingPartyCode));
+    if (
+      existing &&
+      existing.members.some((m) => m.token === params.existingPartyToken)
+    ) {
+      return null;
+    }
+  }
   const meta = getPartyGameMeta(params.gameId);
   const cleanName =
     params.hostName.trim().replace(/\s+/g, " ").slice(0, 20) || "Anfitrión";
@@ -1091,6 +1107,7 @@ export function handlePartyAction(
 
       party.activeLaunch = {
         launchId: crypto.randomUUID(),
+        mode: "multi_device",
         gameId: action.gameId,
         gameTitle: meta.title,
         roomCode,
@@ -1101,6 +1118,46 @@ export function handlePartyAction(
       party.reconfigRequired = false;
       party.notice = `${member.name} abrió ${meta.title} (${roomCode}) con la party.`;
       roomToParty.set(`${action.gameId}:${roomCode}`, party.code);
+      notifyParty(party);
+      return buildPartyView(party, member);
+    }
+
+    case "launch_single_screen": {
+      if (!member.isLeader) {
+        throw new PartyError(
+          "Solo el líder de la party puede abrir un juego para el grupo.",
+          403
+        );
+      }
+      const meta = getSingleScreenGameMeta(action.gameId);
+      party.activeLaunch = {
+        launchId: crypto.randomUUID(),
+        mode: "single_screen",
+        gameId: action.gameId,
+        gameTitle: meta.title,
+        roomCode: party.code,
+        route: meta.route,
+        launchedAt: Date.now(),
+        participantIds: party.members.map((m) => m.id),
+      };
+      party.assignments.clear();
+      party.reconfigRequired = false;
+      party.notice = `${member.name} abrió ${meta.title} en modo 1 Pantalla.`;
+      notifyParty(party);
+      return buildPartyView(party, member);
+    }
+
+    case "return_to_lobby": {
+      if (!member.isLeader) {
+        throw new PartyError(
+          "Solo el líder puede devolver toda la party al lobby.",
+          403
+        );
+      }
+      party.activeLaunch = null;
+      party.assignments.clear();
+      party.reconfigRequired = false;
+      party.notice = `${member.name} llevó a la party de vuelta al lobby.`;
       notifyParty(party);
       return buildPartyView(party, member);
     }
@@ -1140,7 +1197,20 @@ export function handlePartyAction(
         m.isLeader = m.id === target.id;
       }
       party.leaderId = target.id;
-      party.notice = `${target.name} ahora es el líder de la party.`;
+
+      // Sync host (`isCreator`) inside any active multi-device game room immediately!
+      if (party.activeLaunch && party.activeLaunch.mode !== "single_screen") {
+        const gId = party.activeLaunch.gameId as PartyGameId;
+        if (gId === "impostor") {
+          party.reconfigRequired = true;
+          party.notice = `${target.name} es el nuevo líder. Relanza Impostor para cambiar la pantalla anfitriona.`;
+        } else {
+          syncRoomHostByName(gId, party.activeLaunch.roomCode, target.name);
+          party.notice = `${target.name} ahora es el líder de la party y anfitrión de la sala.`;
+        }
+      } else {
+        party.notice = `${target.name} ahora es el líder de la party.`;
+      }
       notifyParty(party);
       return buildPartyView(party, member);
     }
@@ -1155,8 +1225,22 @@ export function handlePartyAction(
       const removed = party.members.find((m) => m.id === action.memberId);
       party.members = party.members.filter((m) => m.id !== action.memberId);
       party.assignments.delete(action.memberId);
+      if (party.activeLaunch) {
+        party.activeLaunch.participantIds =
+          party.activeLaunch.participantIds.filter(
+            (id) => id !== action.memberId
+          );
+        if (removed && party.activeLaunch.mode !== "single_screen") {
+          removePlayerFromRoomByName(
+            party.activeLaunch.gameId as PartyGameId,
+            party.activeLaunch.roomCode,
+            removed.name,
+            member.name
+          );
+        }
+      }
       if (removed) {
-        party.notice = `${removed.name} fue retirado de la party.`;
+        party.notice = `${removed.name} fue retirado de la party y de la sala.`;
       }
       notifyParty(party);
       return buildPartyView(party, member);
@@ -1178,16 +1262,47 @@ export function handlePartyAction(
         return buildDisbandedView(party.code);
       }
 
-      if (wasLeader) {
-        const nextLeader = party.members[0];
+      const nextLeader = wasLeader
+        ? party.members[0]
+        : party.members.find((m) => m.isLeader) ?? party.members[0];
+
+      if (party.activeLaunch) {
+        party.activeLaunch.participantIds =
+          party.activeLaunch.participantIds.filter((id) => id !== member.id);
+        if (party.activeLaunch.mode !== "single_screen") {
+          removePlayerFromRoomByName(
+            party.activeLaunch.gameId as PartyGameId,
+            party.activeLaunch.roomCode,
+            departingName,
+            nextLeader?.name
+          );
+        }
+      }
+
+      if (wasLeader && nextLeader) {
         for (const m of party.members) {
           m.isLeader = m.id === nextLeader.id;
         }
         party.leaderId = nextLeader.id;
-        party.activeLaunch = null;
-        party.assignments.clear();
-        party.reconfigRequired = true;
-        party.notice = `${departingName} salió de la party. ${nextLeader.name} es el nuevo líder para configurar una nueva sala con los ${party.members.length} que quedan.`;
+        if (
+          party.activeLaunch &&
+          (party.activeLaunch.mode === "single_screen" ||
+            party.activeLaunch.gameId === "impostor")
+        ) {
+          party.activeLaunch = null;
+          party.assignments.clear();
+          party.reconfigRequired = true;
+          party.notice = `${departingName} salió de la party. ${nextLeader.name} es el nuevo líder para abrir el próximo juego.`;
+        } else if (party.activeLaunch) {
+          syncRoomHostByName(
+            party.activeLaunch.gameId as PartyGameId,
+            party.activeLaunch.roomCode,
+            nextLeader.name
+          );
+          party.notice = `${departingName} salió. ${nextLeader.name} es ahora el líder y anfitrión de la sala.`;
+        } else {
+          party.notice = `${departingName} salió. ${nextLeader.name} es ahora el nuevo líder de la party.`;
+        }
       } else {
         party.notice = `${departingName} salió de la party.`;
       }

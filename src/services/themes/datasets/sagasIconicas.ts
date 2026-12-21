@@ -1,3 +1,4 @@
+import { localizeAnimeOrGameCharacterName } from "@/lib/latamLocalization";
 import { buildCuratedAvatar } from "../avatar";
 import { DraftItem } from "../types";
 
@@ -45,10 +46,13 @@ const SAGAS_CHARS: SagaChar[] = [
   { id: "saga-dante", name: "Dante", franchise: "Devil May Cry", subtitle: "Cazador de Demonios", accent: "#B91C1C", bg: "#FEF2F2" },
 ];
 
-export const SAGAS_ICONICAS_DATASET: DraftItem[] = SAGAS_CHARS.map((c) => ({
-  id: c.id,
-  name: c.name,
-  subtitle: c.subtitle,
-  franchise: c.franchise,
-  imageUrl: buildCuratedAvatar(c.name, c.franchise, c.accent, c.bg),
-}));
+export const SAGAS_ICONICAS_DATASET: DraftItem[] = SAGAS_CHARS.map((c) => {
+  const displayName = localizeAnimeOrGameCharacterName(c.name, c.franchise);
+  return {
+    id: c.id,
+    name: displayName,
+    subtitle: c.subtitle,
+    franchise: c.franchise,
+    imageUrl: buildCuratedAvatar(displayName, c.franchise, c.accent, c.bg),
+  };
+});

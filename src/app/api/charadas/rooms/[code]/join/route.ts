@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { CharadasRoomError, joinCharadasRoom } from "@/lib/charadasServer";
+import { joinLinkedPartyForRoom } from "@/lib/partyServer";
 
 export async function POST(
   request: NextRequest,
@@ -12,11 +13,23 @@ export async function POST(
       playerToken?: string;
     };
 
-    const result = joinCharadasRoom(code, body.name ?? "", body.playerToken);
-    return NextResponse.json(result, {
-      status: 200,
-      headers: { "Cache-Control": "no-store" },
+    const playerName = body.name ?? "";
+    const result = joinCharadasRoom(code, playerName, body.playerToken);
+    const partySession = joinLinkedPartyForRoom({
+      gameId: "charadas",
+      roomCode: result.code,
+      route: `/games/charadas/${result.code}`,
+      storageKey: `jogo-charadas-player-${result.code}`,
+      playerToken: result.playerToken,
+      playerName,
     });
+    return NextResponse.json(
+      { ...result, ...(partySession ? { partySession } : {}) },
+      {
+        status: 200,
+        headers: { "Cache-Control": "no-store" },
+      }
+    );
   } catch (err) {
     if (err instanceof CharadasRoomError) {
       return NextResponse.json({ error: err.message }, { status: err.status });

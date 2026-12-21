@@ -18,6 +18,11 @@ import {
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
 import { GameHowToPlay } from "@/components/layout/GameHowToPlay";
+import { useParty } from "@/components/party/PartyProvider";
+import {
+  AutoPartySessionPayload,
+  saveAutoPartySession,
+} from "@/lib/partyClientHelper";
 import { PlayerActionPayload, PlayerRoomView } from "@/lib/impostorTypes";
 import {
   formatSecondsClock,
@@ -47,6 +52,7 @@ export default function ImpostorPlayerPage() {
 function ImpostorPlayerContent() {
   const params = useParams<{ code: string }>();
   const router = useRouter();
+  const { party, returnPartyToLobby } = useParty();
   const code = (params.code ?? "").toUpperCase();
 
   const storageKey = `jogo-impostor-player-${code}`;
@@ -114,12 +120,14 @@ function ImpostorPlayerContent() {
       const payload = (await res.json()) as {
         playerToken?: string;
         code?: string;
+        partySession?: AutoPartySessionPayload;
         error?: string;
       };
       if (!res.ok || !payload.playerToken) {
         throw new Error(payload.error || "No se pudo entrar a la sala.");
       }
 
+      saveAutoPartySession(payload.partySession);
       setClientStorageItem(storageKey, payload.playerToken);
     } catch (err) {
       setJoinError(
@@ -313,16 +321,26 @@ function ImpostorPlayerContent() {
             </div>
           </div>
 
-          {room.phase === "lobby" ? (
+          {room.phase === "lobby" && (!party || party.me.isLeader) ? (
             <button
               type="button"
               disabled={isActing}
-              onClick={() => sendAction({ type: "leave" })}
-              title="Salir de la sala"
+              onClick={() => {
+                if (party?.me.isLeader) {
+                  void returnPartyToLobby();
+                } else {
+                  void sendAction({ type: "leave" });
+                }
+              }}
+              title={
+                party?.me.isLeader
+                  ? "Volver al Lobby con toda la Party"
+                  : "Salir de la sala"
+              }
               className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-[#71717A] hover:bg-zinc-50 hover:text-[#09090B]"
             >
               <LogOut className="h-3.5 w-3.5" />
-              <span>Salir</span>
+              <span>{party?.me.isLeader ? "Cambiar juego" : "Salir"}</span>
             </button>
           ) : null}
         </div>

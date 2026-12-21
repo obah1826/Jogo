@@ -1,3 +1,4 @@
+import { localizeAnimeOrGameCharacterName } from "@/lib/latamLocalization";
 import { buildCuratedAvatar } from "../avatar";
 import { DraftItem } from "../types";
 
@@ -32,10 +33,18 @@ const RE_CHARS: CuratedChar[] = [
   { id: "re-heisenberg", name: "Karl Heisenberg", subtitle: "Cuatro Señores", accent: "#52525B", bg: "#F4F4F5" },
 ];
 
-export const RESIDENT_EVIL_DATASET: DraftItem[] = RE_CHARS.map((c) => ({
-  id: c.id,
-  name: c.name,
-  subtitle: c.subtitle,
-  franchise: "Resident Evil",
-  imageUrl: buildCuratedAvatar(c.name, "Resident Evil", c.accent, c.bg),
-}));
+export const RESIDENT_EVIL_DATASET: DraftItem[] = RE_CHARS.map((c) => {
+  const displayName = localizeAnimeOrGameCharacterName(c.name, "Resident Evil");
+  return {
+    id: c.id,
+    name: displayName,
+    subtitle: c.subtitle,
+    franchise: "Resident Evil",
+    imageUrl: buildCuratedAvatar(
+      displayName,
+      "Resident Evil",
+      c.accent,
+      c.bg
+    ),
+  };
+});

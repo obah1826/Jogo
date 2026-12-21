@@ -238,7 +238,7 @@ export default function TierListHubPage() {
       <TopNav title="Tier List Battles" showBackToLobby />
 
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-10">
-        <PartyGameBanner gameId="tier_list" />
+        <PartyGameBanner gameId="tier_list">
 
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
@@ -607,6 +607,7 @@ export default function TierListHubPage() {
             </form>
           </div>
         )}
+        </PartyGameBanner>
       </main>
     </div>
   );

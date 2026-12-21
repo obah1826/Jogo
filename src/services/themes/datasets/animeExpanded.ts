@@ -1,3 +1,4 @@
+import { localizeAnimeOrGameCharacterName } from "@/lib/latamLocalization";
 import { buildCuratedAvatar } from "../avatar";
 import { DraftItem } from "../types";
 
@@ -397,12 +398,23 @@ export const ANIME_EXPANDED_ITEMS_MAP: Record<string, DraftItem[]> =
   Object.fromEntries(
     ANIME_EXPANDED_CATALOG.map((anime) => [
       anime.id,
-      anime.characters.map((c, idx) => ({
-        id: `an-${anime.id}-${idx}`,
-        name: c.name,
-        subtitle: c.subtitle,
-        franchise: anime.label,
-        imageUrl: buildCuratedAvatar(c.name, anime.label, anime.accent, anime.bg),
-      })),
+      anime.characters.map((c, idx) => {
+        const displayName = localizeAnimeOrGameCharacterName(
+          c.name,
+          anime.label
+        );
+        return {
+          id: `an-${anime.id}-${idx}`,
+          name: displayName,
+          subtitle: c.subtitle,
+          franchise: anime.label,
+          imageUrl: buildCuratedAvatar(
+            displayName,
+            anime.label,
+            anime.accent,
+            anime.bg
+          ),
+        };
+      }),
     ])
   );

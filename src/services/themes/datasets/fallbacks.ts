@@ -1,3 +1,7 @@
+import {
+  localizeAnimeOrGameCharacterName,
+  localizeHarryPotterName,
+} from "@/lib/latamLocalization";
 import { buildCuratedAvatar } from "../avatar";
 import { DraftItem } from "../types";
 
@@ -7,13 +11,19 @@ function makeFallbackItems(
   bg: string,
   entries: Array<{ name: string; subtitle?: string }>
 ): DraftItem[] {
-  return entries.map((entry, idx) => ({
-    id: `fb-${franchise.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${idx}`,
-    name: entry.name,
-    subtitle: entry.subtitle,
-    franchise,
-    imageUrl: buildCuratedAvatar(entry.name, franchise, accent, bg),
-  }));
+  return entries.map((entry, idx) => {
+    const displayName =
+      franchise === "Harry Potter"
+        ? localizeHarryPotterName(entry.name)
+        : localizeAnimeOrGameCharacterName(entry.name, franchise);
+    return {
+      id: `fb-${franchise.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${idx}`,
+      name: displayName,
+      subtitle: entry.subtitle,
+      franchise,
+      imageUrl: buildCuratedAvatar(displayName, franchise, accent, bg),
+    };
+  });
 }
 
 export const HARRY_POTTER_FALLBACK: DraftItem[] = makeFallbackItems(

@@ -1,16 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createGridRoom, GridRoomError } from "@/lib/gridServer";
+import { createPartyForNewRoom } from "@/lib/partyServer";
 
 export async function POST(request: NextRequest) {
   try {
     const body = (await request.json().catch(() => ({}))) as {
       name?: string;
     };
-    const result = createGridRoom(body.name ?? "");
-    return NextResponse.json(result, {
-      status: 201,
-      headers: { "Cache-Control": "no-store" },
+    const hostName = body.name ?? "";
+    const result = createGridRoom(hostName);
+    const partySession = createPartyForNewRoom({
+      gameId: "grid",
+      roomCode: result.code,
+      route: `/games/grid/${result.code}`,
+      storageKey: `jogo-grid-player-${result.code}`,
+      playerToken: result.playerToken,
+      hostName,
     });
+    return NextResponse.json(
+      { ...result, ...(partySession ? { partySession } : {}) },
+      {
+        status: 201,
+        headers: { "Cache-Control": "no-store" },
+      }
+    );
   } catch (err) {
     if (err instanceof GridRoomError) {
       return NextResponse.json({ error: err.message }, { status: err.status });

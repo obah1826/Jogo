@@ -129,9 +129,9 @@ const EXTRA_NON_CATALOG_POWER_ITEMS: HigherLowerItem[] = buildItems(
     { id: "pw-thanos", name: "Thanos (con Guantelete)", subtitle: "Marvel Comics", value: 7500, displayValue: "7,500 pts" },
     { id: "pw-thor", name: "Thor (Stormbreaker)", subtitle: "Marvel Comics", value: 6400, displayValue: "6,400 pts" },
     { id: "pw-mewtwo", name: "Mewtwo", subtitle: "Pokémon", value: 3600, displayValue: "3,600 pts" },
-    { id: "pw-ironman", name: "Iron Man (Bleeding Edge)", subtitle: "Marvel", value: 2900, displayValue: "2,900 pts" },
-    { id: "pw-spiderman", name: "Spider-Man", subtitle: "Marvel", value: 1650, displayValue: "1,650 pts" },
-    { id: "pw-batman", name: "Batman (sin prep)", subtitle: "DC Comics", value: 620, displayValue: "620 pts" },
+    { id: "pw-ironman", name: "Iron Man (Hombre de Hierro)", subtitle: "Marvel", value: 2900, displayValue: "2,900 pts" },
+    { id: "pw-spiderman", name: "Spider-Man (El Hombre Araña)", subtitle: "Marvel", value: 1650, displayValue: "1,650 pts" },
+    { id: "pw-batman", name: "Batman (El Caballero de la Noche)", subtitle: "DC Comics", value: 620, displayValue: "620 pts" },
     { id: "pw-doomslayer", name: "Doom Slayer", subtitle: "DOOM", value: 5600, displayValue: "5,600 pts" },
   ]
 );

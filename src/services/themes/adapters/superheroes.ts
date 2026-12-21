@@ -1,3 +1,4 @@
+import { localizeSuperheroName } from "@/lib/latamLocalization";
 import { fetchResilientJson } from "../http";
 import { DraftItem } from "../types";
 
@@ -22,42 +23,53 @@ export async function fetchSuperheroesSubTheme(
     "https://akabab.github.io/superhero-api/api/all.json"
   );
 
-  return all
-    .filter((hero) => {
-      const pub = (hero.biography?.publisher || "").toLowerCase();
-      if (subThemeId === "marvel") return pub.includes("marvel");
-      if (subThemeId === "dc") return pub.includes("dc comics") || pub === "dc";
-      if (subThemeId === "comics_indie") {
-        return (
-          Boolean(pub) &&
-          !pub.includes("marvel") &&
-          !pub.includes("dc comics") &&
-          pub !== "dc"
-        );
-      }
-      return false;
-    })
-    .filter((hero) => Boolean(hero.images?.md || hero.images?.lg))
-    .map((hero) => {
-      const alignment = hero.biography?.alignment;
-      const role =
-        alignment === "bad"
-          ? "Villano"
-          : alignment === "good"
+  const seenNames = new Set<string>();
+  const result: DraftItem[] = [];
+
+  for (const hero of all) {
+    const pub = (hero.biography?.publisher || "").toLowerCase();
+    const matchesPub =
+      subThemeId === "marvel"
+        ? pub.includes("marvel")
+        : subThemeId === "dc"
+          ? pub.includes("dc comics") || pub === "dc"
+          : subThemeId === "comics_indie"
+            ? Boolean(pub) &&
+              !pub.includes("marvel") &&
+              !pub.includes("dc comics") &&
+              pub !== "dc"
+            : false;
+
+    if (!matchesPub) continue;
+    if (!hero.images?.md && !hero.images?.lg) continue;
+
+    const localizedName = localizeSuperheroName(hero.name);
+    const dedupeKey = localizedName.trim().toLowerCase();
+    if (!dedupeKey || seenNames.has(dedupeKey)) continue;
+    seenNames.add(dedupeKey);
+
+    const alignment = hero.biography?.alignment;
+    const role =
+      alignment === "bad"
+        ? "Villano"
+        : alignment === "good"
           ? "Héroe"
           : "Antihéroe";
-      const franchise =
-        subThemeId === "marvel"
-          ? "Marvel"
-          : subThemeId === "dc"
+    const franchise =
+      subThemeId === "marvel"
+        ? "Marvel"
+        : subThemeId === "dc"
           ? "DC Comics"
           : hero.biography?.publisher || "Cómics";
-      return {
-        id: `hero-${hero.id}`,
-        name: hero.name,
-        imageUrl: hero.images?.md || hero.images?.lg || hero.images?.sm || null,
-        franchise,
-        subtitle: role,
-      };
+
+    result.push({
+      id: `hero-${hero.id}`,
+      name: localizedName,
+      imageUrl: hero.images?.md || hero.images?.lg || hero.images?.sm || null,
+      franchise,
+      subtitle: role,
     });
+  }
+
+  return result;
 }

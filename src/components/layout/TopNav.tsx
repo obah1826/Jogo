@@ -1,7 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Crown, RotateCcw, Trophy, Users, Volume2, VolumeX } from "lucide-react";
+import {
+  ArrowLeft,
+  Crown,
+  Lock,
+  RotateCcw,
+  Trophy,
+  Users,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import { useParty } from "@/components/party/PartyProvider";
 import { playGlobalSound, useGlobalSound } from "@/lib/globalAudio";
 
@@ -18,36 +27,88 @@ export function TopNav({
   onResetGame,
   resetLabel = "Reiniciar",
 }: TopNavProps) {
-  const { party, openDrawer } = useParty();
+  const { party, isActing, openDrawer, returnPartyToLobby } = useParty();
   const { enabled: soundEnabled, toggle: toggleSound } = useGlobalSound();
+
+  const isNonLeaderInParty = Boolean(party && !party.me.isLeader);
 
   return (
     <header className="sticky top-0 z-30 h-14 border-b border-zinc-200 bg-white/95 backdrop-blur-sm">
       <div className="mx-auto flex h-full max-w-6xl items-center justify-between px-4 sm:px-6">
         <div className="flex items-center gap-3">
           {showBackToLobby ? (
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-950"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Lobby</span>
-            </Link>
+            party ? (
+              party.me.isLeader ? (
+                <button
+                  type="button"
+                  disabled={isActing}
+                  onClick={returnPartyToLobby}
+                  title="Llevar a toda la Party de vuelta al Lobby"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-50 hover:text-zinc-950 disabled:opacity-60"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>Lobby (con Party)</span>
+                </button>
+              ) : (
+                <span
+                  title={`Solo ${party.leaderName} puede devolver toda la Party al Lobby. Si deseas salirte del grupo usa el botón de Party.`}
+                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-2.5 py-1.5 text-[11px] font-medium text-[#71717A]"
+                >
+                  <Lock className="h-3 w-3" />
+                  <span className="hidden sm:inline">
+                    Guía: {party.leaderName}
+                  </span>
+                </span>
+              )
+            ) : (
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-950"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Lobby</span>
+              </Link>
+            )
           ) : null}
 
-          <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#18181B] text-xs font-bold tracking-tight text-white">
-              J
-            </span>
-            <span className="text-sm font-semibold tracking-tight text-[#09090B]">
-              Jogo
-            </span>
-          </Link>
+          {isNonLeaderInParty && showBackToLobby ? (
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#18181B] text-xs font-bold tracking-tight text-white">
+                J
+              </span>
+              <span className="text-sm font-semibold tracking-tight text-[#09090B]">
+                Jogo
+              </span>
+            </div>
+          ) : party?.me.isLeader && showBackToLobby ? (
+            <button
+              type="button"
+              disabled={isActing}
+              onClick={returnPartyToLobby}
+              className="flex items-center gap-2.5"
+            >
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#18181B] text-xs font-bold tracking-tight text-white">
+                J
+              </span>
+              <span className="text-sm font-semibold tracking-tight text-[#09090B]">
+                Jogo
+              </span>
+            </button>
+          ) : (
+            <Link href="/" className="flex items-center gap-2.5">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#18181B] text-xs font-bold tracking-tight text-white">
+                J
+              </span>
+              <span className="text-sm font-semibold tracking-tight text-[#09090B]">
+                Jogo
+              </span>
+            </Link>
+          )}
 
           {title ? (
             <>
               <span className="text-zinc-300">/</span>
-              <span className="text-sm font-medium text-[#71717A]">
+              <span className="truncate text-sm font-medium text-[#71717A]">
                 {title}
               </span>
             </>
@@ -113,7 +174,7 @@ export function TopNav({
             </button>
           )}
 
-          {onResetGame ? (
+          {onResetGame && (!party || party.me.isLeader) ? (
             <button
               type="button"
               onClick={onResetGame}

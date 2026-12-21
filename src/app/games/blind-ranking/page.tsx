@@ -13,6 +13,10 @@ import {
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
 import { PartyGameBanner } from "@/components/party/PartyGameBanner";
+import {
+  AutoPartySessionPayload,
+  saveAutoPartySession,
+} from "@/lib/partyClientHelper";
 import { ImpostorThemeSelector } from "@/components/impostor/ImpostorThemeSelector";
 import { BlindRankingBoard } from "@/components/blind-ranking/BlindRankingBoard";
 import { BlindRankingDeckMode, BlindRankingItem } from "@/lib/blindRankingTypes";
@@ -152,12 +156,14 @@ export default function BlindRankingHubPage() {
       const data = (await res.json()) as {
         code?: string;
         playerToken?: string;
+        partySession?: AutoPartySessionPayload;
         error?: string;
       };
       if (!res.ok || !data.code || !data.playerToken) {
         throw new Error(data.error || "No se pudo crear la sala.");
       }
 
+      saveAutoPartySession(data.partySession);
       setClientStorageItem(`jogo-br-player-${data.code}`, data.playerToken);
       router.push(`/games/blind-ranking/${data.code}`);
     } catch (err) {
@@ -190,6 +196,7 @@ export default function BlindRankingHubPage() {
         />
 
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6">
+          <PartyGameBanner gameId="blind_ranking">
           {localGame.finished ? (
             <div className="space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-5 py-4 shadow-sm">
@@ -292,6 +299,7 @@ export default function BlindRankingHubPage() {
               />
             </div>
           )}
+          </PartyGameBanner>
         </main>
       </div>
     );
@@ -302,7 +310,7 @@ export default function BlindRankingHubPage() {
       <TopNav title="Blind Ranking" showBackToLobby />
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
-        <PartyGameBanner gameId="blind_ranking" />
+        <PartyGameBanner gameId="blind_ranking">
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-[#71717A] shadow-sm">
             <ListOrdered className="h-3.5 w-3.5 text-[#2563EB]" />
@@ -521,6 +529,7 @@ export default function BlindRankingHubPage() {
             </form>
           </div>
         </div>
+        </PartyGameBanner>
       </main>
     </div>
   );

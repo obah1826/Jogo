@@ -956,7 +956,7 @@
       },
       {
         "id": "league-of-legends-master-yi",
-        "name": "Master Yi",
+        "name": "Maestro Yi (Master Yi)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · League of Legends",
         "tags": [
@@ -966,7 +966,11 @@
           "modern"
         ],
         "power": 4050,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Master Yi",
+          "Maestro Yi"
+        ]
       },
       {
         "id": "league-of-legends-sett",
@@ -1404,7 +1408,7 @@
       },
       {
         "id": "valorant-wingman",
-        "name": "Wingman",
+        "name": "Wingman (Carnalito)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Valorant",
         "tags": [
@@ -1414,7 +1418,11 @@
           "modern"
         ],
         "power": 2450,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Wingman",
+          "Carnalito"
+        ]
       },
       {
         "id": "valorant-dizzy",
@@ -1460,7 +1468,7 @@
       },
       {
         "id": "valorant-boom-bot",
-        "name": "Boom Bot",
+        "name": "Bot Explosivo (Boom Bot)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Valorant",
         "tags": [
@@ -1470,7 +1478,9 @@
           "modern"
         ],
         "aliases": [
-          "Boom"
+          "Boom",
+          "Boom Bot",
+          "Bot Explosivo"
         ],
         "power": 2400,
         "imageUrl": null
@@ -1669,7 +1679,7 @@
       },
       {
         "id": "valorant-kingdom-corp-ceo",
-        "name": "Kingdom Corp CEO",
+        "name": "CEO de Kingdom Corp",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Valorant",
         "tags": [
@@ -1679,14 +1689,15 @@
           "modern"
         ],
         "aliases": [
-          "Kingdom"
+          "Kingdom",
+          "Kingdom Corp CEO"
         ],
         "power": 1950,
         "imageUrl": null
       },
       {
         "id": "valorant-scions-of-hourglass",
-        "name": "Scions of Hourglass",
+        "name": "Vástagos del Reloj de Arena",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Valorant",
         "tags": [
@@ -1696,7 +1707,8 @@
           "modern"
         ],
         "aliases": [
-          "Scions"
+          "Scions",
+          "Scions of Hourglass"
         ],
         "power": 1900,
         "imageUrl": null
@@ -1751,7 +1763,7 @@
       },
       {
         "id": "valorant-tariq",
-        "name": "Tariq).*",
+        "name": "Tariq",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Valorant",
         "tags": [
@@ -1761,7 +1773,10 @@
           "modern"
         ],
         "power": 1850,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Tariq).*"
+        ]
       }
     ]
   },
@@ -2183,7 +2198,7 @@
       },
       {
         "id": "resident-evil-mother-miranda",
-        "name": "Mother Miranda",
+        "name": "Madre Miranda (Mother Miranda)",
         "role": "secondary",
         "description": "Personaje icónico · Resident Evil",
         "tags": [
@@ -2193,7 +2208,9 @@
           "modern"
         ],
         "aliases": [
-          "Mother"
+          "Mother",
+          "Mother Miranda",
+          "Madre Miranda"
         ],
         "power": 2500,
         "imageUrl": null
@@ -2299,7 +2316,7 @@
       },
       {
         "id": "resident-evil-the-duke",
-        "name": "The Duke",
+        "name": "El Duque (The Duke)",
         "role": "deep_cut",
         "description": "Personaje icónico · Resident Evil",
         "tags": [
@@ -2309,7 +2326,11 @@
           "modern"
         ],
         "power": 2350,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "The Duke",
+          "El Duque"
+        ]
       },
       {
         "id": "resident-evil-donna-beneviento",
@@ -2531,7 +2552,7 @@
       },
       {
         "id": "resident-evil-chief-brian-irons",
-        "name": "Chief Brian Irons",
+        "name": "Jefe Brian Irons",
         "role": "deep_cut",
         "description": "Antagonista destacado · Resident Evil",
         "tags": [
@@ -2541,7 +2562,8 @@
           "modern"
         ],
         "aliases": [
-          "Chief"
+          "Chief",
+          "Chief Brian Irons"
         ],
         "power": 2000,
         "imageUrl": null
@@ -2684,7 +2706,7 @@
       },
       {
         "id": "resident-evil-tofu",
-        "name": "Tofu).*",
+        "name": "Tofu",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Resident Evil",
         "tags": [
@@ -2694,7 +2716,10 @@
           "modern"
         ],
         "power": 1650,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Tofu).*"
+        ]
       }
     ]
   },
@@ -3643,7 +3668,7 @@
       },
       {
         "id": "grand-theft-auto-officer-tenpenny",
-        "name": "Officer Tenpenny",
+        "name": "Oficial Tenpenny (Officer Tenpenny)",
         "role": "secondary",
         "description": "Personaje icónico · Grand Theft Auto",
         "tags": [
@@ -3653,7 +3678,9 @@
           "classic"
         ],
         "aliases": [
-          "Tenpenny"
+          "Tenpenny",
+          "Officer Tenpenny",
+          "Oficial Tenpenny"
         ],
         "power": 1700,
         "imageUrl": null
@@ -3926,7 +3953,7 @@
       },
       {
         "id": "grand-theft-auto-the-truth",
-        "name": "The Truth",
+        "name": "The Truth (La Verdad)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Grand Theft Auto",
         "tags": [
@@ -3936,7 +3963,11 @@
           "modern"
         ],
         "power": 1450,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "The Truth",
+          "La Verdad"
+        ]
       },
       {
         "id": "grand-theft-auto-yusuf-amir",
@@ -4862,7 +4893,7 @@
       },
       {
         "id": "the-witcher-bloody-baron",
-        "name": "Bloody Baron",
+        "name": "El Barón Sanguinario (Bloody Baron)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · The Witcher",
         "tags": [
@@ -4873,7 +4904,9 @@
           "modern"
         ],
         "aliases": [
-          "Bloody"
+          "Bloody",
+          "Bloody Baron",
+          "El Barón Sanguinario"
         ],
         "power": 3700,
         "imageUrl": null
@@ -5012,7 +5045,7 @@
       },
       {
         "id": "the-witcher-whoreson-junior",
-        "name": "Whoreson Junior",
+        "name": "Bastardo Hijo (Whoreson Junior)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · The Witcher",
         "tags": [
@@ -5023,7 +5056,9 @@
           "modern"
         ],
         "aliases": [
-          "Whoreson"
+          "Whoreson",
+          "Whoreson Junior",
+          "Bastardo Hijo"
         ],
         "power": 3300,
         "imageUrl": null
@@ -5225,7 +5260,7 @@
     "characters": [
       {
         "id": "elden-ring-tarnished",
-        "name": "Tarnished",
+        "name": "Sinluz (Tarnished)",
         "role": "main",
         "description": "Protagonista principal · Elden Ring",
         "tags": [
@@ -5235,7 +5270,11 @@
           "modern"
         ],
         "power": 7350,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Tarnished",
+          "Sinluz"
+        ]
       },
       {
         "id": "elden-ring-malenia",
@@ -5643,7 +5682,7 @@
       },
       {
         "id": "elden-ring-dung-eater",
-        "name": "Dung Eater",
+        "name": "Comeheces (Dung Eater)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Elden Ring",
         "tags": [
@@ -5653,7 +5692,9 @@
           "modern"
         ],
         "aliases": [
-          "Dung"
+          "Dung",
+          "Dung Eater",
+          "Comeheces"
         ],
         "power": 5650,
         "imageUrl": null
@@ -5716,7 +5757,7 @@
       },
       {
         "id": "elden-ring-goldmask",
-        "name": "Goldmask",
+        "name": "Máscara Dorada (Goldmask)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Elden Ring",
         "tags": [
@@ -5726,7 +5767,11 @@
           "modern"
         ],
         "power": 5450,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Goldmask",
+          "Máscara Dorada"
+        ]
       },
       {
         "id": "elden-ring-corhyn",
@@ -5985,7 +6030,7 @@
       },
       {
         "id": "elden-ring-hornsent",
-        "name": "Hornsent",
+        "name": "Cornamentado (Hornsent)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Elden Ring",
         "tags": [
@@ -5995,7 +6040,11 @@
           "modern"
         ],
         "power": 4600,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Hornsent",
+          "Cornamentado"
+        ]
       },
       {
         "id": "elden-ring-midra",
@@ -6202,7 +6251,7 @@
       },
       {
         "id": "red-dead-redemption-uncle",
-        "name": "Uncle",
+        "name": "Tío (Uncle)",
         "role": "secondary",
         "description": "Personaje icónico · Red Dead Redemption",
         "tags": [
@@ -6211,7 +6260,11 @@
           "modern"
         ],
         "power": 1650,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Uncle",
+          "Tío"
+        ]
       },
       {
         "id": "red-dead-redemption-lenny-summers",
@@ -6318,7 +6371,7 @@
       },
       {
         "id": "red-dead-redemption-reverend-swanson",
-        "name": "Reverend Swanson",
+        "name": "Reverendo Swanson",
         "role": "secondary",
         "description": "Personaje icónico · Red Dead Redemption",
         "tags": [
@@ -6327,7 +6380,8 @@
           "modern"
         ],
         "aliases": [
-          "Reverend"
+          "Reverend",
+          "Reverend Swanson"
         ],
         "power": 1650,
         "imageUrl": null
@@ -6366,7 +6420,7 @@
       },
       {
         "id": "red-dead-redemption-rains-fall",
-        "name": "Rains Fall",
+        "name": "Lluvia que Cae (Rains Fall)",
         "role": "secondary",
         "description": "Personaje icónico · Red Dead Redemption",
         "tags": [
@@ -6375,14 +6429,16 @@
           "modern"
         ],
         "aliases": [
-          "Rains"
+          "Rains",
+          "Rains Fall",
+          "Lluvia que Cae"
         ],
         "power": 1650,
         "imageUrl": null
       },
       {
         "id": "red-dead-redemption-eagle-flies",
-        "name": "Eagle Flies",
+        "name": "Águila que Vuela (Eagle Flies)",
         "role": "secondary",
         "description": "Personaje icónico · Red Dead Redemption",
         "tags": [
@@ -6391,7 +6447,9 @@
           "modern"
         ],
         "aliases": [
-          "Eagle"
+          "Eagle",
+          "Eagle Flies",
+          "Águila que Vuela"
         ],
         "power": 1650,
         "imageUrl": null
@@ -6731,7 +6789,7 @@
       },
       {
         "id": "red-dead-redemption-sister-calderon",
-        "name": "Sister Calderón",
+        "name": "Hermana Calderón",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Red Dead Redemption",
         "tags": [
@@ -6740,14 +6798,15 @@
           "modern"
         ],
         "aliases": [
-          "Sister"
+          "Sister",
+          "Sister Calderón"
         ],
         "power": 1150,
         "imageUrl": null
       },
       {
         "id": "red-dead-redemption-gavin-s-friend",
-        "name": "Gavin's Friend",
+        "name": "Amigo de Gavin",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Red Dead Redemption",
         "tags": [
@@ -6756,14 +6815,15 @@
           "modern"
         ],
         "aliases": [
-          "Gavin's"
+          "Gavin's",
+          "Gavin's Friend"
         ],
         "power": 1100,
         "imageUrl": null
       },
       {
         "id": "red-dead-redemption-strange-man",
-        "name": "Strange Man",
+        "name": "El Hombre Extraño (Strange Man)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Red Dead Redemption",
         "tags": [
@@ -6772,7 +6832,9 @@
           "modern"
         ],
         "aliases": [
-          "Strange"
+          "Strange",
+          "Strange Man",
+          "El Hombre Extraño"
         ],
         "power": 1150,
         "imageUrl": null
@@ -7227,7 +7289,7 @@
       },
       {
         "id": "the-legend-of-zelda-beedle",
-        "name": "Beedle",
+        "name": "Terry (Beedle)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · The Legend of Zelda",
         "tags": [
@@ -7238,7 +7300,11 @@
           "modern"
         ],
         "power": 4200,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Beedle",
+          "Terry"
+        ]
       },
       {
         "id": "the-legend-of-zelda-gran-arbol-deku",
@@ -7575,7 +7641,7 @@
       },
       {
         "id": "the-legend-of-zelda-king-daphnes",
-        "name": "King Daphnes",
+        "name": "Rey Daphnes (Mascarón Rojo)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · The Legend of Zelda",
         "tags": [
@@ -7586,11 +7652,16 @@
           "modern"
         ],
         "power": 3250,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "King Daphnes",
+          "Rey Daphnes",
+          "Mascarón Rojo"
+        ]
       },
       {
         "id": "the-legend-of-zelda-happy-mask-salesman",
-        "name": "Happy Mask Salesman",
+        "name": "Vendedor de Máscaras Felices",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · The Legend of Zelda",
         "tags": [
@@ -7601,7 +7672,8 @@
           "modern"
         ],
         "aliases": [
-          "Happy"
+          "Happy",
+          "Happy Mask Salesman"
         ],
         "power": 3450,
         "imageUrl": null
@@ -7768,7 +7840,7 @@
       },
       {
         "id": "super-mario-rosalina",
-        "name": "Rosalina",
+        "name": "Rosalina (Estela)",
         "role": "secondary",
         "description": "Observatorio",
         "tags": [
@@ -7778,11 +7850,15 @@
           "modern"
         ],
         "power": 4550,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Rosalina",
+          "Estela"
+        ]
       },
       {
         "id": "super-mario-daisy",
-        "name": "Daisy",
+        "name": "Princesa Daisy",
         "role": "secondary",
         "description": "Personaje icónico · Super Mario",
         "tags": [
@@ -7792,7 +7868,10 @@
           "modern"
         ],
         "power": 4450,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Daisy"
+        ]
       },
       {
         "id": "super-mario-wario",
@@ -7917,7 +7996,7 @@
       },
       {
         "id": "super-mario-king-boo",
-        "name": "King Boo",
+        "name": "Rey Boo (King Boo)",
         "role": "secondary",
         "description": "Personaje icónico · Super Mario",
         "tags": [
@@ -7927,7 +8006,11 @@
           "modern"
         ],
         "power": 4200,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "King Boo",
+          "Rey Boo"
+        ]
       },
       {
         "id": "super-mario-birdo",
@@ -7959,7 +8042,7 @@
       },
       {
         "id": "super-mario-professor-e-gadd",
-        "name": "Professor E. Gadd",
+        "name": "Profesor Fesor (E. Gadd)",
         "role": "secondary",
         "description": "Personaje icónico · Super Mario",
         "tags": [
@@ -7969,11 +8052,16 @@
           "modern"
         ],
         "power": 4000,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Professor E. Gadd",
+          "Profesor Fesor",
+          "E. Gadd"
+        ]
       },
       {
         "id": "super-mario-petey-piranha",
-        "name": "Petey Piranha",
+        "name": "Floro Piraña (Petey Piranha)",
         "role": "secondary",
         "description": "Personaje icónico · Super Mario",
         "tags": [
@@ -7983,7 +8071,9 @@
           "modern"
         ],
         "aliases": [
-          "Petey"
+          "Petey",
+          "Petey Piranha",
+          "Floro Piraña"
         ],
         "power": 3950,
         "imageUrl": null
@@ -8021,7 +8111,7 @@
       },
       {
         "id": "super-mario-dry-bones",
-        "name": "Dry Bones",
+        "name": "Huesitos (Dry Bones)",
         "role": "secondary",
         "description": "Personaje icónico · Super Mario",
         "tags": [
@@ -8031,7 +8121,9 @@
           "modern"
         ],
         "aliases": [
-          "Dry"
+          "Dry",
+          "Dry Bones",
+          "Huesitos"
         ],
         "power": 3800,
         "imageUrl": null
@@ -8052,7 +8144,7 @@
       },
       {
         "id": "super-mario-chain-chomp",
-        "name": "Chain Chomp",
+        "name": "Chomp Cadenas (Chain Chomp)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Super Mario",
         "tags": [
@@ -8062,14 +8154,16 @@
           "modern"
         ],
         "aliases": [
-          "Chain"
+          "Chain",
+          "Chain Chomp",
+          "Chomp Cadenas"
         ],
         "power": 3650,
         "imageUrl": null
       },
       {
         "id": "super-mario-luma",
-        "name": "Luma",
+        "name": "Destello (Luma)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Super Mario",
         "tags": [
@@ -8079,7 +8173,11 @@
           "modern"
         ],
         "power": 3750,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Luma",
+          "Destello"
+        ]
       },
       {
         "id": "super-mario-cappy",
@@ -8139,7 +8237,7 @@
       },
       {
         "id": "super-mario-count-bleck",
-        "name": "Count Bleck",
+        "name": "Conde Cenizo (Count Bleck)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Super Mario",
         "tags": [
@@ -8149,7 +8247,9 @@
           "modern"
         ],
         "aliases": [
-          "Count"
+          "Count",
+          "Count Bleck",
+          "Conde Cenizo"
         ],
         "power": 3250,
         "imageUrl": null
@@ -8212,7 +8312,7 @@
       },
       {
         "id": "super-mario-admiral-bobbery",
-        "name": "Admiral Bobbery",
+        "name": "Almirante Bobbery",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Super Mario",
         "tags": [
@@ -8222,7 +8322,8 @@
           "modern"
         ],
         "aliases": [
-          "Admiral"
+          "Admiral",
+          "Admiral Bobbery"
         ],
         "power": 3400,
         "imageUrl": null
@@ -8427,7 +8528,7 @@
       },
       {
         "id": "super-mario-king-k-rool",
-        "name": "King K. Rool",
+        "name": "Rey K. Rool (King K. Rool)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Super Mario",
         "tags": [
@@ -8437,11 +8538,15 @@
           "modern"
         ],
         "power": 2850,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "King K. Rool",
+          "Rey K. Rool"
+        ]
       },
       {
         "id": "super-mario-nabbit",
-        "name": "Nabbit",
+        "name": "Caco Gazapo (Nabbit)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Super Mario",
         "tags": [
@@ -8451,11 +8556,15 @@
           "modern"
         ],
         "power": 2600,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Nabbit",
+          "Caco Gazapo"
+        ]
       },
       {
         "id": "super-mario-monty-mole",
-        "name": "Monty Mole",
+        "name": "Topo Monty (Monty Mole)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Super Mario",
         "tags": [
@@ -8465,14 +8574,16 @@
           "modern"
         ],
         "aliases": [
-          "Monty"
+          "Monty",
+          "Monty Mole",
+          "Topo Monty"
         ],
         "power": 2650,
         "imageUrl": null
       },
       {
         "id": "super-mario-bob-omb",
-        "name": "Bob-omb",
+        "name": "Bob-omba (Bob-omb)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Super Mario",
         "tags": [
@@ -8482,11 +8593,15 @@
           "modern"
         ],
         "power": 2750,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Bob-omb",
+          "Bob-omba"
+        ]
       },
       {
         "id": "super-mario-king-bob-omb",
-        "name": "King Bob-omb",
+        "name": "Rey Bob-omba (King Bob-omb)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Super Mario",
         "tags": [
@@ -8496,7 +8611,11 @@
           "modern"
         ],
         "power": 2300,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "King Bob-omb",
+          "Rey Bob-omba"
+        ]
       }
     ]
   },
@@ -11255,7 +11374,7 @@
       },
       {
         "id": "overwatch-soldier-76",
-        "name": "Soldier: 76",
+        "name": "Soldado: 76 (Soldier: 76)",
         "role": "secondary",
         "description": "Personaje icónico · Overwatch 2",
         "tags": [
@@ -11265,7 +11384,9 @@
           "modern"
         ],
         "aliases": [
-          "Soldier:"
+          "Soldier:",
+          "Soldier: 76",
+          "Soldado: 76"
         ],
         "power": 3350,
         "imageUrl": null
@@ -11481,7 +11602,7 @@
       },
       {
         "id": "overwatch-junker-queen",
-        "name": "Junker Queen",
+        "name": "Reina Junker (Junker Queen)",
         "role": "secondary",
         "description": "Personaje icónico · Overwatch 2",
         "tags": [
@@ -11491,7 +11612,9 @@
           "modern"
         ],
         "aliases": [
-          "Junker"
+          "Junker",
+          "Junker Queen",
+          "Reina Junker"
         ],
         "power": 2900,
         "imageUrl": null
@@ -11610,7 +11733,7 @@
       },
       {
         "id": "overwatch-wrecking-ball",
-        "name": "Wrecking Ball",
+        "name": "Wrecking Ball (Hammond)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Overwatch 2",
         "tags": [
@@ -11620,7 +11743,9 @@
           "modern"
         ],
         "aliases": [
-          "Wrecking"
+          "Wrecking",
+          "Wrecking Ball",
+          "Hammond"
         ],
         "power": 2600,
         "imageUrl": null
@@ -11781,7 +11906,7 @@
       },
       {
         "id": "overwatch-snowball",
-        "name": "Snowball",
+        "name": "Bola de Nieve (Snowball)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Overwatch 2",
         "tags": [
@@ -11791,7 +11916,11 @@
           "modern"
         ],
         "power": 2400,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Snowball",
+          "Bola de Nieve"
+        ]
       },
       {
         "id": "overwatch-ganymede",
@@ -12274,7 +12403,7 @@
       },
       {
         "id": "cyberpunk-2077-mr-hands",
-        "name": "Mr. Hands",
+        "name": "Sr. Manos (Mr. Hands)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Cyberpunk 2077",
         "tags": [
@@ -12283,7 +12412,11 @@
           "modern"
         ],
         "power": 2700,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Mr. Hands",
+          "Sr. Manos"
+        ]
       },
       {
         "id": "cyberpunk-2077-delamain",
@@ -12485,7 +12618,7 @@
       },
       {
         "id": "cyberpunk-2077-fingers",
-        "name": "Fingers",
+        "name": "Dedos (Fingers)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Cyberpunk 2077",
         "tags": [
@@ -12494,7 +12627,11 @@
           "modern"
         ],
         "power": 2050,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Fingers",
+          "Dedos"
+        ]
       },
       {
         "id": "cyberpunk-2077-woodman",
@@ -13536,7 +13673,7 @@
       },
       {
         "id": "final-fantasy-warrior-of-light",
-        "name": "Warrior of Light",
+        "name": "Guerrero de la Luz (Warrior of Light)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Final Fantasy",
         "tags": [
@@ -13547,7 +13684,9 @@
           "modern"
         ],
         "aliases": [
-          "Warrior"
+          "Warrior",
+          "Warrior of Light",
+          "Guerrero de la Luz"
         ],
         "power": 4500,
         "imageUrl": null
@@ -13656,7 +13795,7 @@
     "characters": [
       {
         "id": "halo-master-chief",
-        "name": "Master Chief",
+        "name": "Jefe Maestro (Master Chief)",
         "role": "main",
         "description": "Spartan-II",
         "tags": [
@@ -13666,7 +13805,9 @@
           "modern"
         ],
         "aliases": [
-          "John-117"
+          "John-117",
+          "Master Chief",
+          "Jefe Maestro"
         ],
         "power": 3800,
         "imageUrl": null
@@ -13686,7 +13827,7 @@
       },
       {
         "id": "halo-the-arbiter",
-        "name": "The Arbiter",
+        "name": "El Árbitro (The Arbiter)",
         "role": "main",
         "description": "Sangheili",
         "tags": [
@@ -13696,11 +13837,15 @@
           "modern"
         ],
         "power": 4350,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "The Arbiter",
+          "El Árbitro"
+        ]
       },
       {
         "id": "halo-sgt-avery-johnson",
-        "name": "Sgt. Avery Johnson",
+        "name": "Sargento Avery Johnson",
         "role": "main",
         "description": "Protagonista principal · Halo",
         "tags": [
@@ -13710,7 +13855,8 @@
           "modern"
         ],
         "aliases": [
-          "Sgt."
+          "Sgt.",
+          "Sgt. Avery Johnson"
         ],
         "power": 4150,
         "imageUrl": null
@@ -13765,7 +13911,7 @@
       },
       {
         "id": "halo-noble-six",
-        "name": "Noble Six",
+        "name": "Noble Seis (Noble Six)",
         "role": "secondary",
         "description": "Equipo Noble",
         "tags": [
@@ -13775,7 +13921,9 @@
           "modern"
         ],
         "aliases": [
-          "Noble"
+          "Noble",
+          "Noble Six",
+          "Noble Seis"
         ],
         "power": 4100,
         "imageUrl": null
@@ -13900,7 +14048,7 @@
       },
       {
         "id": "halo-prophet-of-truth",
-        "name": "Prophet of Truth",
+        "name": "Profeta de la Verdad (Prophet of Truth)",
         "role": "secondary",
         "description": "Personaje icónico · Halo",
         "tags": [
@@ -13910,7 +14058,9 @@
         ],
         "aliases": [
           "Truth",
-          "Prophet"
+          "Prophet",
+          "Prophet of Truth",
+          "Profeta de la Verdad"
         ],
         "power": 3500,
         "imageUrl": null
@@ -13931,7 +14081,7 @@
       },
       {
         "id": "halo-343-guilty-spark",
-        "name": "343 Guilty Spark",
+        "name": "343 Chispa Culpable (343 Guilty Spark)",
         "role": "secondary",
         "description": "Monitor",
         "tags": [
@@ -13941,7 +14091,9 @@
           "modern"
         ],
         "aliases": [
-          "343"
+          "343",
+          "343 Guilty Spark",
+          "343 Chispa Culpable"
         ],
         "power": 3450,
         "imageUrl": null
@@ -13976,7 +14128,7 @@
       },
       {
         "id": "halo-the-weapon",
-        "name": "The Weapon",
+        "name": "El Arma (The Weapon)",
         "role": "secondary",
         "description": "Personaje icónico · Halo",
         "tags": [
@@ -13986,7 +14138,11 @@
           "modern"
         ],
         "power": 3650,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "The Weapon",
+          "El Arma"
+        ]
       },
       {
         "id": "halo-fernando-esparza",
@@ -14007,7 +14163,7 @@
       },
       {
         "id": "halo-didact",
-        "name": "Didact",
+        "name": "El Didacta (Didact)",
         "role": "secondary",
         "description": "Personaje icónico · Halo",
         "tags": [
@@ -14017,11 +14173,15 @@
           "modern"
         ],
         "power": 3350,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Didact",
+          "El Didacta"
+        ]
       },
       {
         "id": "halo-warden-eternal",
-        "name": "Warden Eternal",
+        "name": "Guardián Eterno (Warden Eternal)",
         "role": "secondary",
         "description": "Personaje icónico · Halo",
         "tags": [
@@ -14031,7 +14191,9 @@
           "modern"
         ],
         "aliases": [
-          "Warden"
+          "Warden",
+          "Warden Eternal",
+          "Guardián Eterno"
         ],
         "power": 3500,
         "imageUrl": null
@@ -14173,7 +14335,7 @@
       },
       {
         "id": "halo-rookie",
-        "name": "Rookie",
+        "name": "El Novato (Rookie)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Halo",
         "tags": [
@@ -14183,11 +14345,15 @@
           "modern"
         ],
         "power": 3000,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Rookie",
+          "El Novato"
+        ]
       },
       {
         "id": "halo-prophet-of-regret",
-        "name": "Prophet of Regret",
+        "name": "Profeta del Pesar (Prophet of Regret)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Halo",
         "tags": [
@@ -14197,14 +14363,16 @@
           "modern"
         ],
         "aliases": [
-          "Prophet"
+          "Prophet",
+          "Prophet of Regret",
+          "Profeta del Pesar"
         ],
         "power": 3000,
         "imageUrl": null
       },
       {
         "id": "halo-prophet-of-mercy",
-        "name": "Prophet of Mercy",
+        "name": "Profeta de la Piedad (Prophet of Mercy)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Halo",
         "tags": [
@@ -14214,7 +14382,9 @@
           "modern"
         ],
         "aliases": [
-          "Prophet"
+          "Prophet",
+          "Prophet of Mercy",
+          "Profeta de la Piedad"
         ],
         "power": 2900,
         "imageUrl": null
@@ -14317,7 +14487,7 @@
       },
       {
         "id": "halo-harbinger",
-        "name": "Harbinger",
+        "name": "La Heraldo (Harbinger)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Halo",
         "tags": [
@@ -14327,7 +14497,11 @@
           "modern"
         ],
         "power": 2800,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Harbinger",
+          "La Heraldo"
+        ]
       },
       {
         "id": "halo-lord-hood",
@@ -14373,7 +14547,7 @@
       },
       {
         "id": "halo-captain-cutter",
-        "name": "Captain Cutter",
+        "name": "Capitán Cutter",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Halo",
         "tags": [
@@ -14383,7 +14557,10 @@
           "modern"
         ],
         "power": 2750,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Captain Cutter"
+        ]
       },
       {
         "id": "halo-jerome-092",
@@ -14448,7 +14625,7 @@
       },
       {
         "id": "metal-gear-big-boss",
-        "name": "Big Boss",
+        "name": "Big Boss (Gran Jefe)",
         "role": "main",
         "description": "Metal Gear Solid",
         "tags": [
@@ -14458,7 +14635,9 @@
           "modern"
         ],
         "aliases": [
-          "Big"
+          "Big",
+          "Big Boss",
+          "Gran Jefe"
         ],
         "power": 3650,
         "imageUrl": null
@@ -14561,7 +14740,7 @@
       },
       {
         "id": "metal-gear-the-boss",
-        "name": "The Boss",
+        "name": "The Boss (La Jefa)",
         "role": "secondary",
         "description": "Personaje icónico · Metal Gear Solid",
         "tags": [
@@ -14571,7 +14750,11 @@
           "modern"
         ],
         "power": 3650,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "The Boss",
+          "La Jefa"
+        ]
       },
       {
         "id": "metal-gear-kazuhira-miller",
@@ -14770,7 +14953,7 @@
       },
       {
         "id": "metal-gear-the-end",
-        "name": "The End",
+        "name": "The End (El Fin)",
         "role": "secondary",
         "description": "Personaje icónico · Metal Gear Solid",
         "tags": [
@@ -14780,11 +14963,15 @@
           "modern"
         ],
         "power": 3000,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "The End",
+          "El Fin"
+        ]
       },
       {
         "id": "metal-gear-the-sorrow",
-        "name": "The Sorrow",
+        "name": "The Sorrow (El Dolor)",
         "role": "secondary",
         "description": "Personaje icónico · Metal Gear Solid",
         "tags": [
@@ -14794,11 +14981,15 @@
           "modern"
         ],
         "power": 2950,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "The Sorrow",
+          "El Dolor"
+        ]
       },
       {
         "id": "metal-gear-the-fear",
-        "name": "The Fear",
+        "name": "The Fear (El Miedo)",
         "role": "secondary",
         "description": "Personaje icónico · Metal Gear Solid",
         "tags": [
@@ -14808,11 +14999,15 @@
           "modern"
         ],
         "power": 3200,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "The Fear",
+          "El Miedo"
+        ]
       },
       {
         "id": "metal-gear-the-fury",
-        "name": "The Fury",
+        "name": "The Fury (La Furia)",
         "role": "secondary",
         "description": "Personaje icónico · Metal Gear Solid",
         "tags": [
@@ -14822,11 +15017,15 @@
           "modern"
         ],
         "power": 2900,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "The Fury",
+          "La Furia"
+        ]
       },
       {
         "id": "metal-gear-the-pain",
-        "name": "The Pain",
+        "name": "The Pain (La Pena)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Metal Gear Solid",
         "tags": [
@@ -14836,11 +15035,15 @@
           "modern"
         ],
         "power": 2900,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "The Pain",
+          "La Pena"
+        ]
       },
       {
         "id": "metal-gear-senator-armstrong",
-        "name": "Senator Armstrong",
+        "name": "Senador Armstrong",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Metal Gear Solid",
         "tags": [
@@ -14850,7 +15053,8 @@
           "modern"
         ],
         "aliases": [
-          "Senator"
+          "Senator",
+          "Senator Armstrong"
         ],
         "power": 2800,
         "imageUrl": null
@@ -15054,7 +15258,7 @@
       },
       {
         "id": "metal-gear-major-zero",
-        "name": "Major Zero",
+        "name": "Mayor Zero",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Metal Gear Solid",
         "tags": [
@@ -15064,14 +15268,15 @@
           "modern"
         ],
         "aliases": [
-          "Major"
+          "Major",
+          "Major Zero"
         ],
         "power": 2450,
         "imageUrl": null
       },
       {
         "id": "metal-gear-skull-face",
-        "name": "Skull Face",
+        "name": "Cara Calavera (Skull Face)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Metal Gear Solid",
         "tags": [
@@ -15081,7 +15286,9 @@
           "modern"
         ],
         "aliases": [
-          "Skull"
+          "Skull",
+          "Skull Face",
+          "Cara Calavera"
         ],
         "power": 2450,
         "imageUrl": null
@@ -15747,7 +15954,7 @@
       },
       {
         "id": "the-last-of-us-fat-geralt",
-        "name": "Fat Geralt",
+        "name": "Geralt Gordo (Fat Geralt)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · The Last of Us",
         "tags": [
@@ -15756,7 +15963,9 @@
           "modern"
         ],
         "aliases": [
-          "Fat"
+          "Fat",
+          "Fat Geralt",
+          "Geralt Gordo"
         ],
         "power": 1400,
         "imageUrl": null
@@ -15776,7 +15985,7 @@
       },
       {
         "id": "the-last-of-us-prophet",
-        "name": "Prophet",
+        "name": "La Profeta (Prophet)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · The Last of Us",
         "tags": [
@@ -15785,11 +15994,15 @@
           "modern"
         ],
         "power": 1450,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Prophet",
+          "La Profeta"
+        ]
       },
       {
         "id": "the-last-of-us-runner",
-        "name": "Runner",
+        "name": "Corredor (Runner)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · The Last of Us",
         "tags": [
@@ -15798,11 +16011,15 @@
           "modern"
         ],
         "power": 1350,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Runner",
+          "Corredor"
+        ]
       },
       {
         "id": "the-last-of-us-stalker",
-        "name": "Stalker",
+        "name": "Acechador (Stalker)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · The Last of Us",
         "tags": [
@@ -15811,11 +16028,15 @@
           "modern"
         ],
         "power": 1250,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Stalker",
+          "Acechador"
+        ]
       },
       {
         "id": "the-last-of-us-clicker",
-        "name": "Clicker",
+        "name": "Chasqueador (Clicker)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · The Last of Us",
         "tags": [
@@ -15824,11 +16045,15 @@
           "modern"
         ],
         "power": 1200,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Clicker",
+          "Chasqueador"
+        ]
       },
       {
         "id": "the-last-of-us-bloater",
-        "name": "Bloater",
+        "name": "Gordinflón (Bloater)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · The Last of Us",
         "tags": [
@@ -15837,11 +16062,15 @@
           "modern"
         ],
         "power": 1150,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Bloater",
+          "Gordinflón"
+        ]
       },
       {
         "id": "the-last-of-us-shambler",
-        "name": "Shambler",
+        "name": "Tambaleante (Shambler)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · The Last of Us",
         "tags": [
@@ -15850,11 +16079,15 @@
           "modern"
         ],
         "power": 1100,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Shambler",
+          "Tambaleante"
+        ]
       },
       {
         "id": "the-last-of-us-rat-king",
-        "name": "Rat King",
+        "name": "Rey Rata (Rat King)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · The Last of Us",
         "tags": [
@@ -15863,14 +16096,16 @@
           "modern"
         ],
         "aliases": [
-          "Rat"
+          "Rat",
+          "Rat King",
+          "Rey Rata"
         ],
         "power": 1350,
         "imageUrl": null
       },
       {
         "id": "the-last-of-us-fedra-officer",
-        "name": "FEDRA Officer",
+        "name": "Oficial de FEDRA",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · The Last of Us",
         "tags": [
@@ -15879,14 +16114,15 @@
           "modern"
         ],
         "aliases": [
-          "FEDRA"
+          "FEDRA",
+          "FEDRA Officer"
         ],
         "power": 1000,
         "imageUrl": null
       },
       {
         "id": "the-last-of-us-firefly-soldier",
-        "name": "Firefly Soldier",
+        "name": "Soldado Luciérnaga (Firefly)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · The Last of Us",
         "tags": [
@@ -15895,14 +16131,16 @@
           "modern"
         ],
         "aliases": [
-          "Firefly"
+          "Firefly",
+          "Firefly Soldier",
+          "Soldado Luciérnaga"
         ],
         "power": 1100,
         "imageUrl": null
       },
       {
         "id": "the-last-of-us-wlf-soldier",
-        "name": "WLF Soldier",
+        "name": "Soldado de los Lobos (WLF)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · The Last of Us",
         "tags": [
@@ -15911,7 +16149,9 @@
           "modern"
         ],
         "aliases": [
-          "WLF"
+          "WLF",
+          "WLF Soldier",
+          "Soldado de los Lobos"
         ],
         "power": 1000,
         "imageUrl": null
@@ -17086,7 +17326,7 @@
       },
       {
         "id": "apex-legends-seer",
-        "name": "Seer",
+        "name": "La Vidente (Seer)",
         "role": "secondary",
         "description": "Personaje icónico · Apex Legends",
         "tags": [
@@ -17095,7 +17335,11 @@
           "modern"
         ],
         "power": 2900,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Seer",
+          "La Vidente"
+        ]
       },
       {
         "id": "apex-legends-ash",
@@ -17416,7 +17660,7 @@
       },
       {
         "id": "apex-legends-big-sister",
-        "name": "Big Sister",
+        "name": "Gran Hermana (Big Sister)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Apex Legends",
         "tags": [
@@ -17425,7 +17669,9 @@
           "modern"
         ],
         "aliases": [
-          "Big"
+          "Big",
+          "Big Sister",
+          "Gran Hermana"
         ],
         "power": 2350,
         "imageUrl": null
@@ -17897,7 +18143,7 @@
       },
       {
         "id": "devil-may-cry-king-cerberus",
-        "name": "King Cerberus",
+        "name": "Rey Cerbero (King Cerberus)",
         "role": "secondary",
         "description": "Personaje icónico · Devil May Cry",
         "tags": [
@@ -17908,7 +18154,11 @@
           "modern"
         ],
         "power": 5700,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "King Cerberus",
+          "Rey Cerbero"
+        ]
       },
       {
         "id": "devil-may-cry-goliath",
@@ -18161,7 +18411,7 @@
       },
       {
         "id": "devil-may-cry-elder-geryon",
-        "name": "Elder Geryon",
+        "name": "Viejo Gerión (Elder Geryon)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Devil May Cry",
         "tags": [
@@ -18172,7 +18422,9 @@
           "modern"
         ],
         "aliases": [
-          "Elder"
+          "Elder",
+          "Elder Geryon",
+          "Viejo Gerión"
         ],
         "power": 5050,
         "imageUrl": null
@@ -18209,7 +18461,7 @@
       },
       {
         "id": "devil-may-cry-empusa-queen",
-        "name": "Empusa Queen",
+        "name": "Reina Empusa (Empusa Queen)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Devil May Cry",
         "tags": [
@@ -18220,7 +18472,9 @@
           "modern"
         ],
         "aliases": [
-          "Empusa"
+          "Empusa",
+          "Empusa Queen",
+          "Reina Empusa"
         ],
         "power": 4900,
         "imageUrl": null
@@ -19343,7 +19597,7 @@
       },
       {
         "id": "silent-hill-pyramid-head",
-        "name": "Pyramid Head",
+        "name": "Cabeza Pirámide (Pyramid Head)",
         "role": "antagonist",
         "description": "Protagonista principal · Silent Hill",
         "tags": [
@@ -19353,7 +19607,9 @@
           "modern"
         ],
         "aliases": [
-          "Pyramid"
+          "Pyramid",
+          "Pyramid Head",
+          "Cabeza Pirámide"
         ],
         "power": 3900,
         "imageUrl": null
@@ -19673,7 +19929,7 @@
       },
       {
         "id": "silent-hill-bubble-head-nurse",
-        "name": "Bubble Head Nurse",
+        "name": "Enfermera de Silent Hill (Bubble Head Nurse)",
         "role": "secondary",
         "description": "Personaje icónico · Silent Hill",
         "tags": [
@@ -19683,14 +19939,16 @@
           "modern"
         ],
         "aliases": [
-          "Bubble"
+          "Bubble",
+          "Bubble Head Nurse",
+          "Enfermera de Silent Hill"
         ],
         "power": 3100,
         "imageUrl": null
       },
       {
         "id": "silent-hill-robbie-the-rabbit",
-        "name": "Robbie the Rabbit",
+        "name": "Robbie el Conejo (Robbie the Rabbit)",
         "role": "secondary",
         "description": "Personaje icónico · Silent Hill",
         "tags": [
@@ -19700,7 +19958,9 @@
           "modern"
         ],
         "aliases": [
-          "Robbie"
+          "Robbie",
+          "Robbie the Rabbit",
+          "Robbie el Conejo"
         ],
         "power": 2750,
         "imageUrl": null
@@ -19752,7 +20012,7 @@
       },
       {
         "id": "silent-hill-god",
-        "name": "God",
+        "name": "Dios de la Orden (God)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Silent Hill",
         "tags": [
@@ -19762,7 +20022,11 @@
           "modern"
         ],
         "power": 2800,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "God",
+          "Dios de la Orden"
+        ]
       },
       {
         "id": "silent-hill-joseph-schreiber",
@@ -19902,7 +20166,7 @@
       },
       {
         "id": "silent-hill-judge-holloway",
-        "name": "Judge Holloway",
+        "name": "Jueza Holloway",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Silent Hill",
         "tags": [
@@ -19912,7 +20176,8 @@
           "modern"
         ],
         "aliases": [
-          "Judge"
+          "Judge",
+          "Judge Holloway"
         ],
         "power": 2200,
         "imageUrl": null
@@ -20012,7 +20277,7 @@
       },
       {
         "id": "silent-hill-bogeyman",
-        "name": "Bogeyman",
+        "name": "El Verdugo (Bogeyman)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Silent Hill",
         "tags": [
@@ -20022,11 +20287,15 @@
           "modern"
         ],
         "power": 1800,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Bogeyman",
+          "El Verdugo"
+        ]
       },
       {
         "id": "silent-hill-abstract-daddy",
-        "name": "Abstract Daddy",
+        "name": "Papá Abstracto (Abstract Daddy)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Silent Hill",
         "tags": [
@@ -20036,14 +20305,16 @@
           "modern"
         ],
         "aliases": [
-          "Abstract"
+          "Abstract",
+          "Abstract Daddy",
+          "Papá Abstracto"
         ],
         "power": 1850,
         "imageUrl": null
       },
       {
         "id": "silent-hill-flesh-lips",
-        "name": "Flesh Lips",
+        "name": "Labios de Carne (Flesh Lips)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Silent Hill",
         "tags": [
@@ -20053,14 +20324,16 @@
           "modern"
         ],
         "aliases": [
-          "Flesh"
+          "Flesh",
+          "Flesh Lips",
+          "Labios de Carne"
         ],
         "power": 1900,
         "imageUrl": null
       },
       {
         "id": "silent-hill-missionary",
-        "name": "Missionary",
+        "name": "El Misionero (Missionary)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Silent Hill",
         "tags": [
@@ -20070,11 +20343,15 @@
           "modern"
         ],
         "power": 2000,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Missionary",
+          "El Misionero"
+        ]
       },
       {
         "id": "silent-hill-split-head",
-        "name": "Split Head",
+        "name": "Cabeza Partida (Split Head)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Silent Hill",
         "tags": [
@@ -20084,14 +20361,16 @@
           "modern"
         ],
         "aliases": [
-          "Split"
+          "Split",
+          "Split Head",
+          "Cabeza Partida"
         ],
         "power": 1950,
         "imageUrl": null
       },
       {
         "id": "silent-hill-incubus",
-        "name": "Incubus",
+        "name": "Íncubo (Incubus)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Silent Hill",
         "tags": [
@@ -20101,7 +20380,11 @@
           "modern"
         ],
         "power": 1950,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Incubus",
+          "Íncubo"
+        ]
       }
     ]
   },
@@ -20480,7 +20763,7 @@
       },
       {
         "id": "assassins-creed-blackbeard",
-        "name": "Blackbeard",
+        "name": "Barbanegra (Marshall D. Teach)",
         "role": "secondary",
         "description": "Personaje icónico · Assassin's Creed",
         "tags": [
@@ -20490,7 +20773,12 @@
           "modern"
         ],
         "power": 2650,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Blackbeard",
+          "Barbanegra",
+          "Marshall D. Teach"
+        ]
       },
       {
         "id": "assassins-creed-adewale",
@@ -21023,7 +21311,7 @@
     "characters": [
       {
         "id": "dark-souls-chosen-undead",
-        "name": "Chosen Undead",
+        "name": "No Muerto Elegido (Chosen Undead)",
         "role": "main",
         "description": "Protagonista principal · Dark Souls (Trilogía)",
         "tags": [
@@ -21033,14 +21321,16 @@
           "modern"
         ],
         "aliases": [
-          "Chosen"
+          "Chosen",
+          "Chosen Undead",
+          "No Muerto Elegido"
         ],
         "power": 6200,
         "imageUrl": null
       },
       {
         "id": "dark-souls-ashen-one",
-        "name": "Ashen One",
+        "name": "Ser de la Ceniza (Ashen One)",
         "role": "main",
         "description": "Protagonista principal · Dark Souls (Trilogía)",
         "tags": [
@@ -21050,7 +21340,9 @@
           "modern"
         ],
         "aliases": [
-          "Ashen"
+          "Ashen",
+          "Ashen One",
+          "Ser de la Ceniza"
         ],
         "power": 6450,
         "imageUrl": null
@@ -21195,7 +21487,7 @@
       },
       {
         "id": "dark-souls-fire-keeper",
-        "name": "Fire Keeper",
+        "name": "Guardiana del Fuego (Fire Keeper)",
         "role": "secondary",
         "description": "Personaje icónico · Dark Souls (Trilogía)",
         "tags": [
@@ -21205,14 +21497,16 @@
           "modern"
         ],
         "aliases": [
-          "Fire"
+          "Fire",
+          "Fire Keeper",
+          "Guardiana del Fuego"
         ],
         "power": 6050,
         "imageUrl": null
       },
       {
         "id": "dark-souls-slave-knight-gael",
-        "name": "Slave Knight Gael",
+        "name": "Caballero Esclavo Gael",
         "role": "secondary",
         "description": "Personaje icónico · Dark Souls (Trilogía)",
         "tags": [
@@ -21222,14 +21516,15 @@
           "modern"
         ],
         "aliases": [
-          "Slave"
+          "Slave",
+          "Slave Knight Gael"
         ],
         "power": 5700,
         "imageUrl": null
       },
       {
         "id": "dark-souls-nameless-king",
-        "name": "Nameless King",
+        "name": "Rey Sin Nombre (Nameless King)",
         "role": "secondary",
         "description": "Personaje icónico · Dark Souls (Trilogía)",
         "tags": [
@@ -21239,14 +21534,16 @@
           "modern"
         ],
         "aliases": [
-          "Nameless"
+          "Nameless",
+          "Nameless King",
+          "Rey Sin Nombre"
         ],
         "power": 5950,
         "imageUrl": null
       },
       {
         "id": "dark-souls-darkeater-midir",
-        "name": "Darkeater Midir",
+        "name": "Midir, Devorador de Oscuridad",
         "role": "secondary",
         "description": "Personaje icónico · Dark Souls (Trilogía)",
         "tags": [
@@ -21256,14 +21553,15 @@
           "modern"
         ],
         "aliases": [
-          "Darkeater"
+          "Darkeater",
+          "Darkeater Midir"
         ],
         "power": 5550,
         "imageUrl": null
       },
       {
         "id": "dark-souls-sister-friede",
-        "name": "Sister Friede",
+        "name": "Hermana Friede (Sister Friede)",
         "role": "secondary",
         "description": "Personaje icónico · Dark Souls (Trilogía)",
         "tags": [
@@ -21273,14 +21571,16 @@
           "modern"
         ],
         "aliases": [
-          "Sister"
+          "Sister",
+          "Sister Friede",
+          "Hermana Friede"
         ],
         "power": 5700,
         "imageUrl": null
       },
       {
         "id": "dark-souls-pontiff-sulyvahn",
-        "name": "Pontiff Sulyvahn",
+        "name": "Pontífice Sulyvahn",
         "role": "secondary",
         "description": "Personaje icónico · Dark Souls (Trilogía)",
         "tags": [
@@ -21290,7 +21590,8 @@
           "modern"
         ],
         "aliases": [
-          "Pontiff"
+          "Pontiff",
+          "Pontiff Sulyvahn"
         ],
         "power": 5600,
         "imageUrl": null
@@ -21311,7 +21612,7 @@
       },
       {
         "id": "dark-souls-abyss-watchers",
-        "name": "Abyss Watchers",
+        "name": "Vigilantes del Abismo (Abyss Watchers)",
         "role": "secondary",
         "description": "Personaje icónico · Dark Souls (Trilogía)",
         "tags": [
@@ -21321,7 +21622,9 @@
           "modern"
         ],
         "aliases": [
-          "Abyss"
+          "Abyss",
+          "Abyss Watchers",
+          "Vigilantes del Abismo"
         ],
         "power": 5700,
         "imageUrl": null
@@ -21491,7 +21794,7 @@
       },
       {
         "id": "dark-souls-big-hat-logan",
-        "name": "Big Hat Logan",
+        "name": "Logan Sombrero Grande (Big Hat Logan)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Dark Souls (Trilogía)",
         "tags": [
@@ -21501,7 +21804,9 @@
           "modern"
         ],
         "aliases": [
-          "Big"
+          "Big",
+          "Big Hat Logan",
+          "Logan Sombrero Grande"
         ],
         "power": 5050,
         "imageUrl": null
@@ -21564,7 +21869,7 @@
       },
       {
         "id": "dark-souls-crestfallen-warrior",
-        "name": "Crestfallen Warrior",
+        "name": "Guerrero Cabizbajo",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Dark Souls (Trilogía)",
         "tags": [
@@ -21574,7 +21879,8 @@
           "modern"
         ],
         "aliases": [
-          "Crestfallen"
+          "Crestfallen",
+          "Crestfallen Warrior"
         ],
         "power": 4750,
         "imageUrl": null
@@ -21615,7 +21921,7 @@
       },
       {
         "id": "dark-souls-emerald-herald",
-        "name": "Emerald Herald",
+        "name": "Heraldo Esmeralda (Emerald Herald)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Dark Souls (Trilogía)",
         "tags": [
@@ -21625,7 +21931,9 @@
           "modern"
         ],
         "aliases": [
-          "Emerald"
+          "Emerald",
+          "Emerald Herald",
+          "Heraldo Esmeralda"
         ],
         "power": 4500,
         "imageUrl": null
@@ -21660,7 +21968,7 @@
       },
       {
         "id": "dark-souls-fume-knight",
-        "name": "Fume Knight",
+        "name": "Caballero del Humo (Fume Knight)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Dark Souls (Trilogía)",
         "tags": [
@@ -21670,7 +21978,9 @@
           "modern"
         ],
         "aliases": [
-          "Fume"
+          "Fume",
+          "Fume Knight",
+          "Caballero del Humo"
         ],
         "power": 4400,
         "imageUrl": null
@@ -21691,7 +22001,7 @@
       },
       {
         "id": "dark-souls-ivory-king",
-        "name": "Ivory King",
+        "name": "Rey de Marfil (Ivory King)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Dark Souls (Trilogía)",
         "tags": [
@@ -21701,14 +22011,16 @@
           "modern"
         ],
         "aliases": [
-          "Ivory"
+          "Ivory",
+          "Ivory King",
+          "Rey de Marfil"
         ],
         "power": 4350,
         "imageUrl": null
       },
       {
         "id": "dark-souls-looking-glass-knight",
-        "name": "Looking Glass Knight",
+        "name": "Caballero del Espejo (Looking Glass Knight)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Dark Souls (Trilogía)",
         "tags": [
@@ -21718,14 +22030,16 @@
           "modern"
         ],
         "aliases": [
-          "Looking"
+          "Looking",
+          "Looking Glass Knight",
+          "Caballero del Espejo"
         ],
         "power": 4450,
         "imageUrl": null
       },
       {
         "id": "dark-souls-pursuer",
-        "name": "Pursuer",
+        "name": "El Perseguidor (Pursuer)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Dark Souls (Trilogía)",
         "tags": [
@@ -21735,7 +22049,11 @@
           "modern"
         ],
         "power": 4100,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Pursuer",
+          "El Perseguidor"
+        ]
       },
       {
         "id": "dark-souls-anri-de-astora",
@@ -21860,7 +22178,7 @@
       },
       {
         "id": "dark-souls-giant-blacksmith",
-        "name": "Giant Blacksmith",
+        "name": "Herrero Gigante",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Dark Souls (Trilogía)",
         "tags": [
@@ -21870,7 +22188,8 @@
           "modern"
         ],
         "aliases": [
-          "Giant"
+          "Giant",
+          "Giant Blacksmith"
         ],
         "power": 3800,
         "imageUrl": null
@@ -21889,7 +22208,7 @@
     "characters": [
       {
         "id": "pokemon-games-red",
-        "name": "Red",
+        "name": "Rojo (Red)",
         "role": "main",
         "description": "Protagonista principal · Pokémon (Juegos)",
         "tags": [
@@ -21898,11 +22217,15 @@
           "modern"
         ],
         "power": 4500,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Red",
+          "Rojo"
+        ]
       },
       {
         "id": "pokemon-games-blue",
-        "name": "Blue",
+        "name": "Azul (Blue)",
         "role": "main",
         "description": "Protagonista principal · Pokémon (Juegos)",
         "tags": [
@@ -21911,7 +22234,11 @@
           "modern"
         ],
         "power": 4500,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Blue",
+          "Azul"
+        ]
       },
       {
         "id": "pokemon-games-cynthia",
@@ -21956,7 +22283,7 @@
       },
       {
         "id": "pokemon-games-steven-stone",
-        "name": "Steven Stone",
+        "name": "Máximo Peñas (Steven Stone)",
         "role": "secondary",
         "description": "Personaje icónico · Pokémon (Juegos)",
         "tags": [
@@ -21965,7 +22292,9 @@
           "modern"
         ],
         "aliases": [
-          "Steven"
+          "Steven",
+          "Steven Stone",
+          "Máximo Peñas"
         ],
         "power": 4150,
         "imageUrl": null
@@ -22104,7 +22433,7 @@
       },
       {
         "id": "pokemon-games-professor-oak",
-        "name": "Professor Oak",
+        "name": "Profesor Oak",
         "role": "secondary",
         "description": "Personaje icónico · Pokémon (Juegos)",
         "tags": [
@@ -22113,11 +22442,14 @@
           "modern"
         ],
         "power": 3800,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Professor Oak"
+        ]
       },
       {
         "id": "pokemon-games-professor-sycamore",
-        "name": "Professor Sycamore",
+        "name": "Profesor Ciprés (Sycamore)",
         "role": "secondary",
         "description": "Personaje icónico · Pokémon (Juegos)",
         "tags": [
@@ -22126,11 +22458,16 @@
           "modern"
         ],
         "power": 4150,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Professor Sycamore",
+          "Profesor Ciprés",
+          "Sycamore"
+        ]
       },
       {
         "id": "pokemon-games-professor-kukui",
-        "name": "Professor Kukui",
+        "name": "Profesor Kukui",
         "role": "secondary",
         "description": "Personaje icónico · Pokémon (Juegos)",
         "tags": [
@@ -22139,7 +22476,10 @@
           "modern"
         ],
         "power": 4050,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Professor Kukui"
+        ]
       },
       {
         "id": "pokemon-games-marnie",
@@ -22221,7 +22561,7 @@
       },
       {
         "id": "pokemon-games-silver",
-        "name": "Silver",
+        "name": "Plata (Silver)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Pokémon (Juegos)",
         "tags": [
@@ -22230,7 +22570,11 @@
           "modern"
         ],
         "power": 3600,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Silver",
+          "Plata"
+        ]
       },
       {
         "id": "pokemon-games-ethan",
@@ -22377,7 +22721,7 @@
       },
       {
         "id": "pokemon-games-leaf",
-        "name": "Leaf",
+        "name": "Hoja (Leaf)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Pokémon (Juegos)",
         "tags": [
@@ -22386,7 +22730,11 @@
           "modern"
         ],
         "power": 3400,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Leaf",
+          "Hoja"
+        ]
       },
       {
         "id": "pokemon-games-kris",
@@ -22482,7 +22830,7 @@
       },
       {
         "id": "pokemon-games-chairman-rose",
-        "name": "Chairman Rose",
+        "name": "Presidente Rose",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Pokémon (Juegos)",
         "tags": [
@@ -22491,14 +22839,15 @@
           "modern"
         ],
         "aliases": [
-          "Chairman"
+          "Chairman",
+          "Chairman Rose"
         ],
         "power": 3100,
         "imageUrl": null
       },
       {
         "id": "pokemon-games-professor-sada",
-        "name": "Professor Sada",
+        "name": "Profesora Albora (Sada)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Pokémon (Juegos)",
         "tags": [
@@ -22507,11 +22856,16 @@
           "modern"
         ],
         "power": 3050,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Professor Sada",
+          "Profesora Albora",
+          "Sada"
+        ]
       },
       {
         "id": "pokemon-games-professor-turo",
-        "name": "Professor Turo",
+        "name": "Profesor Turo",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Pokémon (Juegos)",
         "tags": [
@@ -22520,7 +22874,10 @@
           "modern"
         ],
         "power": 3100,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Professor Turo"
+        ]
       },
       {
         "id": "pokemon-games-kieran",
@@ -22641,7 +22998,7 @@
       },
       {
         "id": "pokemon-games-ball-guy",
-        "name": "Ball Guy",
+        "name": "Bolifacio (Ball Guy)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Pokémon (Juegos)",
         "tags": [
@@ -22650,14 +23007,16 @@
           "modern"
         ],
         "aliases": [
-          "Ball"
+          "Ball",
+          "Ball Guy",
+          "Bolifacio"
         ],
         "power": 2700,
         "imageUrl": null
       },
       {
         "id": "pokemon-games-looker",
-        "name": "Looker",
+        "name": "Handsome (Looker)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Pokémon (Juegos)",
         "tags": [
@@ -22666,11 +23025,15 @@
           "modern"
         ],
         "power": 2600,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Looker",
+          "Handsome"
+        ]
       },
       {
         "id": "pokemon-games-colress",
-        "name": "Colress",
+        "name": "Acromio (Colress)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Pokémon (Juegos)",
         "tags": [
@@ -22679,7 +23042,11 @@
           "modern"
         ],
         "power": 2450,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Colress",
+          "Acromio"
+        ]
       }
     ]
   },
@@ -22709,7 +23076,7 @@
       },
       {
         "id": "sonic-tails",
-        "name": "Tails",
+        "name": "Tails (Colitas)",
         "role": "main",
         "description": "Protagonista principal · Sonic the Hedgehog",
         "tags": [
@@ -22718,11 +23085,15 @@
           "classic"
         ],
         "power": 6250,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Tails",
+          "Colitas"
+        ]
       },
       {
         "id": "sonic-knuckles",
-        "name": "Knuckles",
+        "name": "Knuckles (Nudillos)",
         "role": "main",
         "description": "Protagonista principal · Sonic the Hedgehog",
         "tags": [
@@ -22732,7 +23103,11 @@
           "modern"
         ],
         "power": 6150,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Knuckles",
+          "Nudillos"
+        ]
       },
       {
         "id": "sonic-shadow",
@@ -22750,7 +23125,7 @@
       },
       {
         "id": "sonic-dr-eggman",
-        "name": "Dr. Eggman",
+        "name": "Dr. Eggman (Dr. Robotnik)",
         "role": "main",
         "description": "Genio Malvado",
         "tags": [
@@ -22761,7 +23136,9 @@
         ],
         "aliases": [
           "Eggman",
-          "Robotnik"
+          "Robotnik",
+          "Dr. Eggman",
+          "Dr. Robotnik"
         ],
         "power": 5800,
         "imageUrl": null
@@ -22785,7 +23162,7 @@
       },
       {
         "id": "sonic-rouge-the-bat",
-        "name": "Rouge the Bat",
+        "name": "Rouge la Murciélago (Rouge the Bat)",
         "role": "secondary",
         "description": "Cazatesoros",
         "tags": [
@@ -22795,7 +23172,9 @@
           "modern"
         ],
         "aliases": [
-          "Rouge"
+          "Rouge",
+          "Rouge the Bat",
+          "Rouge la Murciélago"
         ],
         "power": 5800,
         "imageUrl": null
@@ -22816,7 +23195,7 @@
       },
       {
         "id": "sonic-blaze-the-cat",
-        "name": "Blaze the Cat",
+        "name": "Blaze la Gata (Blaze the Cat)",
         "role": "secondary",
         "description": "Piroquinesis",
         "tags": [
@@ -22826,7 +23205,9 @@
           "modern"
         ],
         "aliases": [
-          "Blaze"
+          "Blaze",
+          "Blaze the Cat",
+          "Blaze la Gata"
         ],
         "power": 5550,
         "imageUrl": null
@@ -22849,7 +23230,7 @@
       },
       {
         "id": "sonic-cream-the-rabbit",
-        "name": "Cream the Rabbit",
+        "name": "Cream la Coneja (Cream the Rabbit)",
         "role": "secondary",
         "description": "Personaje icónico · Sonic the Hedgehog",
         "tags": [
@@ -22859,14 +23240,16 @@
           "modern"
         ],
         "aliases": [
-          "Cream"
+          "Cream",
+          "Cream the Rabbit",
+          "Cream la Coneja"
         ],
         "power": 5800,
         "imageUrl": null
       },
       {
         "id": "sonic-big-the-cat",
-        "name": "Big the Cat",
+        "name": "Big el Gato (Big the Cat)",
         "role": "secondary",
         "description": "Personaje icónico · Sonic the Hedgehog",
         "tags": [
@@ -22876,7 +23259,9 @@
           "modern"
         ],
         "aliases": [
-          "Big"
+          "Big",
+          "Big the Cat",
+          "Big el Gato"
         ],
         "power": 5550,
         "imageUrl": null
@@ -23063,7 +23448,7 @@
       },
       {
         "id": "sonic-jet-the-hawk",
-        "name": "Jet the Hawk",
+        "name": "Jet el Halcón (Jet the Hawk)",
         "role": "secondary",
         "description": "Personaje icónico · Sonic the Hedgehog",
         "tags": [
@@ -23073,7 +23458,9 @@
           "modern"
         ],
         "aliases": [
-          "Jet"
+          "Jet",
+          "Jet the Hawk",
+          "Jet el Halcón"
         ],
         "power": 4800,
         "imageUrl": null
@@ -23237,7 +23624,7 @@
       },
       {
         "id": "sonic-marine-the-raccoon",
-        "name": "Marine the Raccoon",
+        "name": "Marine la Mapache",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Sonic the Hedgehog",
         "tags": [
@@ -23247,7 +23634,8 @@
           "modern"
         ],
         "aliases": [
-          "Marine"
+          "Marine",
+          "Marine the Raccoon"
         ],
         "power": 4150,
         "imageUrl": null
@@ -23268,7 +23656,7 @@
       },
       {
         "id": "sonic-dark-gaia",
-        "name": "Dark Gaia",
+        "name": "Gaia Oscura (Dark Gaia)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Sonic the Hedgehog",
         "tags": [
@@ -23278,14 +23666,16 @@
           "modern"
         ],
         "aliases": [
-          "Dark"
+          "Dark",
+          "Dark Gaia",
+          "Gaia Oscura"
         ],
         "power": 3850,
         "imageUrl": null
       },
       {
         "id": "sonic-mephiles-the-dark",
-        "name": "Mephiles the Dark",
+        "name": "Mephiles el Oscuro",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Sonic the Hedgehog",
         "tags": [
@@ -23295,7 +23685,8 @@
           "modern"
         ],
         "aliases": [
-          "Mephiles"
+          "Mephiles",
+          "Mephiles the Dark"
         ],
         "power": 3900,
         "imageUrl": null
@@ -23333,7 +23724,7 @@
       },
       {
         "id": "sonic-fang-the-hunter",
-        "name": "Fang the Hunter",
+        "name": "Fang el Cazador",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Sonic the Hedgehog",
         "tags": [
@@ -23343,7 +23734,8 @@
           "modern"
         ],
         "aliases": [
-          "Fang"
+          "Fang",
+          "Fang the Hunter"
         ],
         "power": 3750,
         "imageUrl": null
@@ -23460,7 +23852,7 @@
     "characters": [
       {
         "id": "hollow-knight-the-knight",
-        "name": "The Knight",
+        "name": "El Caballero (The Knight)",
         "role": "main",
         "description": "Protagonista principal · Hollow Knight",
         "tags": [
@@ -23470,7 +23862,11 @@
           "modern"
         ],
         "power": 4800,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "The Knight",
+          "El Caballero"
+        ]
       },
       {
         "id": "hollow-knight-hornet",
@@ -23488,7 +23884,7 @@
       },
       {
         "id": "hollow-knight-the-hollow-knight",
-        "name": "The Hollow Knight",
+        "name": "El Caballero Vacío (The Hollow Knight)",
         "role": "main",
         "description": "Protagonista principal · Hollow Knight",
         "tags": [
@@ -23498,11 +23894,15 @@
           "modern"
         ],
         "power": 5200,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "The Hollow Knight",
+          "El Caballero Vacío"
+        ]
       },
       {
         "id": "hollow-knight-radiance",
-        "name": "Radiance",
+        "name": "El Destello (Radiance)",
         "role": "main",
         "description": "Protagonista principal · Hollow Knight",
         "tags": [
@@ -23512,7 +23912,11 @@
           "modern"
         ],
         "power": 5050,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Radiance",
+          "El Destello"
+        ]
       },
       {
         "id": "hollow-knight-grimm",
@@ -23642,7 +24046,7 @@
       },
       {
         "id": "hollow-knight-pale-king",
-        "name": "Pale King",
+        "name": "Rey Pálido (Pale King)",
         "role": "secondary",
         "description": "Personaje icónico · Hollow Knight",
         "tags": [
@@ -23652,14 +24056,16 @@
           "modern"
         ],
         "aliases": [
-          "Pale"
+          "Pale",
+          "Pale King",
+          "Rey Pálido"
         ],
         "power": 4500,
         "imageUrl": null
       },
       {
         "id": "hollow-knight-white-lady",
-        "name": "White Lady",
+        "name": "Dama Blanca (White Lady)",
         "role": "secondary",
         "description": "Personaje icónico · Hollow Knight",
         "tags": [
@@ -23669,7 +24075,9 @@
           "modern"
         ],
         "aliases": [
-          "White"
+          "White",
+          "White Lady",
+          "Dama Blanca"
         ],
         "power": 4450,
         "imageUrl": null
@@ -23788,7 +24196,7 @@
       },
       {
         "id": "hollow-knight-mantis-lords",
-        "name": "Mantis Lords",
+        "name": "Señores Mantis (Mantis Lords)",
         "role": "secondary",
         "description": "Personaje icónico · Hollow Knight",
         "tags": [
@@ -23798,7 +24206,9 @@
           "modern"
         ],
         "aliases": [
-          "Mantis"
+          "Mantis",
+          "Mantis Lords",
+          "Señores Mantis"
         ],
         "power": 4150,
         "imageUrl": null
@@ -23819,7 +24229,7 @@
       },
       {
         "id": "hollow-knight-the-collector",
-        "name": "The Collector",
+        "name": "El Coleccionista (The Collector)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Hollow Knight",
         "tags": [
@@ -23829,11 +24239,15 @@
           "modern"
         ],
         "power": 4050,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "The Collector",
+          "El Coleccionista"
+        ]
       },
       {
         "id": "hollow-knight-godseeker",
-        "name": "Godseeker",
+        "name": "Buscadora de Dioses (Godseeker)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Hollow Knight",
         "tags": [
@@ -23843,11 +24257,15 @@
           "modern"
         ],
         "power": 3700,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Godseeker",
+          "Buscadora de Dioses"
+        ]
       },
       {
         "id": "hollow-knight-pure-vessel",
-        "name": "Pure Vessel",
+        "name": "Vasija Pura (Pure Vessel)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Hollow Knight",
         "tags": [
@@ -23857,14 +24275,16 @@
           "modern"
         ],
         "aliases": [
-          "Pure"
+          "Pure",
+          "Pure Vessel",
+          "Vasija Pura"
         ],
         "power": 3950,
         "imageUrl": null
       },
       {
         "id": "hollow-knight-nightmare-king-grimm",
-        "name": "Nightmare King Grimm",
+        "name": "Rey Pesadilla Grimm",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Hollow Knight",
         "tags": [
@@ -23874,7 +24294,8 @@
           "modern"
         ],
         "aliases": [
-          "Nightmare"
+          "Nightmare",
+          "Nightmare King Grimm"
         ],
         "power": 3900,
         "imageUrl": null
@@ -23895,7 +24316,7 @@
       },
       {
         "id": "hollow-knight-elderbug",
-        "name": "Elderbug",
+        "name": "Viejo Insecto (Elderbug)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Hollow Knight",
         "tags": [
@@ -23905,11 +24326,15 @@
           "modern"
         ],
         "power": 3700,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Elderbug",
+          "Viejo Insecto"
+        ]
       },
       {
         "id": "hollow-knight-nailsmith",
-        "name": "Nailsmith",
+        "name": "Forjador de Aguijones (Nailsmith)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Hollow Knight",
         "tags": [
@@ -23919,7 +24344,11 @@
           "modern"
         ],
         "power": 3550,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Nailsmith",
+          "Forjador de Aguijones"
+        ]
       },
       {
         "id": "hollow-knight-sheo",
@@ -23993,7 +24422,7 @@
       },
       {
         "id": "hollow-knight-leg-eater",
-        "name": "Leg Eater",
+        "name": "Comepiernas (Leg Eater)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Hollow Knight",
         "tags": [
@@ -24003,7 +24432,9 @@
           "modern"
         ],
         "aliases": [
-          "Leg"
+          "Leg",
+          "Leg Eater",
+          "Comepiernas"
         ],
         "power": 3350,
         "imageUrl": null
@@ -24052,7 +24483,7 @@
       },
       {
         "id": "hollow-knight-seer",
-        "name": "Seer",
+        "name": "La Vidente (Seer)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Hollow Knight",
         "tags": [
@@ -24062,11 +24493,15 @@
           "modern"
         ],
         "power": 3350,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Seer",
+          "La Vidente"
+        ]
       },
       {
         "id": "hollow-knight-snail-shaman",
-        "name": "Snail Shaman",
+        "name": "Chamán Caracol (Snail Shaman)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Hollow Knight",
         "tags": [
@@ -24076,14 +24511,16 @@
           "modern"
         ],
         "aliases": [
-          "Snail"
+          "Snail",
+          "Snail Shaman",
+          "Chamán Caracol"
         ],
         "power": 3100,
         "imageUrl": null
       },
       {
         "id": "hollow-knight-confessor-jiji",
-        "name": "Confessor Jiji",
+        "name": "Confesora Jiji",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Hollow Knight",
         "tags": [
@@ -24093,14 +24530,15 @@
           "modern"
         ],
         "aliases": [
-          "Confessor"
+          "Confessor",
+          "Confessor Jiji"
         ],
         "power": 3250,
         "imageUrl": null
       },
       {
         "id": "hollow-knight-steel-soul-jinn",
-        "name": "Steel Soul Jinn",
+        "name": "Alma de Acero Jinn",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Hollow Knight",
         "tags": [
@@ -24110,7 +24548,8 @@
           "modern"
         ],
         "aliases": [
-          "Steel"
+          "Steel",
+          "Steel Soul Jinn"
         ],
         "power": 2850,
         "imageUrl": null
@@ -24145,7 +24584,7 @@
       },
       {
         "id": "hollow-knight-mask-maker",
-        "name": "Mask Maker",
+        "name": "Fabricante de Máscaras",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Hollow Knight",
         "tags": [
@@ -24155,14 +24594,15 @@
           "modern"
         ],
         "aliases": [
-          "Mask"
+          "Mask",
+          "Mask Maker"
         ],
         "power": 3000,
         "imageUrl": null
       },
       {
         "id": "hollow-knight-midwife",
-        "name": "Midwife",
+        "name": "La Partera (Midwife)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Hollow Knight",
         "tags": [
@@ -24172,11 +24612,15 @@
           "modern"
         ],
         "power": 2900,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Midwife",
+          "La Partera"
+        ]
       },
       {
         "id": "hollow-knight-traitor-lord",
-        "name": "Traitor Lord",
+        "name": "Señor Traidor (Traitor Lord)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Hollow Knight",
         "tags": [
@@ -24186,7 +24630,9 @@
           "modern"
         ],
         "aliases": [
-          "Traitor"
+          "Traitor",
+          "Traitor Lord",
+          "Señor Traidor"
         ],
         "power": 2600,
         "imageUrl": null
@@ -24399,7 +24845,7 @@
       },
       {
         "id": "undertale-monster-kid",
-        "name": "Monster Kid",
+        "name": "Niño Monstruo (Monster Kid)",
         "role": "secondary",
         "description": "Personaje icónico · Undertale / Deltarune",
         "tags": [
@@ -24408,7 +24854,9 @@
           "modern"
         ],
         "aliases": [
-          "Monster"
+          "Monster",
+          "Monster Kid",
+          "Niño Monstruo"
         ],
         "power": 4900,
         "imageUrl": null
@@ -24457,7 +24905,7 @@
       },
       {
         "id": "undertale-mad-dummy",
-        "name": "Mad Dummy",
+        "name": "Maniquí Loco (Mad Dummy)",
         "role": "secondary",
         "description": "Personaje icónico · Undertale / Deltarune",
         "tags": [
@@ -24466,7 +24914,9 @@
           "modern"
         ],
         "aliases": [
-          "Mad"
+          "Mad",
+          "Mad Dummy",
+          "Maniquí Loco"
         ],
         "power": 4600,
         "imageUrl": null
@@ -24525,7 +24975,7 @@
       },
       {
         "id": "undertale-king",
-        "name": "King",
+        "name": "El Rey del Caos (King)",
         "role": "secondary",
         "description": "Pecado de la Pereza",
         "tags": [
@@ -24535,14 +24985,16 @@
           "modern"
         ],
         "aliases": [
-          "Alber"
+          "Alber",
+          "King",
+          "El Rey del Caos"
         ],
         "power": 4450,
         "imageUrl": null
       },
       {
         "id": "undertale-queen",
-        "name": "Queen",
+        "name": "La Reina (Queen)",
         "role": "secondary",
         "description": "Personaje icónico · Undertale / Deltarune",
         "tags": [
@@ -24552,7 +25004,11 @@
           "modern"
         ],
         "power": 4350,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Queen",
+          "La Reina"
+        ]
       },
       {
         "id": "undertale-spamton",
@@ -24731,7 +25187,7 @@
       },
       {
         "id": "undertale-tasque-manager",
-        "name": "Tasque Manager",
+        "name": "Jefa de Tareas (Tasque Manager)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Undertale / Deltarune",
         "tags": [
@@ -24740,7 +25196,9 @@
           "modern"
         ],
         "aliases": [
-          "Tasque"
+          "Tasque",
+          "Tasque Manager",
+          "Jefa de Tareas"
         ],
         "power": 3450,
         "imageUrl": null
@@ -24815,7 +25273,7 @@
       },
       {
         "id": "undertale-mayor-holiday",
-        "name": "Mayor Holiday",
+        "name": "Alcaldesa Holiday",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Undertale / Deltarune",
         "tags": [
@@ -24824,7 +25282,8 @@
           "modern"
         ],
         "aliases": [
-          "Mayor"
+          "Mayor",
+          "Mayor Holiday"
         ],
         "power": 3100,
         "imageUrl": null
@@ -24844,7 +25303,7 @@
       },
       {
         "id": "undertale-annoying-dog",
-        "name": "Annoying Dog",
+        "name": "Perro Molesto (Annoying Dog)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Undertale / Deltarune",
         "tags": [
@@ -24853,14 +25312,16 @@
           "modern"
         ],
         "aliases": [
-          "Annoying"
+          "Annoying",
+          "Annoying Dog",
+          "Perro Molesto"
         ],
         "power": 3150,
         "imageUrl": null
       },
       {
         "id": "undertale-lesser-dog",
-        "name": "Lesser Dog",
+        "name": "Perro Menor (Lesser Dog)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Undertale / Deltarune",
         "tags": [
@@ -24869,14 +25330,16 @@
           "modern"
         ],
         "aliases": [
-          "Lesser"
+          "Lesser",
+          "Lesser Dog",
+          "Perro Menor"
         ],
         "power": 2750,
         "imageUrl": null
       },
       {
         "id": "undertale-greater-dog",
-        "name": "Greater Dog",
+        "name": "Perro Mayor (Greater Dog)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Undertale / Deltarune",
         "tags": [
@@ -24885,7 +25348,9 @@
           "modern"
         ],
         "aliases": [
-          "Greater"
+          "Greater",
+          "Greater Dog",
+          "Perro Mayor"
         ],
         "power": 2650,
         "imageUrl": null

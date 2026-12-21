@@ -1,3 +1,4 @@
+import { localizeAnimeOrGameCharacterName } from "@/lib/latamLocalization";
 import { fetchAnimeSubTheme } from "./adapters/anime";
 import { fetchCineSeriesSubTheme } from "./adapters/cineSeries";
 import { fetchColombiaSubTheme } from "./adapters/colombia";
@@ -73,7 +74,7 @@ async function fetchJikanDynamicAnime(
           : rawName;
       return {
         id: `jikan-dyn-${malId}-${e.character.mal_id}`,
-        name: cleanName,
+        name: localizeAnimeOrGameCharacterName(cleanName, label),
         imageUrl:
           e.character.images?.webp?.image_url ||
           e.character.images?.jpg?.image_url ||

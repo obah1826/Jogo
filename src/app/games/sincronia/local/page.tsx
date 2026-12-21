@@ -20,6 +20,7 @@ import {
   Zap,
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
+import { PartyGameBanner } from "@/components/party/PartyGameBanner";
 import {
   playCountdownTone,
   playMissPenaltyTone,
@@ -477,6 +478,7 @@ export default function SincroniaLocalPage() {
       />
 
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 py-6 sm:px-6">
+        <PartyGameBanner gameId="sincronia">
         {/* Top Utility Strip */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 shadow-sm">
           <div className="flex flex-wrap items-center gap-2.5">
@@ -1336,6 +1338,7 @@ export default function SincroniaLocalPage() {
             </div>
           </div>
         ) : null}
+        </PartyGameBanner>
       </main>
     </div>
   );

@@ -36,6 +36,11 @@ import {
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
 import { GameHowToPlay } from "@/components/layout/GameHowToPlay";
+import { useParty } from "@/components/party/PartyProvider";
+import {
+  AutoPartySessionPayload,
+  saveAutoPartySession,
+} from "@/lib/partyClientHelper";
 import {
   playCountdownTone,
   playMissPenaltyTone,
@@ -81,6 +86,7 @@ export default function SincroniaRoomPage() {
 function SincroniaRoomContent() {
   const params = useParams<{ code: string }>();
   const router = useRouter();
+  const { party, returnPartyToLobby } = useParty();
   const code = (params.code ?? "").toUpperCase();
 
   const storageKey = `jogo-sincronia-player-${code}`;
@@ -325,12 +331,14 @@ function SincroniaRoomContent() {
       });
       const payload = (await res.json()) as {
         playerToken?: string;
+        partySession?: AutoPartySessionPayload;
         error?: string;
       };
       if (!res.ok || !payload.playerToken) {
         throw new Error(payload.error || "No se pudo unir a la sala.");
       }
 
+      saveAutoPartySession(payload.partySession);
       setClientStorageItem(storageKey, payload.playerToken);
     } catch (err) {
       setJoinError(
@@ -586,15 +594,23 @@ function SincroniaRoomContent() {
               </button>
             ) : null}
 
-            <button
-              type="button"
-              onClick={() => sendAction({ type: "leave" })}
-              disabled={isActing}
-              className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-[#71717A] hover:border-red-200 hover:bg-red-50 hover:text-red-700"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>Salir</span>
-            </button>
+            {!party || party.me.isLeader ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (party?.me.isLeader) {
+                    void returnPartyToLobby();
+                  } else {
+                    void sendAction({ type: "leave" });
+                  }
+                }}
+                disabled={isActing}
+                className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-[#71717A] hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>{party?.me.isLeader ? "Cambiar juego" : "Salir"}</span>
+              </button>
+            ) : null}
           </div>
         </div>
 

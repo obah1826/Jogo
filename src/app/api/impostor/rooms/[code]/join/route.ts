@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { joinRoom, RoomError } from "@/lib/impostorServer";
+import { joinLinkedPartyForRoom } from "@/lib/partyServer";
 
 export async function POST(
   request: NextRequest,
@@ -7,16 +8,28 @@ export async function POST(
 ) {
   try {
     const { code } = await context.params;
-    const body = (await request.json()) as {
+    const body = (await request.json().catch(() => ({}))) as {
       name?: string;
       playerToken?: string;
     };
 
-    const result = joinRoom(code, body.name ?? "", body.playerToken);
-    return NextResponse.json(result, {
-      status: 200,
-      headers: { "Cache-Control": "no-store" },
+    const playerName = body.name ?? "";
+    const result = joinRoom(code, playerName, body.playerToken);
+    const partySession = joinLinkedPartyForRoom({
+      gameId: "impostor",
+      roomCode: result.code,
+      route: `/games/impostor/play/${result.code}`,
+      storageKey: `jogo-impostor-player-${result.code}`,
+      playerToken: result.playerToken,
+      playerName,
     });
+    return NextResponse.json(
+      { ...result, ...(partySession ? { partySession } : {}) },
+      {
+        status: 200,
+        headers: { "Cache-Control": "no-store" },
+      }
+    );
   } catch (err) {
     if (err instanceof RoomError) {
       return NextResponse.json({ error: err.message }, { status: err.status });

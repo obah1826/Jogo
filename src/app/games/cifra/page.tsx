@@ -253,7 +253,7 @@ export default function CifraHubPage() {
       <TopNav title="Adivina la Cifra" showBackToLobby />
 
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10">
-        <PartyGameBanner gameId="cifra" />
+        <PartyGameBanner gameId="cifra">
 
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-xl">
@@ -758,6 +758,7 @@ export default function CifraHubPage() {
         )}
 
         <GameHowToPlay gameId="cifra" />
+        </PartyGameBanner>
       </main>
     </div>
   );

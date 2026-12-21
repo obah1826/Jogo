@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { BlindRankingRoomError, joinBRRoom } from "@/lib/blindRankingServer";
+import { joinLinkedPartyForRoom } from "@/lib/partyServer";
 
 export async function POST(
   request: NextRequest,
@@ -12,11 +13,23 @@ export async function POST(
       playerToken?: string;
     };
 
-    const result = joinBRRoom(code, body.name ?? "", body.playerToken);
-    return NextResponse.json(result, {
-      status: 200,
-      headers: { "Cache-Control": "no-store" },
+    const playerName = body.name ?? "";
+    const result = joinBRRoom(code, playerName, body.playerToken);
+    const partySession = joinLinkedPartyForRoom({
+      gameId: "blind_ranking",
+      roomCode: result.code,
+      route: `/games/blind-ranking/${result.code}`,
+      storageKey: `jogo-br-player-${result.code}`,
+      playerToken: result.playerToken,
+      playerName,
     });
+    return NextResponse.json(
+      { ...result, ...(partySession ? { partySession } : {}) },
+      {
+        status: 200,
+        headers: { "Cache-Control": "no-store" },
+      }
+    );
   } catch (err) {
     if (err instanceof BlindRankingRoomError) {
       return NextResponse.json({ error: err.message }, { status: err.status });

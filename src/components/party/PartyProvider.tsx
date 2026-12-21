@@ -33,10 +33,13 @@ import {
 } from "lucide-react";
 import {
   getPartyGameMeta,
+  getSingleScreenGameMeta,
   PARTY_GAMES,
   PartyActionPayload,
   PartyGameId,
   PartyView,
+  SINGLE_SCREEN_PARTY_GAMES,
+  SingleScreenGameId,
 } from "@/lib/partyTypes";
 import { pickRandomNick } from "@/data/randomNicks";
 import { RandomNickButton } from "@/components/ui/RandomNickButton";
@@ -88,6 +91,9 @@ interface PartyContextValue {
   ) => void;
   closeDrawer: () => void;
   launchGameWithParty: (gameId: PartyGameId) => Promise<void>;
+  launchSingleScreenWithParty: (gameId: SingleScreenGameId) => Promise<void>;
+  returnPartyToLobby: () => Promise<void>;
+  jumpToActivePartyRoom: () => void;
   sendPartyAction: (action: PartyActionPayload) => Promise<PartyView | null>;
 }
 
@@ -146,30 +152,64 @@ export function PartyProvider({ children }: { children: ReactNode }) {
 
   const fetchingRef = useRef(false);
   const lastHandledLaunchRef = useRef<string | null>(null);
+  const hadActiveLaunchRef = useRef<boolean>(false);
   const prevMemberCountRef = useRef<number | null>(null);
 
-  const clearLocalParty = useCallback((toastMsg?: string) => {
-    setClientStorageItem(PARTY_SESSION_KEY, null);
-    clearGameSessionCaches();
-    lastHandledLaunchRef.current = null;
-    prevMemberCountRef.current = null;
-    setBlockedGameId(null);
-    setDrawerError(null);
-    setParty(null);
-    setIsConnected(false);
-    if (toastMsg) setGlobalNotice(toastMsg);
-  }, []);
+  const clearLocalParty = useCallback(
+    (toastMsg?: string) => {
+      setClientStorageItem(PARTY_SESSION_KEY, null);
+      clearGameSessionCaches();
+      lastHandledLaunchRef.current = null;
+      hadActiveLaunchRef.current = false;
+      prevMemberCountRef.current = null;
+      setBlockedGameId(null);
+      setDrawerError(null);
+      setParty(null);
+      setIsConnected(false);
+      if (toastMsg) setGlobalNotice(toastMsg);
+      if (
+        typeof window !== "undefined" &&
+        window.location.pathname.startsWith("/games/")
+      ) {
+        router.push("/");
+      }
+    },
+    [router]
+  );
 
   const applyAssignmentIfNew = useCallback(
     (view: PartyView) => {
-      if (!view.activeLaunch || !view.myAssignment) return;
       const launchKey = `jogo-party-handled-${view.code}`;
+
       let storedHandled: string | null = null;
       try {
         storedHandled = sessionStorage.getItem(launchKey);
       } catch {
         storedHandled = null;
       }
+
+      // If an active launch was cleared by the leader (`return_to_lobby`), bring everyone back to `/`!
+      if (!view.activeLaunch) {
+        if (hadActiveLaunchRef.current || storedHandled) {
+          hadActiveLaunchRef.current = false;
+          lastHandledLaunchRef.current = null;
+          try {
+            sessionStorage.removeItem(launchKey);
+          } catch {
+            // Ignore
+          }
+          setIsDrawerOpen(false);
+          if (
+            typeof window !== "undefined" &&
+            window.location.pathname.startsWith("/games/")
+          ) {
+            router.push("/");
+          }
+        }
+        return;
+      }
+
+      hadActiveLaunchRef.current = true;
       if (
         lastHandledLaunchRef.current === view.activeLaunch.launchId ||
         storedHandled === view.activeLaunch.launchId
@@ -184,9 +224,24 @@ export function PartyProvider({ children }: { children: ReactNode }) {
         // Ignore
       }
 
+      setIsDrawerOpen(false);
+
+      if (view.activeLaunch.mode === "single_screen") {
+        if (view.me.isLeader && view.activeLaunch.route) {
+          router.push(view.activeLaunch.route);
+        } else if (
+          !view.me.isLeader &&
+          typeof window !== "undefined" &&
+          window.location.pathname.startsWith("/games/")
+        ) {
+          router.push("/");
+        }
+        return;
+      }
+
+      if (!view.myAssignment) return;
       const a = view.myAssignment;
       setClientStorageItem(a.storageKey, a.token);
-      setIsDrawerOpen(false);
       router.push(a.route);
     },
     [router]
@@ -436,6 +491,69 @@ export function PartyProvider({ children }: { children: ReactNode }) {
     [party, refreshParty, sendPartyAction]
   );
 
+  const launchSingleScreenWithParty = useCallback(
+    async (gameId: SingleScreenGameId) => {
+      if (!party) return;
+      if (!party.me.isLeader) {
+        setGlobalNotice(
+          `Solo ${party.leaderName} (líder de la party) puede abrir un nuevo juego.`
+        );
+        return;
+      }
+      const meta = getSingleScreenGameMeta(gameId);
+      let currentParty = party;
+      if (currentParty.members.length < meta.minPlayers) {
+        const fresh = await refreshParty(true);
+        if (fresh) currentParty = fresh;
+      }
+      if (currentParty.members.length < meta.minPlayers) {
+        setDrawerError(
+          `${meta.title} requiere al menos ${meta.minPlayers} jugadores en la party (tienen ${currentParty.members.length}).`
+        );
+        setDrawerTab("members");
+        setIsDrawerOpen(true);
+        return;
+      }
+      await sendPartyAction({ type: "launch_single_screen", gameId });
+    },
+    [party, refreshParty, sendPartyAction]
+  );
+
+  const returnPartyToLobby = useCallback(async () => {
+    if (!party) {
+      router.push("/");
+      return;
+    }
+    if (!party.me.isLeader) {
+      setGlobalNotice(
+        `Solo ${party.leaderName} (líder) puede devolver toda la party al lobby.`
+      );
+      return;
+    }
+    if (party.activeLaunch) {
+      await sendPartyAction({ type: "return_to_lobby" });
+    }
+    router.push("/");
+  }, [party, router, sendPartyAction]);
+
+  const jumpToActivePartyRoom = useCallback(() => {
+    if (!party?.activeLaunch) return;
+    setIsDrawerOpen(false);
+    if (party.activeLaunch.mode === "single_screen") {
+      if (party.me.isLeader && party.activeLaunch.route) {
+        router.push(party.activeLaunch.route);
+      }
+      return;
+    }
+    if (party.myAssignment) {
+      setClientStorageItem(
+        party.myAssignment.storageKey,
+        party.myAssignment.token
+      );
+      router.push(party.myAssignment.route);
+    }
+  }, [party, router]);
+
   const handleCreateParty = async (e: FormEvent) => {
     e.preventDefault();
     setDrawerError(null);
@@ -609,6 +727,9 @@ export function PartyProvider({ children }: { children: ReactNode }) {
         openDrawer,
         closeDrawer,
         launchGameWithParty,
+        launchSingleScreenWithParty,
+        returnPartyToLobby,
+        jumpToActivePartyRoom,
         sendPartyAction,
       }}
     >
@@ -1303,6 +1424,32 @@ export function PartyProvider({ children }: { children: ReactNode }) {
                           <span className="inline-flex items-center gap-1 rounded-lg bg-[#18181B] px-2.5 py-1 text-[11px] font-semibold text-white">
                             <Gamepad2 className="h-3 w-3" />
                             <span>Abrir</span>
+                          </span>
+                        </button>
+                      ))}
+
+                      <p className="pt-2 text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
+                        Modo 1 Pantalla (en dispositivo del Líder)
+                      </p>
+                      {SINGLE_SCREEN_PARTY_GAMES.map((g) => (
+                        <button
+                          key={g.id}
+                          type="button"
+                          disabled={!party.me.isLeader || isActing}
+                          onClick={() => launchSingleScreenWithParty(g.id)}
+                          className="flex w-full items-center justify-between rounded-xl border border-zinc-200 bg-[#F8FAFC] p-3 text-left transition-colors hover:border-[#2563EB] hover:bg-blue-50/40 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          <div>
+                            <p className="text-xs font-bold text-[#09090B]">
+                              {g.title}
+                            </p>
+                            <p className="text-[11px] text-[#71717A]">
+                              {g.playersHint}
+                            </p>
+                          </div>
+                          <span className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#09090B]">
+                            <Gamepad2 className="h-3 w-3" />
+                            <span>1 Pantalla</span>
                           </span>
                         </button>
                       ))}

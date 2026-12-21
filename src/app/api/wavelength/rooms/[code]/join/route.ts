@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { joinLinkedPartyForRoom } from "@/lib/partyServer";
 import {
   joinWavelengthRoom,
   WavelengthRoomError,
@@ -15,11 +16,23 @@ export async function POST(
       playerToken?: string;
     };
 
-    const result = joinWavelengthRoom(code, body.name ?? "", body.playerToken);
-    return NextResponse.json(result, {
-      status: 200,
-      headers: { "Cache-Control": "no-store" },
+    const playerName = body.name ?? "";
+    const result = joinWavelengthRoom(code, playerName, body.playerToken);
+    const partySession = joinLinkedPartyForRoom({
+      gameId: "wavelength",
+      roomCode: result.code,
+      route: `/games/wavelength/${result.code}`,
+      storageKey: `jogo-wavelength-player-${result.code}`,
+      playerToken: result.playerToken,
+      playerName,
     });
+    return NextResponse.json(
+      { ...result, ...(partySession ? { partySession } : {}) },
+      {
+        status: 200,
+        headers: { "Cache-Control": "no-store" },
+      }
+    );
   } catch (err) {
     if (err instanceof WavelengthRoomError) {
       return NextResponse.json({ error: err.message }, { status: err.status });

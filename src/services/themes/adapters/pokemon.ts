@@ -1,3 +1,4 @@
+import { localizePokemonSpeciesName } from "@/lib/latamLocalization";
 import { fetchResilientJson } from "../http";
 import { DraftItem } from "../types";
 
@@ -40,10 +41,11 @@ function extractPokemonId(url: string): number {
 }
 
 function formatPokemonName(raw: string): string {
-  return raw
+  const formatted = raw
     .split("-")
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(" ");
+  return localizePokemonSpeciesName(formatted);
 }
 
 function getOfficialArtwork(id: number): string {

@@ -11,6 +11,10 @@ import {
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
 import { PartyGameBanner } from "@/components/party/PartyGameBanner";
+import {
+  AutoPartySessionPayload,
+  saveAutoPartySession,
+} from "@/lib/partyClientHelper";
 import { setClientStorageItem } from "@/lib/useImpostorSync";
 
 export default function ImpostorHubPage() {
@@ -27,12 +31,14 @@ export default function ImpostorHubPage() {
       const data = (await res.json()) as {
         code?: string;
         hostToken?: string;
+        partySession?: AutoPartySessionPayload;
         error?: string;
       };
       if (!res.ok || !data.code || !data.hostToken) {
         throw new Error(data.error || "No se pudo crear la sala.");
       }
 
+      saveAutoPartySession(data.partySession);
       setClientStorageItem(
         `jogo-impostor-host-${data.code}`,
         data.hostToken
@@ -62,7 +68,7 @@ export default function ImpostorHubPage() {
       <TopNav title="Impostor" showBackToLobby />
 
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center px-4 py-10 sm:px-6">
-        <PartyGameBanner gameId="impostor" />
+        <PartyGameBanner gameId="impostor">
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-[#71717A] shadow-sm">
             <Users className="h-3.5 w-3.5 text-[#2563EB]" />
@@ -171,6 +177,7 @@ export default function ImpostorHubPage() {
             </button>
           </form>
         </div>
+        </PartyGameBanner>
       </main>
     </div>
   );

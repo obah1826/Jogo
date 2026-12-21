@@ -1,6 +1,6 @@
 "use client";
 
-import { DragEvent, useEffect, useMemo, useState } from "react";
+import { DragEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   Check,
@@ -88,7 +88,21 @@ export function LobbySetup() {
     startGame,
     clearError,
   } = useTorneosStore();
-  const { party } = useParty();
+  const { party, openDrawer } = useParty();
+  const syncedPartyKeyRef = useRef<string>("");
+
+  // Auto-populate Party members into Torneos store when Leader opens Torneos
+  useEffect(() => {
+    if (!party || !party.me.isLeader) return;
+    const key = `${party.code}:${party.members.map((m) => m.name).join(",")}`;
+    if (syncedPartyKeyRef.current === key) return;
+    syncedPartyKeyRef.current = key;
+    const count = Math.min(4, Math.max(2, party.members.length)) as PlayerCount;
+    setPlayerCount(count);
+    party.members.slice(0, count).forEach((m, idx) => {
+      setPlayerName(idx, m.name);
+    });
+  }, [party, setPlayerCount, setPlayerName]);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [kindFilter, setKindFilter] = useState<"all" | SubThemeKind>("all");
@@ -261,6 +275,34 @@ export function LobbySetup() {
       }
     }
   };
+
+  if (party && !party.me.isLeader) {
+    return (
+      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 py-16 text-center">
+        <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-[#2563EB]">
+            <Trophy className="h-6 w-6" />
+          </div>
+          <h1 className="mt-4 text-xl font-bold text-[#09090B]">
+            Juego en 1 Pantalla · Party {party.code}
+          </h1>
+          <p className="mt-2 text-xs leading-relaxed text-[#71717A]">
+            Estás en la Party de{" "}
+            <strong className="text-[#09090B]">{party.leaderName}</strong>.
+            Torneos &amp; Draft se proyecta y controla en la pantalla del líder.
+          </p>
+          <button
+            type="button"
+            onClick={() => openDrawer("members")}
+            className="mt-5 inline-flex items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-[#F8FAFC] px-4 py-2.5 text-xs font-semibold text-[#09090B] hover:bg-zinc-100"
+          >
+            <Users className="h-3.5 w-3.5 text-[#2563EB]" />
+            <span>Ver o Salir de la Party</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 sm:px-6 sm:py-10 lg:pb-12">
@@ -952,16 +994,23 @@ export function LobbySetup() {
                 <div className="mt-2 grid grid-cols-4 gap-1.5 rounded-lg bg-[#F4F4F5] p-1">
                   {PLAYER_COUNTS.map((count) => {
                     const active = playerCount === count;
+                    const disabledByParty = Boolean(party && count === 1);
                     return (
                       <button
                         key={count}
                         type="button"
+                        disabled={disabledByParty}
+                        title={
+                          disabledByParty
+                            ? "Sal de la Party si deseas jugar en modo 1 Jugador (Solo)"
+                            : undefined
+                        }
                         onClick={() => setPlayerCount(count)}
                         className={`rounded-md py-1.5 text-sm font-semibold transition-all ${
                           active
                             ? "bg-white text-[#09090B] shadow-sm"
                             : "text-[#71717A] hover:text-[#09090B]"
-                        }`}
+                        } disabled:cursor-not-allowed disabled:opacity-40`}
                       >
                         {count === 1 ? "1 · Solo" : count}
                       </button>

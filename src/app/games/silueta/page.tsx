@@ -11,6 +11,10 @@ import {
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
 import { PartyGameBanner } from "@/components/party/PartyGameBanner";
+import {
+  AutoPartySessionPayload,
+  saveAutoPartySession,
+} from "@/lib/partyClientHelper";
 import { setClientStorageItem } from "@/lib/useImpostorSync";
 
 export default function SiluetaHubPage() {
@@ -38,12 +42,14 @@ export default function SiluetaHubPage() {
       const data = (await res.json()) as {
         code?: string;
         playerToken?: string;
+        partySession?: AutoPartySessionPayload;
         error?: string;
       };
       if (!res.ok || !data.code || !data.playerToken) {
         throw new Error(data.error || "No se pudo crear la sala.");
       }
 
+      saveAutoPartySession(data.partySession);
       setClientStorageItem(
         `jogo-silueta-player-${data.code}`,
         data.playerToken
@@ -71,7 +77,7 @@ export default function SiluetaHubPage() {
       <TopNav title="Silueta & Zoom Out" showBackToLobby />
 
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center px-4 py-10 sm:px-6">
-        <PartyGameBanner gameId="silueta" />
+        <PartyGameBanner gameId="silueta">
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-[#71717A] shadow-sm">
             <ScanEye className="h-3.5 w-3.5 text-[#2563EB]" />
@@ -201,6 +207,7 @@ export default function SiluetaHubPage() {
             </button>
           </form>
         </div>
+        </PartyGameBanner>
       </main>
     </div>
   );

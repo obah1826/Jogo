@@ -87,11 +87,34 @@ function splitCurseTitle(resolvedText: string): { title: string; body: string } 
 }
 
 export default function RuletaBeberPage() {
-  const { party } = useParty();
+  const { party, openDrawer } = useParty();
 
   // Setup state
   const [phase, setPhase] = useState<"setup" | "playing">("setup");
-  const [playerInputs, setPlayerInputs] = useState<string[]>(["", "", ""]);
+  const [localPlayerDraft, setLocalPlayerDraft] = useState<string[] | null>(
+    null
+  );
+  const playerInputs = useMemo(
+    () =>
+      localPlayerDraft ??
+      (party && party.members.length >= 2
+        ? party.members.slice(0, 12).map((m) => m.name)
+        : ["", "", ""]),
+    [localPlayerDraft, party]
+  );
+  const setPlayerInputs = useCallback(
+    (updater: string[] | ((prev: string[]) => string[])) => {
+      setLocalPlayerDraft((prev) => {
+        const base =
+          prev ??
+          (party && party.members.length >= 2
+            ? party.members.slice(0, 12).map((m) => m.name)
+            : ["", "", ""]);
+        return typeof updater === "function" ? updater(base) : updater;
+      });
+    },
+    [party]
+  );
   const [selectedCategories, setSelectedCategories] = useState<
     DrinkingCategory[]
   >(DRINKING_CATEGORIES.map((c) => c.id));
@@ -354,6 +377,38 @@ export default function RuletaBeberPage() {
     const nextRotation = rotationDeg + extraSpins + deltaToTarget;
 
     const currentPlayer = players[currentPlayerIdx] ?? players[0];
+
+  if (party && !party.me.isLeader) {
+    return (
+      <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
+        <TopNav title="Ruleta de Beber" showBackToLobby />
+        <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 py-12 text-center">
+          <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-[#2563EB]">
+              <Wine className="h-6 w-6" />
+            </div>
+            <h1 className="mt-4 text-xl font-bold text-[#09090B]">
+              Juego en 1 Pantalla · Party {party.code}
+            </h1>
+            <p className="mt-2 text-xs leading-relaxed text-[#71717A]">
+              Estás conectado a la Party de{" "}
+              <strong className="text-[#09090B]">{party.leaderName}</strong>.
+              Este juego se controla desde la pantalla principal del líder con
+              los nombres de toda la Party.
+            </p>
+            <button
+              type="button"
+              onClick={() => openDrawer("members")}
+              className="mt-5 inline-flex items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-[#F8FAFC] px-4 py-2.5 text-xs font-semibold text-[#09090B] hover:bg-zinc-100"
+            >
+              <Users className="h-3.5 w-3.5 text-[#2563EB]" />
+              <span>Ver o Salir de la Party</span>
+            </button>
+          </div>
+        </main>
+      </div>
+    );
+  }
     const otherCandidates = players.filter((p) => p.id !== currentPlayer.id);
     const otherPlayer =
       otherCandidates[randomInt(otherCandidates.length)] ?? currentPlayer;
@@ -462,6 +517,38 @@ export default function RuletaBeberPage() {
   };
 
   const currentPlayer = players[currentPlayerIdx] ?? players[0];
+
+  if (party && !party.me.isLeader) {
+    return (
+      <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
+        <TopNav title="Ruleta de Beber" showBackToLobby />
+        <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 py-12 text-center">
+          <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-[#2563EB]">
+              <Wine className="h-6 w-6" />
+            </div>
+            <h1 className="mt-4 text-xl font-bold text-[#09090B]">
+              Juego en 1 Pantalla · Party {party.code}
+            </h1>
+            <p className="mt-2 text-xs leading-relaxed text-[#71717A]">
+              Estás conectado a la Party de{" "}
+              <strong className="text-[#09090B]">{party.leaderName}</strong>.
+              Este juego se controla desde la pantalla principal del líder con
+              los nombres de toda la Party.
+            </p>
+            <button
+              type="button"
+              onClick={() => openDrawer("members")}
+              className="mt-5 inline-flex items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-[#F8FAFC] px-4 py-2.5 text-xs font-semibold text-[#09090B] hover:bg-zinc-100"
+            >
+              <Users className="h-3.5 w-3.5 text-[#2563EB]" />
+              <span>Ver o Salir de la Party</span>
+            </button>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   // =========================================================
   // RENDER: SETUP PHASE

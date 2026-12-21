@@ -5,6 +5,7 @@ import {
   GridUniverseConfig,
   GridUniverseId,
 } from "./gridTypes";
+import { extractTargetNameVariants } from "./latamLocalization";
 import {
   buildAnimeMultiversoGridEntities,
   buildDbGridEntities,
@@ -470,44 +471,44 @@ export const GRID_UNIVERSES: GridUniverseConfig[] = [
       { id: "dark_hair", label: "Pelo Oscuro" },
     ],
     entities: [
-      { id: "sh-ironman", name: "Iron Man", aliases: ["Tony Stark"], tags: ["marvel", "team", "flies", "tech", "cape", "dark_hair"] },
+      { id: "sh-ironman", name: "Iron Man (Hombre de Hierro)", aliases: ["Tony Stark"], tags: ["marvel", "team", "flies", "tech", "cape", "dark_hair"] },
       { id: "sh-thor", name: "Thor", tags: ["marvel", "team", "flies", "cape"] },
-      { id: "sh-cap", name: "Capitán América", aliases: ["Steve Rogers"], tags: ["marvel", "team"] },
+      { id: "sh-cap", name: "Capitán América", aliases: ["Steve Rogers", "Captain America"], tags: ["marvel", "team"] },
       { id: "sh-hulk", name: "Hulk", aliases: ["Bruce Banner"], tags: ["marvel", "team", "dark_hair"] },
-      { id: "sh-spiderman", name: "Spider-Man", aliases: ["Peter Parker", "Spiderman"], tags: ["marvel", "team", "dark_hair"] },
-      { id: "sh-blackwidow", name: "Black Widow", aliases: ["Natasha Romanoff", "Viuda Negra"], tags: ["marvel", "team", "tech"] },
-      { id: "sh-hawkeye", name: "Hawkeye", aliases: ["Ojo de Halcón", "Clint Barton"], tags: ["marvel", "team", "tech"] },
-      { id: "sh-strange", name: "Doctor Strange", aliases: ["Dr Strange"], tags: ["marvel", "team", "flies", "cape", "dark_hair"] },
+      { id: "sh-spiderman", name: "Spider-Man (El Hombre Araña)", aliases: ["Peter Parker", "Spiderman", "Hombre Araña"], tags: ["marvel", "team", "dark_hair"] },
+      { id: "sh-blackwidow", name: "Black Widow (Viuda Negra)", aliases: ["Natasha Romanoff", "Viuda Negra"], tags: ["marvel", "team", "tech"] },
+      { id: "sh-hawkeye", name: "Hawkeye (Ojo de Halcón)", aliases: ["Ojo de Halcón", "Clint Barton"], tags: ["marvel", "team", "tech"] },
+      { id: "sh-strange", name: "Doctor Strange (Dr. Extraño)", aliases: ["Dr Strange", "Doctor Extraño"], tags: ["marvel", "team", "flies", "cape", "dark_hair"] },
       { id: "sh-vision", name: "Visión", aliases: ["Vision"], tags: ["marvel", "team", "flies", "cape"] },
-      { id: "sh-scarlet", name: "Bruja Escarlata", aliases: ["Wanda Maximoff", "Scarlet Witch"], tags: ["marvel", "team", "villain", "flies"] },
-      { id: "sh-falcon", name: "Falcon", aliases: ["Sam Wilson"], tags: ["marvel", "team", "flies", "tech", "cape"] },
-      { id: "sh-warmachine", name: "War Machine", aliases: ["Máquina de Guerra"], tags: ["marvel", "team", "flies", "tech", "cape"] },
-      { id: "sh-blackpanther", name: "Black Panther", aliases: ["T'Challa", "Pantera Negra"], tags: ["marvel", "team", "cape", "dark_hair"] },
+      { id: "sh-scarlet", name: "Bruja Escarlata (Scarlet Witch)", aliases: ["Wanda Maximoff", "Scarlet Witch"], tags: ["marvel", "team", "villain", "flies"] },
+      { id: "sh-falcon", name: "Falcon (Halcón)", aliases: ["Sam Wilson", "Halcón"], tags: ["marvel", "team", "flies", "tech", "cape"] },
+      { id: "sh-warmachine", name: "War Machine (Máquina de Guerra)", aliases: ["Máquina de Guerra", "James Rhodes"], tags: ["marvel", "team", "flies", "tech", "cape"] },
+      { id: "sh-blackpanther", name: "Black Panther (Pantera Negra)", aliases: ["T'Challa", "Pantera Negra"], tags: ["marvel", "team", "cape", "dark_hair"] },
       { id: "sh-capmarvel", name: "Capitana Marvel", aliases: ["Carol Danvers", "Captain Marvel"], tags: ["marvel", "team", "flies"] },
-      { id: "sh-antman", name: "Ant-Man", aliases: ["Scott Lang"], tags: ["marvel", "team", "tech", "cape", "dark_hair"] },
-      { id: "sh-wolverine", name: "Wolverine", aliases: ["Logan"], tags: ["marvel", "team", "dark_hair"] },
+      { id: "sh-antman", name: "Ant-Man (Hombre Hormiga)", aliases: ["Scott Lang", "Hombre Hormiga"], tags: ["marvel", "team", "tech", "cape", "dark_hair"] },
+      { id: "sh-wolverine", name: "Wolverine (Guepardo / Lobezno)", aliases: ["Logan", "Guepardo", "Lobezno"], tags: ["marvel", "team", "dark_hair"] },
       { id: "sh-deadpool", name: "Deadpool", aliases: ["Wade Wilson"], tags: ["marvel", "villain", "tech"] },
       { id: "sh-thanos", name: "Thanos", tags: ["marvel", "villain", "cape"] },
       { id: "sh-ultron", name: "Ultrón", aliases: ["Ultron"], tags: ["marvel", "villain", "flies", "cape"] },
       { id: "sh-loki", name: "Loki", tags: ["marvel", "villain", "cape", "dark_hair"] },
       { id: "sh-venom", name: "Venom", aliases: ["Eddie Brock"], tags: ["marvel", "villain"] },
-      { id: "sh-greengoblin", name: "Duende Verde", aliases: ["Green Goblin"], tags: ["marvel", "villain", "flies", "tech", "cape"] },
-      { id: "sh-vulture", name: "Buitre", aliases: ["Vulture"], tags: ["marvel", "villain", "flies", "tech", "cape"] },
+      { id: "sh-greengoblin", name: "Duende Verde (Green Goblin)", aliases: ["Green Goblin", "Norman Osborn"], tags: ["marvel", "villain", "flies", "tech", "cape"] },
+      { id: "sh-vulture", name: "El Buitre (Vulture)", aliases: ["Vulture", "Buitre"], tags: ["marvel", "villain", "flies", "tech", "cape"] },
       { id: "sh-zemo", name: "Barón Zemo", aliases: ["Zemo"], tags: ["marvel", "villain", "tech", "dark_hair"] },
       { id: "sh-magneto", name: "Magneto", tags: ["marvel", "villain", "flies", "cape"] },
-      { id: "sh-doom", name: "Doctor Doom", aliases: ["Victor Von Doom"], tags: ["marvel", "villain", "flies", "cape"] },
+      { id: "sh-doom", name: "Doctor Doom (Dr. Muerte)", aliases: ["Victor Von Doom", "Doctor Muerte"], tags: ["marvel", "villain", "flies", "cape"] },
       { id: "sh-batman", name: "Batman", aliases: ["Bruce Wayne"], tags: ["dc", "team", "tech", "cape", "dark_hair"] },
       { id: "sh-superman", name: "Superman", aliases: ["Clark Kent"], tags: ["dc", "team", "flies", "cape", "dark_hair"] },
-      { id: "sh-wonderwoman", name: "Wonder Woman", aliases: ["Mujer Maravilla", "Diana Prince"], tags: ["dc", "team", "flies", "cape", "dark_hair"] },
+      { id: "sh-wonderwoman", name: "Wonder Woman (Mujer Maravilla)", aliases: ["Mujer Maravilla", "Diana Prince"], tags: ["dc", "team", "flies", "cape", "dark_hair"] },
       { id: "sh-flash", name: "Flash", aliases: ["Barry Allen"], tags: ["dc", "team"] },
-      { id: "sh-aquaman", name: "Aquaman", tags: ["dc", "team", "cape"] },
-      { id: "sh-cyborg", name: "Cyborg", tags: ["dc", "team", "flies", "tech", "cape"] },
-      { id: "sh-greenlantern", name: "Linterna Verde", aliases: ["Green Lantern", "Hal Jordan"], tags: ["dc", "team", "flies", "dark_hair"] },
+      { id: "sh-aquaman", name: "Aquaman", aliases: ["Arthur Curry"], tags: ["dc", "team", "cape"] },
+      { id: "sh-cyborg", name: "Cyborg (Cíborg)", aliases: ["Victor Stone"], tags: ["dc", "team", "flies", "tech", "cape"] },
+      { id: "sh-greenlantern", name: "Linterna Verde (Green Lantern)", aliases: ["Green Lantern", "Hal Jordan"], tags: ["dc", "team", "flies", "dark_hair"] },
       { id: "sh-shazam", name: "Shazam", tags: ["dc", "team", "flies", "cape", "dark_hair"] },
-      { id: "sh-martian", name: "Detective Marciano", aliases: ["Martian Manhunter"], tags: ["dc", "team", "flies", "cape"] },
-      { id: "sh-greenarrow", name: "Flecha Verde", aliases: ["Green Arrow", "Oliver Queen"], tags: ["dc", "team", "tech"] },
-      { id: "sh-nightwing", name: "Nightwing", aliases: ["Dick Grayson"], tags: ["dc", "team", "tech", "dark_hair"] },
-      { id: "sh-joker", name: "Joker", aliases: ["El Guasón"], tags: ["dc", "villain", "tech"] },
+      { id: "sh-martian", name: "Detective Marciano (Martian Manhunter)", aliases: ["Martian Manhunter"], tags: ["dc", "team", "flies", "cape"] },
+      { id: "sh-greenarrow", name: "Flecha Verde (Green Arrow)", aliases: ["Green Arrow", "Oliver Queen"], tags: ["dc", "team", "tech"] },
+      { id: "sh-nightwing", name: "Nightwing (Ala Nocturna)", aliases: ["Dick Grayson", "Ala Nocturna"], tags: ["dc", "team", "tech", "dark_hair"] },
+      { id: "sh-joker", name: "Joker (El Guasón)", aliases: ["El Guasón", "Guasón"], tags: ["dc", "villain", "tech"] },
       { id: "sh-harley", name: "Harley Quinn", tags: ["dc", "villain", "tech"] },
       { id: "sh-lex", name: "Lex Luthor", tags: ["dc", "villain", "tech", "cape"] },
       { id: "sh-darkseid", name: "Darkseid", tags: ["dc", "villain", "flies", "cape"] },
@@ -554,7 +555,10 @@ export function findMatchingEntity(
   const candidates: Array<{ entity: GridEntity; rank: number }> = [];
 
   for (const entity of universe.entities) {
-    const isExactName = normalizeGridText(entity.name) === norm;
+    const nameVariants = extractTargetNameVariants(entity.name);
+    const isExactName = nameVariants.some(
+      (v) => normalizeGridText(v) === norm
+    );
     const isAlias =
       !isExactName &&
       Boolean(

@@ -70,7 +70,7 @@ export const CHARADAS_MIMICRY_PACKS: CharadasPack[] = [
       "Shrek",
       "Tiburón",
       "Rocky",
-      "Spider-Man",
+      "Spider-Man (El Hombre Araña)",
       "Toy Story",
       "Avatar",
       "El Padrino",

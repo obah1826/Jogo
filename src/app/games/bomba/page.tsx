@@ -391,6 +391,7 @@ export default function BombaHubPage() {
         />
 
         <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 py-8 sm:px-6">
+          <PartyGameBanner gameId="bomba">
           {/* Player Hearts (Group mode only) */}
           {!isSoloSession && (
             <div className="mb-5 flex flex-wrap justify-center gap-2">
@@ -598,6 +599,7 @@ export default function BombaHubPage() {
               </div>
             </div>
           )}
+          </PartyGameBanner>
         </main>
       </div>
     );
@@ -608,7 +610,7 @@ export default function BombaHubPage() {
       <TopNav title="Bomba de Palabras" showBackToLobby />
 
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-10 sm:px-6">
-        <PartyGameBanner gameId="bomba" />
+        <PartyGameBanner gameId="bomba">
 
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-[#71717A] shadow-sm">
@@ -956,6 +958,7 @@ export default function BombaHubPage() {
             {error}
           </div>
         ) : null}
+        </PartyGameBanner>
       </main>
     </div>
   );

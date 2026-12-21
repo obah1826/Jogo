@@ -10,7 +10,7 @@ export interface AutoPartySessionPayload {
 
 /**
  * Stores a Party session returned automatically when creating or joining a game room,
- * marking the current room launch as already handled so PartyProvider does not bounce the user.
+ * NEVER overwriting an existing active Party session unless joining that exact same Party.
  */
 export function saveAutoPartySession(
   partySession?: AutoPartySessionPayload | null
@@ -18,6 +18,25 @@ export function saveAutoPartySession(
   if (!partySession?.code || !partySession?.memberToken) return;
   try {
     if (typeof window !== "undefined") {
+      const existingRaw = window.localStorage.getItem("jogo-party-session");
+      if (existingRaw) {
+        try {
+          const parsed = JSON.parse(existingRaw) as {
+            code?: string;
+            memberToken?: string;
+          };
+          // Never hijack/overwrite a different active Party session!
+          if (
+            parsed?.code &&
+            parsed?.memberToken &&
+            parsed.code.toUpperCase() !== partySession.code.toUpperCase()
+          ) {
+            return;
+          }
+        } catch {
+          // Ignore malformed JSON and replace cleanly
+        }
+      }
       window.sessionStorage.setItem(
         `jogo-party-handled-${partySession.code}`,
         partySession.launchId

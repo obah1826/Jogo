@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { joinLinkedPartyForRoom } from "@/lib/partyServer";
 import { joinSiluetaRoom, SiluetaRoomError } from "@/lib/siluetaServer";
 
 export async function POST(
@@ -12,11 +13,24 @@ export async function POST(
       playerToken?: string;
     };
 
-    const result = joinSiluetaRoom(code, body.name ?? "", body.playerToken);
-    return NextResponse.json(result, {
-      status: 200,
-      headers: { "Cache-Control": "no-store" },
+    const playerName = body.name ?? "";
+    const result = joinSiluetaRoom(code, playerName, body.playerToken);
+    const roomCode = result.view.code;
+    const partySession = joinLinkedPartyForRoom({
+      gameId: "silueta",
+      roomCode,
+      route: `/games/silueta/${roomCode}`,
+      storageKey: `jogo-silueta-player-${roomCode}`,
+      playerToken: result.playerToken,
+      playerName,
     });
+    return NextResponse.json(
+      { ...result, ...(partySession ? { partySession } : {}) },
+      {
+        status: 200,
+        headers: { "Cache-Control": "no-store" },
+      }
+    );
   } catch (err) {
     if (err instanceof SiluetaRoomError) {
       return NextResponse.json({ error: err.message }, { status: err.status });

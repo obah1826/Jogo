@@ -1,3 +1,10 @@
+import {
+  localizeGenre,
+  localizeHarryPotterName,
+  localizeRickAndMortyName,
+  localizeStarWarsName,
+  localizeTvShowTitle,
+} from "@/lib/latamLocalization";
 import { HARRY_POTTER_FALLBACK } from "../datasets/fallbacks";
 import {
   DR_HOUSE_DATASET,
@@ -25,7 +32,7 @@ async function fetchHarryPotter(): Promise<DraftItem[]> {
 
     return withImages.map((c) => ({
       id: `hp-${c.id}`,
-      name: c.name,
+      name: localizeHarryPotterName(c.name),
       imageUrl: c.image || null,
       franchise: "Harry Potter",
       subtitle: c.house || "Mundo Mágico",
@@ -52,7 +59,7 @@ async function fetchStarWars(): Promise<DraftItem[]> {
     .filter((c) => Boolean(c.name && c.image))
     .map((c) => ({
       id: `sw-${c.id}`,
-      name: c.name,
+      name: localizeStarWarsName(c.name),
       imageUrl: c.image || null,
       franchise: "Star Wars",
       subtitle: c.affiliations?.[0] || c.species || "Galaxia Star Wars",
@@ -71,22 +78,50 @@ interface RMResponse {
   results: RMCharacter[];
 }
 
-async function fetchRickAndMorty(): Promise<DraftItem[]> {
-  const [p1, p2] = await Promise.all([
-    fetchResilientJson<RMResponse>(
-      "https://rickandmortyapi.com/api/character?page=1"
-    ),
-    fetchResilientJson<RMResponse>(
-      "https://rickandmortyapi.com/api/character?page=2"
-    ),
-  ]);
+const ICONIC_RICK_MORTY_IDS = [
+  1, 2, 3, 4, 5, 47, 242, 244, 265, 118, 331, 179, 343, 329, 306, 372, 196, 347,
+  271, 239, 672, 252, 7, 388, 592, 107, 588, 136, 154, 180,
+];
 
-  return [...(p1.results || []), ...(p2.results || [])].map((c) => ({
+const RM_SPECIES_MAP: Record<string, string> = {
+  Human: "Humano",
+  Alien: "Alienígena",
+  Humanoid: "Humanoide",
+  Robot: "Robot",
+  Animal: "Animal",
+  "Mythological Creature": "Criatura Mitológica",
+  Poopybutthole: "Multiverso",
+  Cronenberg: "Cronenberg",
+};
+
+async function fetchRickAndMorty(): Promise<DraftItem[]> {
+  try {
+    const batch = await fetchResilientJson<RMCharacter[]>(
+      `https://rickandmortyapi.com/api/character/${ICONIC_RICK_MORTY_IDS.join(",")}`
+    );
+    if (Array.isArray(batch) && batch.length >= 12) {
+      return batch.map((c) => ({
+        id: `rm-${c.id}`,
+        name: localizeRickAndMortyName(c.name),
+        imageUrl: c.image || null,
+        franchise: "Rick & Morty",
+        subtitle: (c.species && RM_SPECIES_MAP[c.species]) || c.species || "Multiverso",
+      }));
+    }
+  } catch {
+    // Fall back to page 1 below
+  }
+
+  const p1 = await fetchResilientJson<RMResponse>(
+    "https://rickandmortyapi.com/api/character?page=1"
+  );
+
+  return (p1.results || []).map((c) => ({
     id: `rm-${c.id}`,
-    name: c.name,
+    name: localizeRickAndMortyName(c.name),
     imageUrl: c.image || null,
     franchise: "Rick & Morty",
-    subtitle: c.species || "Multiverso",
+    subtitle: (c.species && RM_SPECIES_MAP[c.species]) || c.species || "Multiverso",
   }));
 }
 
@@ -116,10 +151,10 @@ async function fetchTVTop(): Promise<DraftItem[]> {
     .slice(0, 160)
     .map((s) => ({
       id: `tv-${s.id}`,
-      name: s.name,
+      name: localizeTvShowTitle(s.name),
       imageUrl: s.image?.medium || s.image?.original || null,
       franchise: "Series Top",
-      subtitle: s.genres?.[0] || "Serie",
+      subtitle: localizeGenre(s.genres?.[0]),
     }));
 }
 

@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { Loader2 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
+import { useParty } from "@/components/party/PartyProvider";
 import { BracketView } from "@/components/torneos/BracketView";
 import { DraftBoard } from "@/components/torneos/DraftBoard";
 import { LeagueComparison } from "@/components/torneos/LeagueComparison";
@@ -12,6 +13,7 @@ import { useTorneosStore } from "@/store/torneosStore";
 const emptySubscribe = () => () => {};
 
 export default function TorneosPage() {
+  const { party } = useParty();
   const hydrated = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -50,6 +52,8 @@ export default function TorneosPage() {
               <div className="h-80 animate-pulse rounded-xl bg-[#E4E4E7] lg:col-span-5" />
             </div>
           </div>
+        ) : party && !party.me.isLeader ? (
+          <LobbySetup />
         ) : phase === "loading" ? (
           <div className="flex min-h-[60vh] flex-col items-center justify-center px-4 text-center">
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-zinc-200 bg-white shadow-sm">

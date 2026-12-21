@@ -16,9 +16,12 @@ import {
   Grid3X3,
   Hash,
   HelpCircle,
+  Keyboard,
   Layers,
   ListOrdered,
+  Lock,
   Monitor,
+  Play,
   ScanEye,
   Shuffle,
   Smartphone,
@@ -32,7 +35,7 @@ import {
 import { TopNav } from "@/components/layout/TopNav";
 import { useParty } from "@/components/party/PartyProvider";
 import { playGlobalSound } from "@/lib/globalAudio";
-import { PartyGameId } from "@/lib/partyTypes";
+import { PartyGameId, SingleScreenGameId } from "@/lib/partyTypes";
 
 type LobbyModeTag = "1 Pantalla" | "TV + Celulares" | "Online";
 type LobbyFilterId =
@@ -47,6 +50,7 @@ type LobbyFilterId =
 interface MinigameCard {
   id: string;
   partyGameId?: PartyGameId;
+  singleScreenGameId?: SingleScreenGameId;
   title: string;
   description: string;
   href?: string;
@@ -61,6 +65,7 @@ interface MinigameCard {
 const MINIGAMES: MinigameCard[] = [
   {
     id: "torneos",
+    singleScreenGameId: "torneos",
     title: "Torneos & Draft",
     description:
       "Arma tu alineación ideal o ligas por turnos con tus franquicias favoritas y compite en llaves de eliminación directa 1v1.",
@@ -268,6 +273,7 @@ const MINIGAMES: MinigameCard[] = [
   },
   {
     id: "ruleta-beber",
+    singleScreenGameId: "ruleta_beber",
     title: "Ruleta de Beber",
     description:
       "180 cartas curadas entre Verdades, Retos, Votaciones, Yo Nunca, Bombas con reloj y Maldiciones temporales con 3 niveles de picante.",
@@ -278,6 +284,20 @@ const MINIGAMES: MinigameCard[] = [
     minPlayers: 2,
     maxPlayers: 12,
     icon: Wine,
+  },
+  {
+    id: "basta",
+    singleScreenGameId: "basta",
+    title: "Basta! (Tablero de Letras)",
+    description:
+      "Di una palabra de la categoría y bloquea su letra inicial antes de que el reloj llegue a cero. Modo Vidas o Modo Fiesta con 200 categorías.",
+    href: "/games/basta",
+    available: true,
+    playersLabel: "2 a 12 jugadores · Contrarreloj A–Z",
+    modeTags: ["1 Pantalla"],
+    minPlayers: 2,
+    maxPlayers: 12,
+    icon: Keyboard,
   },
 ];
 
@@ -308,12 +328,23 @@ function ModeBadge({ tag }: { tag: LobbyModeTag }) {
 
 export default function HomePage() {
   const router = useRouter();
-  const { party, isActing, openDrawer, launchGameWithParty } = useParty();
+  const {
+    party,
+    isActing,
+    openDrawer,
+    launchGameWithParty,
+    launchSingleScreenWithParty,
+    jumpToActivePartyRoom,
+    sendPartyAction,
+  } = useParty();
   const [activeFilter, setActiveFilter] = useState<LobbyFilterId>("all");
+
+  const effectiveFilter: LobbyFilterId =
+    party && activeFilter === "1p" ? "all" : activeFilter;
 
   const filteredGames = useMemo(() => {
     return MINIGAMES.filter((game) => {
-      switch (activeFilter) {
+      switch (effectiveFilter) {
         case "all":
           return true;
         case "1p":
@@ -332,9 +363,47 @@ export default function HomePage() {
           return true;
       }
     });
-  }, [activeFilter]);
+  }, [effectiveFilter]);
 
   const handleSurprisePick = () => {
+    if (party && !party.me.isLeader) return;
+
+    if (party && party.me.isLeader) {
+      const count = party.members.length;
+      // When 2+ devices are connected in a Party, prefer multi-device games so everyone plays on their phone
+      const multiPool = filteredGames.filter(
+        (g) => g.available && g.partyGameId && count >= 1 && count <= g.maxPlayers
+      );
+      const allPartyPool = filteredGames.filter(
+        (g) =>
+          g.available &&
+          (g.partyGameId || g.singleScreenGameId) &&
+          count >= g.minPlayers &&
+          count <= g.maxPlayers
+      );
+      const fallbackPool = MINIGAMES.filter(
+        (g) => g.available && g.partyGameId
+      );
+      const candidates =
+        count >= 2 && multiPool.length > 0
+          ? multiPool
+          : allPartyPool.length > 0
+            ? allPartyPool
+            : fallbackPool;
+      if (candidates.length === 0) return;
+
+      const arr = new Uint32Array(1);
+      crypto.getRandomValues(arr);
+      const chosen = candidates[arr[0] % candidates.length];
+      playGlobalSound("tap");
+      if (chosen.partyGameId) {
+        launchGameWithParty(chosen.partyGameId);
+      } else if (chosen.singleScreenGameId) {
+        launchSingleScreenWithParty(chosen.singleScreenGameId);
+      }
+      return;
+    }
+
     const pool = filteredGames.filter((g) => g.available && g.href);
     const fallback = MINIGAMES.filter((g) => g.available && g.href);
     const candidates = pool.length > 0 ? pool : fallback;
@@ -343,10 +412,6 @@ export default function HomePage() {
     crypto.getRandomValues(arr);
     const chosen = candidates[arr[0] % candidates.length];
     playGlobalSound("tap");
-    if (party?.me.isLeader && chosen.partyGameId) {
-      launchGameWithParty(chosen.partyGameId);
-      return;
-    }
     if (chosen.href) {
       router.push(chosen.href);
     }
@@ -381,63 +446,136 @@ export default function HomePage() {
         {/* Persistent Party Bar on Home */}
         <section className="mt-7 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm sm:px-5">
           {party ? (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
-                  <Users className="h-5 w-5" />
-                </div>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-bold text-[#09090B]">
-                      Party <span className="font-mono">{party.code}</span> ·{" "}
-                      {party.members.length} jugador(es)
-                    </p>
-                    <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
-                      <Crown className="h-3 w-3" />
-                      <span>Líder: {party.leaderName}</span>
-                    </span>
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
+                    <Users className="h-5 w-5" />
                   </div>
-                  <p className="text-xs text-[#71717A]">
-                    {party.me.isLeader
-                      ? "Haz clic en cualquier juego para abrir la sala con toda tu party sin volver a invitar."
-                      : `Esperando a que ${party.leaderName} elija el próximo juego para el grupo.`}
-                  </p>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-bold text-[#09090B]">
+                        Party <span className="font-mono">{party.code}</span> ·{" "}
+                        {party.members.length} jugador(es)
+                      </p>
+                      <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                        <Crown className="h-3 w-3" />
+                        <span>Líder: {party.leaderName}</span>
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#71717A]">
+                      {party.me.isLeader
+                        ? "Haz clic en cualquier juego para abrirlo con toda tu Party sin volver a invitar."
+                        : `Modo grupo activo: solo ${party.leaderName} elige el próximo juego para mover a todos juntos.`}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {party.scoreboard[0] && party.scoreboard[0].points > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => openDrawer("ranking")}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100/70"
+                    >
+                      <Trophy className="h-3.5 w-3.5 text-amber-600" />
+                      <span>
+                        1° {party.scoreboard[0].name} (
+                        {party.scoreboard[0].points} pts)
+                      </span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => openDrawer("ranking")}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-[#09090B] hover:bg-zinc-50"
+                    >
+                      <Trophy className="h-3.5 w-3.5 text-amber-600" />
+                      <span>Ranking</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => openDrawer("members")}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3.5 py-2 text-xs font-semibold text-[#09090B] hover:bg-zinc-100"
+                  >
+                    <Users className="h-3.5 w-3.5 text-[#2563EB]" />
+                    <span>Gestionar Party</span>
+                  </button>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                {party.scoreboard[0] && party.scoreboard[0].points > 0 ? (
-                  <button
-                    type="button"
-                    onClick={() => openDrawer("ranking")}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100/70"
-                  >
-                    <Trophy className="h-3.5 w-3.5 text-amber-600" />
-                    <span>
-                      1° {party.scoreboard[0].name} ({party.scoreboard[0].points}{" "}
-                      pts)
-                    </span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => openDrawer("ranking")}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-[#09090B] hover:bg-zinc-50"
-                  >
-                    <Trophy className="h-3.5 w-3.5 text-amber-600" />
-                    <span>Ranking</span>
-                  </button>
-                )}
+              {/* Active Game Banner on Home so nobody ever gets stranded */}
+              {party.activeLaunch ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50/60 px-4 py-3">
+                  <div className="flex items-center gap-2.5">
+                    <Monitor className="h-4 w-4 shrink-0 text-[#2563EB]" />
+                    <div className="text-xs">
+                      {party.activeLaunch.mode === "single_screen" ? (
+                        <p className="font-semibold text-[#09090B]">
+                          Jugando en 1 Pantalla:{" "}
+                          <span className="text-[#2563EB]">
+                            {party.activeLaunch.gameTitle}
+                          </span>{" "}
+                          (en el dispositivo de {party.leaderName})
+                        </p>
+                      ) : (
+                        <p className="font-semibold text-[#09090B]">
+                          Sala activa de la Party:{" "}
+                          <span className="text-[#2563EB]">
+                            {party.activeLaunch.gameTitle}
+                          </span>{" "}
+                          · Código{" "}
+                          <span className="font-mono">
+                            {party.activeLaunch.roomCode}
+                          </span>
+                        </p>
+                      )}
+                    </div>
+                  </div>
 
-                <button
-                  type="button"
-                  onClick={() => openDrawer("members")}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3.5 py-2 text-xs font-semibold text-[#09090B] hover:bg-zinc-100"
-                >
-                  <Users className="h-3.5 w-3.5 text-[#2563EB]" />
-                  <span>Gestionar Party</span>
-                </button>
-              </div>
+                  <div className="flex items-center gap-2">
+                    {party.activeLaunch.mode === "single_screen" ? (
+                      party.me.isLeader ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={jumpToActivePartyRoom}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#18181B] px-3 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800"
+                          >
+                            <Play className="h-3 w-3" />
+                            <span>Abrir pantalla</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isActing}
+                            onClick={() =>
+                              sendPartyAction({ type: "return_to_lobby" })
+                            }
+                            className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-[#71717A] hover:text-[#09090B]"
+                          >
+                            Finalizar
+                          </button>
+                        </>
+                      ) : (
+                        <span className="text-[11px] font-medium text-[#71717A]">
+                          Mira la pantalla de {party.leaderName}
+                        </span>
+                      )
+                    ) : party.myAssignment ? (
+                      <button
+                        type="button"
+                        onClick={jumpToActivePartyRoom}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+                      >
+                        <Play className="h-3 w-3" />
+                        <span>Volver a la sala</span>
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              ) : null}
             </div>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -472,22 +610,33 @@ export default function HomePage() {
         <section className="mt-7 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
             {FILTER_CHIPS.map((chip) => {
-              const active = activeFilter === chip.id;
+              const lockedSolo = Boolean(party && chip.id === "1p");
+              const active = effectiveFilter === chip.id;
               return (
                 <button
                   key={chip.id}
                   type="button"
+                  disabled={lockedSolo}
+                  title={
+                    lockedSolo
+                      ? "Sal de la Party para jugar en modo 1 Jugador (Solo)"
+                      : undefined
+                  }
                   onClick={() => {
+                    if (lockedSolo) return;
                     playGlobalSound("tap");
                     setActiveFilter(chip.id);
                   }}
-                  className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-                    active
-                      ? "border-[#18181B] bg-[#18181B] text-white"
-                      : "border-zinc-200 bg-white text-[#71717A] hover:text-[#09090B]"
+                  className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                    lockedSolo
+                      ? "cursor-not-allowed border-zinc-200 bg-zinc-100 text-zinc-400 opacity-70"
+                      : active
+                        ? "border-[#18181B] bg-[#18181B] text-white"
+                        : "border-zinc-200 bg-white text-[#71717A] hover:text-[#09090B]"
                   }`}
                 >
-                  {chip.label}
+                  {lockedSolo ? <Lock className="h-3 w-3" /> : null}
+                  <span>{chip.label}</span>
                 </button>
               );
             })}
@@ -495,12 +644,25 @@ export default function HomePage() {
 
           <button
             type="button"
-            disabled={isActing}
+            disabled={isActing || Boolean(party && !party.me.isLeader)}
             onClick={handleSurprisePick}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#09090B] shadow-sm transition-colors hover:border-[#2563EB] hover:bg-blue-50/50 disabled:opacity-60"
+            title={
+              party && !party.me.isLeader
+                ? `Solo ${party.leaderName} (líder) puede elegir juego para la Party`
+                : "Elegir un juego al azar"
+            }
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#09090B] shadow-sm transition-colors hover:border-[#2563EB] hover:bg-blue-50/50 disabled:cursor-not-allowed disabled:opacity-55"
           >
-            <Shuffle className="h-3.5 w-3.5 text-[#2563EB]" />
-            <span>¿Qué jugamos?</span>
+            {party && !party.me.isLeader ? (
+              <Lock className="h-3.5 w-3.5 text-[#71717A]" />
+            ) : (
+              <Shuffle className="h-3.5 w-3.5 text-[#2563EB]" />
+            )}
+            <span>
+              {party && !party.me.isLeader
+                ? `Elige ${party.leaderName}`
+                : "¿Qué jugamos?"}
+            </span>
           </button>
         </section>
 
@@ -509,8 +671,12 @@ export default function HomePage() {
             const Icon = game.icon;
 
             if (game.available && game.href) {
-              const canPartyLaunch = Boolean(
-                party?.me.isLeader && game.partyGameId
+              const isLeaderInParty = Boolean(party?.me.isLeader);
+              const isNonLeaderInParty = Boolean(party && !party.me.isLeader);
+              const isCurrentPartyGame = Boolean(
+                party?.activeLaunch &&
+                  (party.activeLaunch.gameId === game.partyGameId ||
+                    party.activeLaunch.gameId === game.singleScreenGameId)
               );
 
               return (
@@ -524,11 +690,18 @@ export default function HomePage() {
                     ease: "easeOut",
                   }}
                 >
-                  {canPartyLaunch && game.partyGameId ? (
+                  {isLeaderInParty &&
+                  (game.partyGameId || game.singleScreenGameId) ? (
                     <button
                       type="button"
                       disabled={isActing}
-                      onClick={() => launchGameWithParty(game.partyGameId!)}
+                      onClick={() => {
+                        if (game.partyGameId) {
+                          launchGameWithParty(game.partyGameId);
+                        } else if (game.singleScreenGameId) {
+                          launchSingleScreenWithParty(game.singleScreenGameId);
+                        }
+                      }}
                       className="group flex h-full w-full flex-col justify-between rounded-xl border border-zinc-200 bg-white p-6 text-left shadow-sm transition-all duration-150 hover:border-[#2563EB] hover:shadow disabled:opacity-60"
                     >
                       <div>
@@ -538,7 +711,9 @@ export default function HomePage() {
                           </div>
                           <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-[#2563EB]">
                             <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
-                            Party lista ({party?.members.length})
+                            {game.singleScreenGameId
+                              ? "1 Pantalla (Party)"
+                              : `Party lista (${party?.members.length})`}
                           </span>
                         </div>
 
@@ -560,11 +735,89 @@ export default function HomePage() {
                           {game.playersLabel}
                         </span>
                         <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2563EB] transition-transform duration-150 group-hover:translate-x-0.5">
-                          <span>Abrir con Party</span>
+                          <span>
+                            {game.singleScreenGameId
+                              ? "Abrir en mi pantalla"
+                              : "Abrir con Party"}
+                          </span>
                           <ArrowRight className="h-4 w-4" />
                         </span>
                       </div>
                     </button>
+                  ) : isNonLeaderInParty ? (
+                    isCurrentPartyGame && party?.myAssignment ? (
+                      <button
+                        type="button"
+                        onClick={jumpToActivePartyRoom}
+                        className="group flex h-full w-full flex-col justify-between rounded-xl border border-[#2563EB] bg-blue-50/30 p-6 text-left shadow-sm transition-all"
+                      >
+                        <div>
+                          <div className="flex items-start justify-between gap-4">
+                            <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-blue-200 bg-white text-[#2563EB]">
+                              <Icon className="h-5 w-5" />
+                            </div>
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#2563EB] px-2.5 py-1 text-xs font-semibold text-white">
+                              Sala en curso
+                            </span>
+                          </div>
+                          <h2 className="mt-5 text-lg font-semibold tracking-tight text-[#09090B]">
+                            {game.title}
+                          </h2>
+                          <p className="mt-2 text-sm leading-relaxed text-[#71717A]">
+                            {game.description}
+                          </p>
+                        </div>
+                        <div className="mt-6 flex items-center justify-between border-t border-blue-100 pt-4">
+                          <span className="text-xs font-medium text-[#71717A]">
+                            Sala {party.activeLaunch?.roomCode}
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2563EB]">
+                            <span>Volver a la sala</span>
+                            <ArrowRight className="h-4 w-4" />
+                          </span>
+                        </div>
+                      </button>
+                    ) : (
+                      <div
+                        aria-disabled="true"
+                        className="flex h-full flex-col justify-between rounded-xl border border-zinc-200 bg-white/80 p-6 opacity-80"
+                      >
+                        <div>
+                          <div className="flex items-start justify-between gap-4">
+                            <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-zinc-200 bg-[#F8FAFC] text-[#71717A]">
+                              <Icon className="h-5 w-5" />
+                            </div>
+                            <span className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-[#F8FAFC] px-2.5 py-1 text-[11px] font-medium text-[#71717A]">
+                              <Lock className="h-3 w-3" />
+                              <span>En Party</span>
+                            </span>
+                          </div>
+
+                          <h2 className="mt-5 text-lg font-semibold tracking-tight text-[#09090B]">
+                            {game.title}
+                          </h2>
+                          <p className="mt-2 text-sm leading-relaxed text-[#71717A]">
+                            {game.description}
+                          </p>
+                          <div className="mt-3 flex flex-wrap gap-1.5">
+                            {game.modeTags.map((tag) => (
+                              <ModeBadge key={tag} tag={tag} />
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="mt-6 flex items-center justify-between border-t border-zinc-100 pt-4">
+                          <span className="text-xs font-medium text-[#71717A]">
+                            {game.playersLabel}
+                          </span>
+                          <span className="text-xs font-medium text-[#71717A]">
+                            {isCurrentPartyGame
+                              ? `En pantalla de ${party?.leaderName}`
+                              : `Elige ${party?.leaderName}`}
+                          </span>
+                        </div>
+                      </div>
+                    )
                   ) : (
                     <Link
                       href={game.href}

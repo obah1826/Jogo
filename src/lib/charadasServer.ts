@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { extractTargetNameVariants } from "./latamLocalization";
 import { recordPartyMatchResult } from "./partyScoreboard";
 import {
   CharadasActionPayload,
@@ -181,13 +182,13 @@ function normalizeGuessText(raw: string): string {
     .trim();
 }
 
-function isGuessMatch(guessRaw: string, targetRaw: string): boolean {
+function isSingleCharadasVariantMatch(guessRaw: string, targetVariantRaw: string): boolean {
   const guess = normalizeGuessText(guessRaw);
-  const target = normalizeGuessText(targetRaw);
+  const target = normalizeGuessText(targetVariantRaw);
   if (!guess || !target) return false;
   if (guess === target) return true;
+  if (guess.replace(/\s+/g, "") === target.replace(/\s+/g, "")) return true;
 
-  // Match distinctive tokens on multi-word names/movies (e.g. "Naruto" -> "Naruto Uzumaki")
   const targetTokens = target.split(" ").filter((t) => t.length >= 3);
   const guessTokens = guess.split(" ").filter((t) => t.length >= 3);
   if (
@@ -199,6 +200,15 @@ function isGuessMatch(guessRaw: string, targetRaw: string): boolean {
     return true;
   }
 
+  return false;
+}
+
+function isGuessMatch(guessRaw: string, targetRaw: string): boolean {
+  for (const variant of extractTargetNameVariants(targetRaw)) {
+    if (isSingleCharadasVariantMatch(guessRaw, variant)) {
+      return true;
+    }
+  }
   return false;
 }
 

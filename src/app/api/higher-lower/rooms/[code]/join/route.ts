@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { HigherLowerRoomError, joinHLRoom } from "@/lib/higherLowerServer";
+import { joinLinkedPartyForRoom } from "@/lib/partyServer";
 
 export async function POST(
   request: NextRequest,
@@ -12,11 +13,23 @@ export async function POST(
       playerToken?: string;
     };
 
-    const result = joinHLRoom(code, body.name ?? "", body.playerToken);
-    return NextResponse.json(result, {
-      status: 200,
-      headers: { "Cache-Control": "no-store" },
+    const playerName = body.name ?? "";
+    const result = joinHLRoom(code, playerName, body.playerToken);
+    const partySession = joinLinkedPartyForRoom({
+      gameId: "higher_lower",
+      roomCode: result.code,
+      route: `/games/higher-lower/${result.code}`,
+      storageKey: `jogo-hl-player-${result.code}`,
+      playerToken: result.playerToken,
+      playerName,
     });
+    return NextResponse.json(
+      { ...result, ...(partySession ? { partySession } : {}) },
+      {
+        status: 200,
+        headers: { "Cache-Control": "no-store" },
+      }
+    );
   } catch (err) {
     if (err instanceof HigherLowerRoomError) {
       return NextResponse.json({ error: err.message }, { status: err.status });

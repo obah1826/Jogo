@@ -131,7 +131,7 @@
       },
       {
         "id": "dragon-ball-krillin",
-        "name": "Krillin",
+        "name": "Krillin (Krilin)",
         "role": "secondary",
         "description": "El humano más fuerte y mejor amigo de la infancia de Goku",
         "tags": [
@@ -140,7 +140,8 @@
           "earth_namek"
         ],
         "aliases": [
-          "Krilin"
+          "Krilin",
+          "Krillin"
         ],
         "power": 3200,
         "imageUrl": null
@@ -260,7 +261,7 @@
       },
       {
         "id": "dragon-ball-tenshinhan",
-        "name": "Tenshinhan",
+        "name": "Ten Shin Han",
         "role": "secondary",
         "description": "Disciplinado guerrero de tres ojos maestro del Kikoho",
         "tags": [
@@ -269,7 +270,8 @@
           "earth_namek"
         ],
         "aliases": [
-          "Ten"
+          "Ten",
+          "Tenshinhan"
         ],
         "power": 3100,
         "imageUrl": null
@@ -389,7 +391,7 @@
       },
       {
         "id": "dragon-ball-goku-black",
-        "name": "Goku Black",
+        "name": "Goku Black (Goku Oscuro)",
         "role": "antagonist",
         "description": "Zamasu en el cuerpo robado de Goku buscando erradicar a los mortales",
         "tags": [
@@ -403,7 +405,9 @@
         "aliases": [
           "Black Goku",
           "Zamasu",
-          "Goku"
+          "Goku",
+          "Goku Black",
+          "Goku Oscuro"
         ],
         "power": 8600,
         "imageUrl": null
@@ -524,7 +528,7 @@
       },
       {
         "id": "dragon-ball-chaoz",
-        "name": "Chaoz",
+        "name": "Chaos (Chaoz)",
         "role": "secondary",
         "description": "Fiel compañero de Tenshinhan con poderes telequinéticos",
         "tags": [
@@ -533,7 +537,9 @@
           "earth_namek"
         ],
         "aliases": [
-          "Chiaotzu"
+          "Chiaotzu",
+          "Chaoz",
+          "Chaos"
         ],
         "power": 2100,
         "imageUrl": null
@@ -972,7 +978,7 @@
       },
       {
         "id": "dragon-ball-piccolo-daimaoh",
-        "name": "Piccolo Daimaoh",
+        "name": "Piccolo Daimaku",
         "role": "antagonist",
         "description": "Mitad malvada original de Kami-sama y primer gran tirano",
         "tags": [
@@ -982,7 +988,8 @@
         ],
         "aliases": [
           "Rey Piccolo",
-          "Piccolo"
+          "Piccolo",
+          "Piccolo Daimaoh"
         ],
         "power": 2600,
         "imageUrl": null
@@ -1101,7 +1108,7 @@
       },
       {
         "id": "dragon-ball-omega-shenron",
-        "name": "Omega Shenron",
+        "name": "Omega Shenron (Dragón de Una Estrella)",
         "role": "antagonist",
         "description": "Dragón maligno definitivo nacido de la energía negativa de las esferas",
         "tags": [
@@ -1111,7 +1118,9 @@
         "aliases": [
           "Yi Xing Long",
           "Shenron",
-          "Omega"
+          "Omega",
+          "Omega Shenron",
+          "Dragón de Una Estrella"
         ],
         "power": 8450,
         "imageUrl": null
@@ -1471,7 +1480,7 @@
       },
       {
         "id": "naruto-might-guy",
-        "name": "Might Guy",
+        "name": "Might Guy (Maito Gai)",
         "role": "secondary",
         "description": "Maestro de taijutsu capaz de abrir las Ocho Puertas Internas",
         "tags": [
@@ -1482,7 +1491,9 @@
         "aliases": [
           "Guy",
           "Gai",
-          "Might"
+          "Might",
+          "Might Guy",
+          "Maito Gai"
         ],
         "power": 6200,
         "imageUrl": null
@@ -1548,7 +1559,7 @@
       },
       {
         "id": "naruto-killer-bee",
-        "name": "Killer Bee",
+        "name": "Killer Bee (Ocho Colas)",
         "role": "secondary",
         "description": "Jinchuriki del Ocho Colas y rapero de Kumogakure",
         "tags": [
@@ -1561,7 +1572,9 @@
         "aliases": [
           "Bee",
           "Killer B",
-          "Killer"
+          "Killer",
+          "Killer Bee",
+          "Ocho Colas"
         ],
         "power": 5500,
         "imageUrl": null
@@ -2779,7 +2792,7 @@
       },
       {
         "id": "one-piece-sir-crocodile",
-        "name": "Sir Crocodile",
+        "name": "Crocodile (Cocodrilo)",
         "role": "antagonist",
         "description": "Exlíder de Baroque Works con el poder de la arena",
         "tags": [
@@ -2791,7 +2804,9 @@
           "elemental"
         ],
         "aliases": [
-          "Crocodile"
+          "Crocodile",
+          "Sir Crocodile",
+          "Cocodrilo"
         ],
         "power": 4700,
         "imageUrl": null
@@ -3233,7 +3248,7 @@
       },
       {
         "id": "one-piece-queen",
-        "name": "Queen",
+        "name": "Queen (La Plaga)",
         "role": "antagonist",
         "description": "Científico ciborg de los Piratas Bestia con fruta de Braquiosaurio",
         "tags": [
@@ -3244,7 +3259,11 @@
           "devil_fruit"
         ],
         "power": 5100,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Queen",
+          "La Plaga"
+        ]
       },
       {
         "id": "one-piece-killer",
@@ -3548,7 +3567,7 @@
       },
       {
         "id": "one-piece-saint-jaygarcia-saturn",
-        "name": "Saint Jaygarcia Saturn",
+        "name": "San Jaygarcia Saturn",
         "role": "antagonist",
         "description": "Miembro de los Cinco Ancianos del Gobierno Mundial",
         "tags": [
@@ -3561,7 +3580,8 @@
         "aliases": [
           "Saturn",
           "Gorosei",
-          "Jaygarcia Saturn"
+          "Jaygarcia Saturn",
+          "Saint Jaygarcia Saturn"
         ],
         "power": 6600,
         "imageUrl": null
@@ -4520,7 +4540,7 @@
   {
     "id": "demon-slayer",
     "subThemeId": "demon_slayer",
-    "title": "Demon Slayer",
+    "title": "Demon Slayer (Kimetsu no Yaiba)",
     "category": "anime",
     "era": "modern",
     "releaseYear": 2019,
@@ -5325,7 +5345,7 @@
   {
     "id": "attack-on-titan",
     "subThemeId": "attack_on_titan",
-    "title": "Attack on Titan",
+    "title": "Attack on Titan (Ataque a los Titanes)",
     "category": "anime",
     "era": "modern",
     "releaseYear": 2013,
@@ -8013,7 +8033,7 @@
       },
       {
         "id": "fullmetal-alchemist-scar",
-        "name": "Scar",
+        "name": "Scar (Cicatriz)",
         "role": "main",
         "description": "Ishval",
         "tags": [
@@ -8023,7 +8043,11 @@
           "light_hair"
         ],
         "power": 5300,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Scar",
+          "Cicatriz"
+        ]
       },
       {
         "id": "fullmetal-alchemist-king-bradley-wrath",
@@ -8046,7 +8070,7 @@
       },
       {
         "id": "fullmetal-alchemist-greed",
-        "name": "Greed",
+        "name": "Greed (Codicia)",
         "role": "secondary",
         "description": "Homúnculo",
         "tags": [
@@ -8055,11 +8079,15 @@
           "dark_hair"
         ],
         "power": 5150,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Greed",
+          "Codicia"
+        ]
       },
       {
         "id": "fullmetal-alchemist-envy",
-        "name": "Envy",
+        "name": "Envy (Envidia)",
         "role": "secondary",
         "description": "Homúnculo",
         "tags": [
@@ -8069,11 +8097,15 @@
           "dark_hair"
         ],
         "power": 4950,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Envy",
+          "Envidia"
+        ]
       },
       {
         "id": "fullmetal-alchemist-lust",
-        "name": "Lust",
+        "name": "Lust (Lujuria)",
         "role": "secondary",
         "description": "Personaje icónico · Fullmetal Alchemist: Brotherhood",
         "tags": [
@@ -8084,11 +8116,15 @@
           "dark_hair"
         ],
         "power": 4950,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Lust",
+          "Lujuria"
+        ]
       },
       {
         "id": "fullmetal-alchemist-gluttony",
-        "name": "Gluttony",
+        "name": "Gluttony (Gula)",
         "role": "secondary",
         "description": "Personaje icónico · Fullmetal Alchemist: Brotherhood",
         "tags": [
@@ -8097,11 +8133,15 @@
           "light_hair"
         ],
         "power": 5250,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Gluttony",
+          "Gula"
+        ]
       },
       {
         "id": "fullmetal-alchemist-pride",
-        "name": "Pride",
+        "name": "Pride (Orgullo)",
         "role": "secondary",
         "description": "Personaje icónico · Fullmetal Alchemist: Brotherhood",
         "tags": [
@@ -8110,11 +8150,15 @@
           "light_hair"
         ],
         "power": 5000,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Pride",
+          "Orgullo"
+        ]
       },
       {
         "id": "fullmetal-alchemist-sloth",
-        "name": "Sloth",
+        "name": "Sloth (Pereza)",
         "role": "secondary",
         "description": "Personaje icónico · Fullmetal Alchemist: Brotherhood",
         "tags": [
@@ -8123,7 +8167,11 @@
           "light_hair"
         ],
         "power": 4800,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Sloth",
+          "Pereza"
+        ]
       },
       {
         "id": "fullmetal-alchemist-winry-rockbell",
@@ -8207,7 +8255,7 @@
       },
       {
         "id": "fullmetal-alchemist-father",
-        "name": "Father",
+        "name": "Father (Padre)",
         "role": "antagonist",
         "description": "Homúnculo Original",
         "tags": [
@@ -8216,7 +8264,11 @@
           "light_hair"
         ],
         "power": 6400,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Father",
+          "Padre"
+        ]
       },
       {
         "id": "fullmetal-alchemist-izumi-curtis",
@@ -8318,7 +8370,7 @@
       },
       {
         "id": "fullmetal-alchemist-barry-the-chopper",
-        "name": "Barry the Chopper",
+        "name": "Barry el Carnicero (Barry the Chopper)",
         "role": "secondary",
         "description": "Personaje icónico · Fullmetal Alchemist: Brotherhood",
         "tags": [
@@ -8327,7 +8379,9 @@
           "light_hair"
         ],
         "aliases": [
-          "Barry"
+          "Barry",
+          "Barry the Chopper",
+          "Barry el Carnicero"
         ],
         "power": 4100,
         "imageUrl": null
@@ -8398,7 +8452,7 @@
       },
       {
         "id": "fullmetal-alchemist-truth",
-        "name": "Truth",
+        "name": "La Verdad (Truth)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Fullmetal Alchemist: Brotherhood",
         "tags": [
@@ -8407,7 +8461,11 @@
           "dark_hair"
         ],
         "power": 3750,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Truth",
+          "La Verdad"
+        ]
       },
       {
         "id": "fullmetal-alchemist-sig-curtis",
@@ -9444,7 +9502,7 @@
     "characters": [
       {
         "id": "my-hero-academia-izuku-midoriya",
-        "name": "Izuku Midoriya",
+        "name": "Izuku Midoriya (Deku)",
         "role": "main",
         "description": "One For All",
         "tags": [
@@ -9455,7 +9513,8 @@
         "aliases": [
           "Deku",
           "Midoriya",
-          "Izuku"
+          "Izuku",
+          "Izuku Midoriya"
         ],
         "power": 5400,
         "imageUrl": null
@@ -9537,7 +9596,7 @@
       },
       {
         "id": "my-hero-academia-shota-aizawa",
-        "name": "Shota Aizawa",
+        "name": "Shota Aizawa (Eraser Head)",
         "role": "secondary",
         "description": "Profesor U.A.",
         "tags": [
@@ -9546,7 +9605,9 @@
           "light_hair"
         ],
         "aliases": [
-          "Shota"
+          "Shota",
+          "Shota Aizawa",
+          "Eraser Head"
         ],
         "power": 5200,
         "imageUrl": null
@@ -9878,7 +9939,7 @@
       },
       {
         "id": "my-hero-academia-gentle-criminal",
-        "name": "Gentle Criminal",
+        "name": "Gentle Criminal (Criminal Gentil)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · My Hero Academia",
         "tags": [
@@ -9887,7 +9948,9 @@
           "light_hair"
         ],
         "aliases": [
-          "Gentle"
+          "Gentle",
+          "Gentle Criminal",
+          "Criminal Gentil"
         ],
         "power": 4200,
         "imageUrl": null
@@ -10269,7 +10332,7 @@
       },
       {
         "id": "my-hero-academia-star-and-stripe",
-        "name": "Star and Stripe",
+        "name": "Star and Stripe (Estrella y Franja)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · My Hero Academia",
         "tags": [
@@ -10278,7 +10341,9 @@
           "light_hair"
         ],
         "aliases": [
-          "Star"
+          "Star",
+          "Star and Stripe",
+          "Estrella y Franja"
         ],
         "power": 3150,
         "imageUrl": null
@@ -10511,7 +10576,7 @@
       },
       {
         "id": "chainsaw-man-angel-devil",
-        "name": "Angel Devil",
+        "name": "Angel Devil (Demonio Ángel)",
         "role": "secondary",
         "description": "Demonio Ángel",
         "tags": [
@@ -10520,7 +10585,9 @@
           "dark_hair"
         ],
         "aliases": [
-          "Angel"
+          "Angel",
+          "Angel Devil",
+          "Demonio Ángel"
         ],
         "power": 5650,
         "imageUrl": null
@@ -10540,7 +10607,7 @@
       },
       {
         "id": "chainsaw-man-violence-fiend",
-        "name": "Violence Fiend",
+        "name": "Violence Fiend (Hombre Violencia)",
         "role": "secondary",
         "description": "Personaje icónico · Chainsaw Man",
         "tags": [
@@ -10549,7 +10616,9 @@
           "dark_hair"
         ],
         "aliases": [
-          "Violence"
+          "Violence",
+          "Violence Fiend",
+          "Hombre Violencia"
         ],
         "power": 5350,
         "imageUrl": null
@@ -10596,7 +10665,7 @@
       },
       {
         "id": "chainsaw-man-katana-man",
-        "name": "Katana Man",
+        "name": "Katana Man (Hombre Katana)",
         "role": "secondary",
         "description": "Híbrido",
         "tags": [
@@ -10607,7 +10676,9 @@
           "dark_hair"
         ],
         "aliases": [
-          "Katana"
+          "Katana",
+          "Katana Man",
+          "Hombre Katana"
         ],
         "power": 5200,
         "imageUrl": null
@@ -10704,7 +10775,7 @@
       },
       {
         "id": "chainsaw-man-darkness-devil",
-        "name": "Darkness Devil",
+        "name": "Darkness Devil (Demonio de la Oscuridad)",
         "role": "secondary",
         "description": "Personaje icónico · Chainsaw Man",
         "tags": [
@@ -10713,14 +10784,16 @@
           "dark_hair"
         ],
         "aliases": [
-          "Darkness"
+          "Darkness",
+          "Darkness Devil",
+          "Demonio de la Oscuridad"
         ],
         "power": 4700,
         "imageUrl": null
       },
       {
         "id": "chainsaw-man-gun-devil",
-        "name": "Gun Devil",
+        "name": "Gun Devil (Demonio Pistola)",
         "role": "secondary",
         "description": "Personaje icónico · Chainsaw Man",
         "tags": [
@@ -10729,14 +10802,16 @@
           "light_hair"
         ],
         "aliases": [
-          "Gun"
+          "Gun",
+          "Gun Devil",
+          "Demonio Pistola"
         ],
         "power": 4750,
         "imageUrl": null
       },
       {
         "id": "chainsaw-man-eternity-devil",
-        "name": "Eternity Devil",
+        "name": "Eternity Devil (Demonio de la Eternidad)",
         "role": "secondary",
         "description": "Personaje icónico · Chainsaw Man",
         "tags": [
@@ -10745,14 +10820,16 @@
           "light_hair"
         ],
         "aliases": [
-          "Eternity"
+          "Eternity",
+          "Eternity Devil",
+          "Demonio de la Eternidad"
         ],
         "power": 4550,
         "imageUrl": null
       },
       {
         "id": "chainsaw-man-bat-devil",
-        "name": "Bat Devil",
+        "name": "Bat Devil (Demonio Murciélago)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Chainsaw Man",
         "tags": [
@@ -10761,14 +10838,16 @@
           "dark_hair"
         ],
         "aliases": [
-          "Bat"
+          "Bat",
+          "Bat Devil",
+          "Demonio Murciélago"
         ],
         "power": 4800,
         "imageUrl": null
       },
       {
         "id": "chainsaw-man-leech-devil",
-        "name": "Leech Devil",
+        "name": "Leech Devil (Demonio Sanguijuela)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Chainsaw Man",
         "tags": [
@@ -10777,14 +10856,16 @@
           "dark_hair"
         ],
         "aliases": [
-          "Leech"
+          "Leech",
+          "Leech Devil",
+          "Demonio Sanguijuela"
         ],
         "power": 4550,
         "imageUrl": null
       },
       {
         "id": "chainsaw-man-fox-devil",
-        "name": "Fox Devil",
+        "name": "Fox Devil (Demonio Zorro)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Chainsaw Man",
         "tags": [
@@ -10793,14 +10874,16 @@
           "dark_hair"
         ],
         "aliases": [
-          "Fox"
+          "Fox",
+          "Fox Devil",
+          "Demonio Zorro"
         ],
         "power": 4450,
         "imageUrl": null
       },
       {
         "id": "chainsaw-man-future-devil",
-        "name": "Future Devil",
+        "name": "Future Devil (Demonio del Futuro)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Chainsaw Man",
         "tags": [
@@ -10809,7 +10892,9 @@
           "dark_hair"
         ],
         "aliases": [
-          "Future"
+          "Future",
+          "Future Devil",
+          "Demonio del Futuro"
         ],
         "power": 4500,
         "imageUrl": null
@@ -10946,7 +11031,7 @@
       },
       {
         "id": "chainsaw-man-falling-devil",
-        "name": "Falling Devil",
+        "name": "Falling Devil (Demonio de la Caída)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Chainsaw Man",
         "tags": [
@@ -10955,7 +11040,9 @@
           "dark_hair"
         ],
         "aliases": [
-          "Falling"
+          "Falling",
+          "Falling Devil",
+          "Demonio de la Caída"
         ],
         "power": 4000,
         "imageUrl": null
@@ -11039,7 +11126,7 @@
       },
       {
         "id": "chainsaw-man-whip-hybrid",
-        "name": "Whip Hybrid",
+        "name": "Híbrido Látigo (Whip Hybrid)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Chainsaw Man",
         "tags": [
@@ -11048,14 +11135,16 @@
           "light_hair"
         ],
         "aliases": [
-          "Whip"
+          "Whip",
+          "Whip Hybrid",
+          "Híbrido Látigo"
         ],
         "power": 3350,
         "imageUrl": null
       },
       {
         "id": "chainsaw-man-spear-hybrid",
-        "name": "Spear Hybrid",
+        "name": "Híbrido Lanza (Spear Hybrid)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Chainsaw Man",
         "tags": [
@@ -11064,14 +11153,16 @@
           "dark_hair"
         ],
         "aliases": [
-          "Spear"
+          "Spear",
+          "Spear Hybrid",
+          "Híbrido Lanza"
         ],
         "power": 3400,
         "imageUrl": null
       },
       {
         "id": "chainsaw-man-flamethrower-hybrid",
-        "name": "Flamethrower Hybrid",
+        "name": "Híbrido Lanzallamas (Flamethrower Hybrid)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Chainsaw Man",
         "tags": [
@@ -11080,7 +11171,9 @@
           "light_hair"
         ],
         "aliases": [
-          "Flamethrower"
+          "Flamethrower",
+          "Flamethrower Hybrid",
+          "Híbrido Lanzallamas"
         ],
         "power": 3550,
         "imageUrl": null
@@ -11258,7 +11351,7 @@
       },
       {
         "id": "one-punch-man-mumen-rider",
-        "name": "Mumen Rider",
+        "name": "Mumen Rider (Ciclista sin Licencia)",
         "role": "secondary",
         "description": "Ciclista sin Licencia",
         "tags": [
@@ -11267,14 +11360,16 @@
           "light_hair"
         ],
         "aliases": [
-          "Mumen"
+          "Mumen",
+          "Mumen Rider",
+          "Ciclista sin Licencia"
         ],
         "power": 7350,
         "imageUrl": null
       },
       {
         "id": "one-punch-man-atomic-samurai",
-        "name": "Atomic Samurai",
+        "name": "Atomic Samurai (Samurái Atómico)",
         "role": "secondary",
         "description": "Clase S Rango 4",
         "tags": [
@@ -11283,14 +11378,16 @@
           "dark_hair"
         ],
         "aliases": [
-          "Atomic"
+          "Atomic",
+          "Atomic Samurai",
+          "Samurái Atómico"
         ],
         "power": 7350,
         "imageUrl": null
       },
       {
         "id": "one-punch-man-child-emperor",
-        "name": "Child Emperor",
+        "name": "Child Emperor (Niño Emperador)",
         "role": "secondary",
         "description": "Personaje icónico · One Punch Man",
         "tags": [
@@ -11299,14 +11396,16 @@
           "light_hair"
         ],
         "aliases": [
-          "Child"
+          "Child",
+          "Child Emperor",
+          "Niño Emperador"
         ],
         "power": 7300,
         "imageUrl": null
       },
       {
         "id": "one-punch-man-metal-knight",
-        "name": "Metal Knight",
+        "name": "Metal Knight (Caballero Metálico)",
         "role": "secondary",
         "description": "Personaje icónico · One Punch Man",
         "tags": [
@@ -11315,14 +11414,16 @@
           "light_hair"
         ],
         "aliases": [
-          "Metal"
+          "Metal",
+          "Metal Knight",
+          "Caballero Metálico"
         ],
         "power": 7400,
         "imageUrl": null
       },
       {
         "id": "one-punch-man-zombieman",
-        "name": "Zombieman",
+        "name": "Zombieman (Hombre Zombi)",
         "role": "secondary",
         "description": "Personaje icónico · One Punch Man",
         "tags": [
@@ -11331,11 +11432,15 @@
           "light_hair"
         ],
         "power": 7000,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Zombieman",
+          "Hombre Zombi"
+        ]
       },
       {
         "id": "one-punch-man-drive-knight",
-        "name": "Drive Knight",
+        "name": "Drive Knight (Caballero Impulso)",
         "role": "secondary",
         "description": "Personaje icónico · One Punch Man",
         "tags": [
@@ -11344,14 +11449,16 @@
           "dark_hair"
         ],
         "aliases": [
-          "Drive"
+          "Drive",
+          "Drive Knight",
+          "Caballero Impulso"
         ],
         "power": 7050,
         "imageUrl": null
       },
       {
         "id": "one-punch-man-pig-god",
-        "name": "Pig God",
+        "name": "Pig God (Dios Cerdo)",
         "role": "secondary",
         "description": "Personaje icónico · One Punch Man",
         "tags": [
@@ -11360,14 +11467,16 @@
           "light_hair"
         ],
         "aliases": [
-          "Pig"
+          "Pig",
+          "Pig God",
+          "Dios Cerdo"
         ],
         "power": 6800,
         "imageUrl": null
       },
       {
         "id": "one-punch-man-superalloy-darkshine",
-        "name": "Superalloy Darkshine",
+        "name": "Superalloy Darkshine (Brillo Oscuro)",
         "role": "secondary",
         "description": "Personaje icónico · One Punch Man",
         "tags": [
@@ -11376,14 +11485,16 @@
           "dark_hair"
         ],
         "aliases": [
-          "Superalloy"
+          "Superalloy",
+          "Superalloy Darkshine",
+          "Brillo Oscuro"
         ],
         "power": 6950,
         "imageUrl": null
       },
       {
         "id": "one-punch-man-watchdog-man",
-        "name": "Watchdog Man",
+        "name": "Watchdog Man (Hombre Perro Guardián)",
         "role": "secondary",
         "description": "Personaje icónico · One Punch Man",
         "tags": [
@@ -11392,14 +11503,16 @@
           "dark_hair"
         ],
         "aliases": [
-          "Watchdog"
+          "Watchdog",
+          "Watchdog Man",
+          "Hombre Perro Guardián"
         ],
         "power": 6900,
         "imageUrl": null
       },
       {
         "id": "one-punch-man-flashy-flash",
-        "name": "Flashy Flash",
+        "name": "Flashy Flash (Flash Relampagueante)",
         "role": "secondary",
         "description": "Personaje icónico · One Punch Man",
         "tags": [
@@ -11408,14 +11521,16 @@
           "dark_hair"
         ],
         "aliases": [
-          "Flashy"
+          "Flashy",
+          "Flashy Flash",
+          "Flash Relampagueante"
         ],
         "power": 6750,
         "imageUrl": null
       },
       {
         "id": "one-punch-man-tanktop-master",
-        "name": "Tanktop Master",
+        "name": "Tanktop Master (Maestro Camiseta)",
         "role": "secondary",
         "description": "Personaje icónico · One Punch Man",
         "tags": [
@@ -11424,14 +11539,16 @@
           "dark_hair"
         ],
         "aliases": [
-          "Tanktop"
+          "Tanktop",
+          "Tanktop Master",
+          "Maestro Camiseta"
         ],
         "power": 6650,
         "imageUrl": null
       },
       {
         "id": "one-punch-man-metal-bat",
-        "name": "Metal Bat",
+        "name": "Metal Bat (Bate Metálico)",
         "role": "secondary",
         "description": "Personaje icónico · One Punch Man",
         "tags": [
@@ -11440,14 +11557,16 @@
           "light_hair"
         ],
         "aliases": [
-          "Metal"
+          "Metal",
+          "Metal Bat",
+          "Bate Metálico"
         ],
         "power": 6650,
         "imageUrl": null
       },
       {
         "id": "one-punch-man-puri-puri-prisoner",
-        "name": "Puri-Puri Prisoner",
+        "name": "Puri-Puri Prisoner (Prisionero Lindo-Lindo)",
         "role": "secondary",
         "description": "Personaje icónico · One Punch Man",
         "tags": [
@@ -11456,7 +11575,9 @@
           "dark_hair"
         ],
         "aliases": [
-          "Puri-Puri"
+          "Puri-Puri",
+          "Puri-Puri Prisoner",
+          "Prisionero Lindo-Lindo"
         ],
         "power": 6550,
         "imageUrl": null
@@ -11476,7 +11597,7 @@
       },
       {
         "id": "one-punch-man-sweet-mask",
-        "name": "Sweet Mask",
+        "name": "Sweet Mask (Máscara Dulce)",
         "role": "secondary",
         "description": "Personaje icónico · One Punch Man",
         "tags": [
@@ -11485,7 +11606,9 @@
           "light_hair"
         ],
         "aliases": [
-          "Sweet"
+          "Sweet",
+          "Sweet Mask",
+          "Máscara Dulce"
         ],
         "power": 6200,
         "imageUrl": null
@@ -11518,7 +11641,7 @@
       },
       {
         "id": "one-punch-man-black-sperm",
-        "name": "Black Sperm",
+        "name": "Black Sperm (Esperma Negro)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · One Punch Man",
         "tags": [
@@ -11527,14 +11650,16 @@
           "light_hair"
         ],
         "aliases": [
-          "Black"
+          "Black",
+          "Black Sperm",
+          "Esperma Negro"
         ],
         "power": 6150,
         "imageUrl": null
       },
       {
         "id": "one-punch-man-homeless-emperor",
-        "name": "Homeless Emperor",
+        "name": "Homeless Emperor (Emperador Vagabundo)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · One Punch Man",
         "tags": [
@@ -11543,14 +11668,16 @@
           "light_hair"
         ],
         "aliases": [
-          "Homeless"
+          "Homeless",
+          "Homeless Emperor",
+          "Emperador Vagabundo"
         ],
         "power": 6150,
         "imageUrl": null
       },
       {
         "id": "one-punch-man-evil-natural-water",
-        "name": "Evil Natural Water",
+        "name": "Evil Natural Water (Agua Natural Malvada)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · One Punch Man",
         "tags": [
@@ -11559,14 +11686,16 @@
           "light_hair"
         ],
         "aliases": [
-          "Evil"
+          "Evil",
+          "Evil Natural Water",
+          "Agua Natural Malvada"
         ],
         "power": 6050,
         "imageUrl": null
       },
       {
         "id": "one-punch-man-carnage-kabuto",
-        "name": "Carnage Kabuto",
+        "name": "Carnage Kabuto (Kabuto Carnicería)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · One Punch Man",
         "tags": [
@@ -11575,7 +11704,9 @@
           "dark_hair"
         ],
         "aliases": [
-          "Carnage"
+          "Carnage",
+          "Carnage Kabuto",
+          "Kabuto Carnicería"
         ],
         "power": 6000,
         "imageUrl": null
@@ -11647,7 +11778,7 @@
       },
       {
         "id": "one-punch-man-eyelashes",
-        "name": "Eyelashes",
+        "name": "Eyelashes (Pestañas)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · One Punch Man",
         "tags": [
@@ -11656,11 +11787,15 @@
           "dark_hair"
         ],
         "power": 5450,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Eyelashes",
+          "Pestañas"
+        ]
       },
       {
         "id": "one-punch-man-mountain-ape",
-        "name": "Mountain Ape",
+        "name": "Mountain Ape (Simio de Montaña)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · One Punch Man",
         "tags": [
@@ -11669,7 +11804,9 @@
           "dark_hair"
         ],
         "aliases": [
-          "Mountain"
+          "Mountain",
+          "Mountain Ape",
+          "Simio de Montaña"
         ],
         "power": 5100,
         "imageUrl": null
@@ -11689,7 +11826,7 @@
       },
       {
         "id": "one-punch-man-lightning-max",
-        "name": "Lightning Max",
+        "name": "Lightning Max (Max Relámpago)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · One Punch Man",
         "tags": [
@@ -11698,7 +11835,9 @@
           "light_hair"
         ],
         "aliases": [
-          "Lightning"
+          "Lightning",
+          "Lightning Max",
+          "Max Relámpago"
         ],
         "power": 5150,
         "imageUrl": null
@@ -11734,7 +11873,7 @@
       },
       {
         "id": "one-punch-man-spring-mustachio",
-        "name": "Spring Mustachio",
+        "name": "Spring Mustachio (Mostacho Primaveral)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · One Punch Man",
         "tags": [
@@ -11743,14 +11882,16 @@
           "light_hair"
         ],
         "aliases": [
-          "Spring"
+          "Spring",
+          "Spring Mustachio",
+          "Mostacho Primaveral"
         ],
         "power": 4800,
         "imageUrl": null
       },
       {
         "id": "one-punch-man-golden-ball",
-        "name": "Golden Ball",
+        "name": "Golden Ball (Bola Dorada)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · One Punch Man",
         "tags": [
@@ -11759,14 +11900,16 @@
           "light_hair"
         ],
         "aliases": [
-          "Golden"
+          "Golden",
+          "Golden Ball",
+          "Bola Dorada"
         ],
         "power": 5000,
         "imageUrl": null
       },
       {
         "id": "one-punch-man-blue-fire",
-        "name": "Blue Fire",
+        "name": "Blue Fire (Fuego Azul)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · One Punch Man",
         "tags": [
@@ -11775,14 +11918,16 @@
           "light_hair"
         ],
         "aliases": [
-          "Blue"
+          "Blue",
+          "Blue Fire",
+          "Fuego Azul"
         ],
         "power": 4550,
         "imageUrl": null
       },
       {
         "id": "one-punch-man-tanktop-vegetarian",
-        "name": "Tanktop Vegetarian",
+        "name": "Tanktop Vegetarian (Camiseta Vegetariano)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · One Punch Man",
         "tags": [
@@ -11791,14 +11936,16 @@
           "dark_hair"
         ],
         "aliases": [
-          "Tanktop"
+          "Tanktop",
+          "Tanktop Vegetarian",
+          "Camiseta Vegetariano"
         ],
         "power": 4700,
         "imageUrl": null
       },
       {
         "id": "one-punch-man-mosquito-girl",
-        "name": "Mosquito Girl",
+        "name": "Mosquito Girl (Chica Mosquito)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · One Punch Man",
         "tags": [
@@ -11807,14 +11954,16 @@
           "dark_hair"
         ],
         "aliases": [
-          "Mosquito"
+          "Mosquito",
+          "Mosquito Girl",
+          "Chica Mosquito"
         ],
         "power": 4650,
         "imageUrl": null
       },
       {
         "id": "one-punch-man-deep-sea-king",
-        "name": "Deep Sea King",
+        "name": "Deep Sea King (Rey del Mar Profundo)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · One Punch Man",
         "tags": [
@@ -11823,14 +11972,16 @@
           "light_hair"
         ],
         "aliases": [
-          "Deep"
+          "Deep",
+          "Deep Sea King",
+          "Rey del Mar Profundo"
         ],
         "power": 4350,
         "imageUrl": null
       },
       {
         "id": "one-punch-man-vaccine-man",
-        "name": "Vaccine Man",
+        "name": "Vaccine Man (Hombre Vacuna)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · One Punch Man",
         "tags": [
@@ -11839,7 +11990,9 @@
           "dark_hair"
         ],
         "aliases": [
-          "Vaccine"
+          "Vaccine",
+          "Vaccine Man",
+          "Hombre Vacuna"
         ],
         "power": 4300,
         "imageUrl": null
@@ -11885,7 +12038,7 @@
       },
       {
         "id": "one-punch-man-phoenix-man",
-        "name": "Phoenix Man",
+        "name": "Phoenix Man (Hombre Fénix)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · One Punch Man",
         "tags": [
@@ -11894,7 +12047,9 @@
           "dark_hair"
         ],
         "aliases": [
-          "Phoenix"
+          "Phoenix",
+          "Phoenix Man",
+          "Hombre Fénix"
         ],
         "power": 4000,
         "imageUrl": null
@@ -11917,7 +12072,7 @@
       },
       {
         "id": "one-punch-man-gums",
-        "name": "Gums",
+        "name": "Gums (Encías)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · One Punch Man",
         "tags": [
@@ -11926,11 +12081,15 @@
           "light_hair"
         ],
         "power": 3950,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Gums",
+          "Encías"
+        ]
       },
       {
         "id": "one-punch-man-overgrown-rover",
-        "name": "Overgrown Rover",
+        "name": "Overgrown Rover (Rover Gigante)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · One Punch Man",
         "tags": [
@@ -11939,7 +12098,9 @@
           "dark_hair"
         ],
         "aliases": [
-          "Overgrown"
+          "Overgrown",
+          "Overgrown Rover",
+          "Rover Gigante"
         ],
         "power": 3700,
         "imageUrl": null
@@ -13504,7 +13665,7 @@
       },
       {
         "id": "neon-genesis-evangelion-mass-production-evas",
-        "name": "Mass Production EVAs",
+        "name": "EVAs de Producción en Masa",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Neon Genesis Evangelion",
         "tags": [
@@ -13513,7 +13674,8 @@
           "light_hair"
         ],
         "aliases": [
-          "Mass"
+          "Mass",
+          "Mass Production EVAs"
         ],
         "power": 3700,
         "imageUrl": null
@@ -13850,7 +14012,7 @@
       },
       {
         "id": "cowboy-bebop-mad-pierrot",
-        "name": "Mad Pierrot",
+        "name": "Mad Pierrot (Pierrot el Loco)",
         "role": "secondary",
         "description": "Personaje icónico · Cowboy Bebop",
         "tags": [
@@ -13859,7 +14021,9 @@
           "dark_hair"
         ],
         "aliases": [
-          "Mad"
+          "Mad",
+          "Mad Pierrot",
+          "Pierrot el Loco"
         ],
         "power": 1750,
         "imageUrl": null
@@ -14059,7 +14223,7 @@
       },
       {
         "id": "cowboy-bebop-chessmaster-hex",
-        "name": "Chessmaster Hex",
+        "name": "Maestro de Ajedrez Hex",
         "role": "secondary",
         "description": "Personaje icónico · Cowboy Bebop",
         "tags": [
@@ -14068,7 +14232,8 @@
           "dark_hair"
         ],
         "aliases": [
-          "Chessmaster"
+          "Chessmaster",
+          "Chessmaster Hex"
         ],
         "power": 1600,
         "imageUrl": null
@@ -14149,7 +14314,7 @@
       },
       {
         "id": "cowboy-bebop-laughing-bull",
-        "name": "Laughing Bull",
+        "name": "Laughing Bull (Toro que Ríe)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Cowboy Bebop",
         "tags": [
@@ -14158,7 +14323,9 @@
           "light_hair"
         ],
         "aliases": [
-          "Laughing"
+          "Laughing",
+          "Laughing Bull",
+          "Toro que Ríe"
         ],
         "power": 1150,
         "imageUrl": null
@@ -14369,7 +14536,7 @@
       },
       {
         "id": "cowboy-bebop-teddy-bomber",
-        "name": "Teddy Bomber",
+        "name": "Teddy el Bombardero",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Cowboy Bebop",
         "tags": [
@@ -14378,7 +14545,8 @@
           "dark_hair"
         ],
         "aliases": [
-          "Teddy"
+          "Teddy",
+          "Teddy Bomber"
         ],
         "power": 1050,
         "imageUrl": null
@@ -15456,7 +15624,7 @@
       },
       {
         "id": "sword-art-online-death-gun",
-        "name": "Death Gun",
+        "name": "Death Gun (Pistola de la Muerte)",
         "role": "secondary",
         "description": "Personaje icónico · Sword Art Online",
         "tags": [
@@ -15465,7 +15633,9 @@
           "light_hair"
         ],
         "aliases": [
-          "Death"
+          "Death",
+          "Death Gun",
+          "Pistola de la Muerte"
         ],
         "power": 4100,
         "imageUrl": null
@@ -15728,7 +15898,7 @@
       },
       {
         "id": "sword-art-online-thinker",
-        "name": "Thinker",
+        "name": "Thinker (Pensador)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Sword Art Online",
         "tags": [
@@ -15737,7 +15907,11 @@
           "dark_hair"
         ],
         "power": 3050,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Thinker",
+          "Pensador"
+        ]
       },
       {
         "id": "sword-art-online-yulier",
@@ -15861,7 +16035,7 @@
       },
       {
         "id": "sword-art-online-titan-s-hand",
-        "name": "Titan's Hand",
+        "name": "Mano del Titán (Titan's Hand)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Sword Art Online",
         "tags": [
@@ -15870,7 +16044,9 @@
           "dark_hair"
         ],
         "aliases": [
-          "Titan's"
+          "Titan's",
+          "Titan's Hand",
+          "Mano del Titán"
         ],
         "power": 2750,
         "imageUrl": null
@@ -16450,7 +16626,7 @@
       },
       {
         "id": "black-clover-jack-the-ripper",
-        "name": "Jack the Ripper",
+        "name": "Jack el Destripador (Jack the Ripper)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Black Clover",
         "tags": [
@@ -16459,7 +16635,9 @@
           "light_hair"
         ],
         "aliases": [
-          "Jack"
+          "Jack",
+          "Jack the Ripper",
+          "Jack el Destripador"
         ],
         "power": 4650,
         "imageUrl": null
@@ -16685,7 +16863,7 @@
       },
       {
         "id": "black-clover-witch-queen",
-        "name": "Witch Queen",
+        "name": "Reina de las Brujas (Witch Queen)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Black Clover",
         "tags": [
@@ -16694,7 +16872,9 @@
           "dark_hair"
         ],
         "aliases": [
-          "Witch"
+          "Witch",
+          "Witch Queen",
+          "Reina de las Brujas"
         ],
         "power": 3950,
         "imageUrl": null
@@ -16853,7 +17033,7 @@
       },
       {
         "id": "mob-psycho-100-dimple",
-        "name": "Dimple",
+        "name": "Dimple (Hoyuelo)",
         "role": "main",
         "description": "Protagonista principal · Mob Psycho 100",
         "tags": [
@@ -16862,7 +17042,11 @@
           "dark_hair"
         ],
         "power": 6150,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Dimple",
+          "Hoyuelo"
+        ]
       },
       {
         "id": "mob-psycho-100-ritsu-kageyama",
@@ -17476,7 +17660,7 @@
       },
       {
         "id": "mob-psycho-100-dash-granny",
-        "name": "Dash Granny",
+        "name": "Dash Granny (Abuela Veloz)",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Mob Psycho 100",
         "tags": [
@@ -17485,7 +17669,9 @@
           "dark_hair"
         ],
         "aliases": [
-          "Dash"
+          "Dash",
+          "Dash Granny",
+          "Abuela Veloz"
         ],
         "power": 3000,
         "imageUrl": null
@@ -17873,7 +18059,7 @@
       },
       {
         "id": "solo-leveling-tusk",
-        "name": "Tusk",
+        "name": "Tusk (Colmillo)",
         "role": "secondary",
         "description": "Mago Sombra",
         "tags": [
@@ -17883,11 +18069,15 @@
           "dark_hair"
         ],
         "power": 6750,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Tusk",
+          "Colmillo"
+        ]
       },
       {
         "id": "solo-leveling-tank",
-        "name": "Tank",
+        "name": "Tank (Tanque)",
         "role": "secondary",
         "description": "Personaje icónico · Solo Leveling",
         "tags": [
@@ -17897,11 +18087,15 @@
           "light_hair"
         ],
         "power": 6850,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Tank",
+          "Tanque"
+        ]
       },
       {
         "id": "solo-leveling-iron",
-        "name": "Iron",
+        "name": "Iron (Hierro)",
         "role": "secondary",
         "description": "Personaje icónico · Solo Leveling",
         "tags": [
@@ -17911,7 +18105,11 @@
           "light_hair"
         ],
         "power": 6800,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Iron",
+          "Hierro"
+        ]
       },
       {
         "id": "solo-leveling-kaisel",
@@ -17929,7 +18127,7 @@
       },
       {
         "id": "solo-leveling-greed",
-        "name": "Greed",
+        "name": "Greed (Codicia)",
         "role": "secondary",
         "description": "Homúnculo",
         "tags": [
@@ -17939,7 +18137,11 @@
           "dark_hair"
         ],
         "power": 6350,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Greed",
+          "Codicia"
+        ]
       },
       {
         "id": "solo-leveling-kamish",
@@ -18351,7 +18553,7 @@
   {
     "id": "frieren",
     "subThemeId": "frieren",
-    "title": "Frieren: Beyond Journey's End",
+    "title": "Frieren: Más allá del viaje",
     "category": "anime",
     "era": "modern",
     "releaseYear": 2023,
@@ -19358,7 +19560,7 @@
       },
       {
         "id": "vinland-saga-bug-eyes",
-        "name": "Bug-Eyes",
+        "name": "Bug-Eyes (Ojos de Bicho)",
         "role": "secondary",
         "description": "Personaje icónico · Vinland Saga",
         "tags": [
@@ -19367,7 +19569,11 @@
           "dark_hair"
         ],
         "power": 2150,
-        "imageUrl": null
+        "imageUrl": null,
+        "aliases": [
+          "Bug-Eyes",
+          "Ojos de Bicho"
+        ]
       },
       {
         "id": "vinland-saga-garm",
@@ -19592,7 +19798,7 @@
       },
       {
         "id": "vinland-saga-vagn-s-guard",
-        "name": "Vagn's Guard",
+        "name": "Guardia de Vagn",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Vinland Saga",
         "tags": [
@@ -19601,7 +19807,8 @@
           "dark_hair"
         ],
         "aliases": [
-          "Vagn's"
+          "Vagn's",
+          "Vagn's Guard"
         ],
         "power": 1500,
         "imageUrl": null
@@ -22109,7 +22316,7 @@
   {
     "id": "saint-seiya",
     "subThemeId": "saint_seiya",
-    "title": "Saint Seiya",
+    "title": "Caballeros del Zodiaco (Saint Seiya)",
     "category": "anime",
     "era": "classic",
     "releaseYear": 1986,
@@ -23008,7 +23215,7 @@
       },
       {
         "id": "inuyasha-kagome-higurashi",
-        "name": "Kagome Higurashi",
+        "name": "Kagome Higurashi (Aome)",
         "role": "main",
         "description": "Protagonista principal · Inuyasha",
         "tags": [
@@ -23018,7 +23225,9 @@
           "light_hair"
         ],
         "aliases": [
-          "Kagome"
+          "Kagome",
+          "Kagome Higurashi",
+          "Aome"
         ],
         "power": 5200,
         "imageUrl": null
@@ -23807,7 +24016,7 @@
       },
       {
         "id": "yu-gi-oh-tea-gardner",
-        "name": "Tea Gardner",
+        "name": "Téa Gardner",
         "role": "secondary",
         "description": "Personaje icónico · Yu-Gi-Oh! Duel Monsters",
         "tags": [
@@ -23816,7 +24025,8 @@
           "dark_hair"
         ],
         "aliases": [
-          "Tea"
+          "Tea",
+          "Tea Gardner"
         ],
         "power": 4350,
         "imageUrl": null
@@ -24016,7 +24226,7 @@
       },
       {
         "id": "yu-gi-oh-weevil-underwood",
-        "name": "Weevil Underwood",
+        "name": "Weevil Underwood (Insector Haga)",
         "role": "secondary",
         "description": "Personaje icónico · Yu-Gi-Oh! Duel Monsters",
         "tags": [
@@ -24025,7 +24235,9 @@
           "dark_hair"
         ],
         "aliases": [
-          "Weevil"
+          "Weevil",
+          "Weevil Underwood",
+          "Insector Haga"
         ],
         "power": 3600,
         "imageUrl": null
@@ -24064,7 +24276,7 @@
       },
       {
         "id": "yu-gi-oh-bandit-keith",
-        "name": "Bandit Keith",
+        "name": "Bandit Keith (Keith el Bandido)",
         "role": "secondary",
         "description": "Personaje icónico · Yu-Gi-Oh! Duel Monsters",
         "tags": [
@@ -24073,7 +24285,9 @@
           "dark_hair"
         ],
         "aliases": [
-          "Bandit"
+          "Bandit",
+          "Bandit Keith",
+          "Keith el Bandido"
         ],
         "power": 3600,
         "imageUrl": null
@@ -24452,7 +24666,7 @@
       },
       {
         "id": "yu-gi-oh-priest-seto",
-        "name": "Priest Seto",
+        "name": "Sacerdote Seto",
         "role": "deep_cut",
         "description": "Lore extendido (Modo Friki) · Yu-Gi-Oh! Duel Monsters",
         "tags": [
@@ -24461,7 +24675,8 @@
           "light_hair"
         ],
         "aliases": [
-          "Priest"
+          "Priest",
+          "Priest Seto"
         ],
         "power": 2150,
         "imageUrl": null

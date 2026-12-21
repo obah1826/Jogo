@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { extractTargetNameVariants } from "./latamLocalization";
 import { recordPartyMatchResult } from "./partyScoreboard";
 import {
   SiluetaActionPayload,
@@ -206,9 +207,9 @@ function levenshtein(a: string, b: string): number {
   return dp[n];
 }
 
-function isGuessMatch(guessRaw: string, targetRaw: string): boolean {
+function isSingleVariantMatch(guessRaw: string, targetVariantRaw: string): boolean {
   const guess = normalizeGuessText(guessRaw);
-  const target = normalizeGuessText(targetRaw);
+  const target = normalizeGuessText(targetVariantRaw);
   if (!guess || !target) return false;
   if (guess === target) return true;
 
@@ -235,6 +236,15 @@ function isGuessMatch(guessRaw: string, targetRaw: string): boolean {
     return true;
   }
 
+  return false;
+}
+
+function isGuessMatch(guessRaw: string, targetRaw: string): boolean {
+  for (const variant of extractTargetNameVariants(targetRaw)) {
+    if (isSingleVariantMatch(guessRaw, variant)) {
+      return true;
+    }
+  }
   return false;
 }
 

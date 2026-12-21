@@ -1,3 +1,7 @@
+import {
+  localizeGenre,
+  localizeTvShowTitle,
+} from "@/lib/latamLocalization";
 import { fetchResilientJson } from "./http";
 import { searchSteamGames } from "./adapters/videojuegos";
 import { DraftItem, SubThemeOption } from "./types";
@@ -58,7 +62,8 @@ export async function searchAnimeOnline(
       const list = json.data?.Page?.media ?? [];
       if (list.length > 0) {
         return list.map((m) => {
-          const title = m.title?.english || m.title?.romaji || "Anime";
+          const rawTitle = m.title?.english || m.title?.romaji || "Anime";
+          const title = localizeTvShowTitle(rawTitle);
           return {
             id: `anilist:${m.id}:${title}`,
             label: title,
@@ -84,7 +89,8 @@ export async function searchAnimeOnline(
       3500
     );
     return (jikan.data ?? []).map((a) => {
-      const title = a.title_english || a.title;
+      const rawTitle = a.title_english || a.title;
+      const title = localizeTvShowTitle(rawTitle);
       return {
         id: `jikan-search:${a.mal_id}:${title}`,
         label: title,
@@ -150,11 +156,11 @@ export async function searchCineSeriesOnline(
     );
     return res.slice(0, 12).map((entry) => ({
       id: `tv-${entry.show.id}`,
-      name: entry.show.name,
+      name: localizeTvShowTitle(entry.show.name),
       imageUrl:
         entry.show.image?.medium || entry.show.image?.original || null,
       franchise: "Series (TVMaze)",
-      subtitle: entry.show.genres?.[0] || "Serie",
+      subtitle: localizeGenre(entry.show.genres?.[0]),
     }));
   } catch {
     return [];

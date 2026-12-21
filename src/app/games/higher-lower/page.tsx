@@ -16,6 +16,10 @@ import {
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
 import { PartyGameBanner } from "@/components/party/PartyGameBanner";
+import {
+  AutoPartySessionPayload,
+  saveAutoPartySession,
+} from "@/lib/partyClientHelper";
 import { HigherLowerBoard } from "@/components/higher-lower/HigherLowerBoard";
 import {
   buildMixedMatchPairs,
@@ -187,12 +191,14 @@ export default function HigherLowerHubPage() {
       const data = (await res.json()) as {
         code?: string;
         playerToken?: string;
+        partySession?: AutoPartySessionPayload;
         error?: string;
       };
       if (!res.ok || !data.code || !data.playerToken) {
         throw new Error(data.error || "No se pudo crear la sala.");
       }
 
+      saveAutoPartySession(data.partySession);
       setClientStorageItem(`jogo-hl-player-${data.code}`, data.playerToken);
       router.push(`/games/higher-lower/${data.code}`);
     } catch (err) {
@@ -236,6 +242,7 @@ export default function HigherLowerHubPage() {
         />
 
         <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">
+          <PartyGameBanner gameId="higher_lower">
           {soloRun.finished || !currentItem || !nextItem ? (
             <div className="mx-auto max-w-lg rounded-xl border border-zinc-200 bg-white p-6 text-center shadow-sm">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-zinc-200 bg-blue-50 text-[#2563EB]">
@@ -307,6 +314,7 @@ export default function HigherLowerHubPage() {
               onChoose={handleSoloChoice}
             />
           )}
+          </PartyGameBanner>
         </main>
       </div>
     );
@@ -317,7 +325,7 @@ export default function HigherLowerHubPage() {
       <TopNav title="Higher or Lower" showBackToLobby />
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
-        <PartyGameBanner gameId="higher_lower" />
+        <PartyGameBanner gameId="higher_lower">
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-[#71717A] shadow-sm">
             <TrendingUp className="h-3.5 w-3.5 text-[#2563EB]" />
@@ -523,6 +531,7 @@ export default function HigherLowerHubPage() {
             </form>
           </div>
         </div>
+        </PartyGameBanner>
       </main>
     </div>
   );

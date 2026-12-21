@@ -18,7 +18,8 @@ export type GameGuideId =
   | "tier_list"
   | "sincronia"
   | "cifra"
-  | "ruleta_beber";
+  | "ruleta_beber"
+  | "basta";
 
 interface GameGuideEntry {
   title: string;
@@ -175,6 +176,16 @@ const GAME_GUIDES: Record<GameGuideId, GameGuideEntry> = {
       "Agrega de 2 a 12 jugadores, elige los niveles de picante (1 a 3), las categorías y si prefieren Modo Sentados.",
       "Gira la ruleta en cada turno: el juego reemplaza automáticamente el jugador en turno y un rival aleatorio.",
       "Las Maldiciones quedan fijas en la barra superior descontando turnos automáticamente (incluyendo Doble o Nada y Juicio Final).",
+    ],
+  },
+  basta: {
+    title: "Basta! (Tablero de Letras)",
+    summary:
+      "Di en voz alta una palabra válida para la categoría actual, toca su letra inicial antes de que acabe el reloj y pasa el turno. Ninguna letra se repite en la misma ronda.",
+    steps: [
+      "Elige packs de categorías, tiempo por turno (8s, 10s o 15s) y modalidad: Vidas o Modo Fiesta (tragos).",
+      "En tu turno di una palabra válida y presiona su letra inicial en pantalla (o en el teclado físico A–Z) para bloquearla y reiniciar el reloj.",
+      "Si alguien dice una respuesta inválida, usa «¡Impugnar última!» para anular esa letra y descontar 1 vida o sumar 1 penitencia.",
     ],
   },
 };

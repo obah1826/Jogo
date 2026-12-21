@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
 import { GameHowToPlay } from "@/components/layout/GameHowToPlay";
+import { useParty } from "@/components/party/PartyProvider";
 import { RandomNickButton } from "@/components/ui/RandomNickButton";
 import { pickRandomNick } from "@/data/randomNicks";
 import {
@@ -84,6 +85,7 @@ function parseNumericInput(raw: string): number | null {
 function CifraRoomContent() {
   const params = useParams<{ code: string }>();
   const router = useRouter();
+  const { party, returnPartyToLobby } = useParty();
   const code = (params.code ?? "").toUpperCase();
 
   const storageKey = `jogo-cifra-player-${code}`;
@@ -403,6 +405,12 @@ function CifraRoomContent() {
   };
 
   const handleLeave = async () => {
+    if (party) {
+      if (party.me.isLeader) {
+        await returnPartyToLobby();
+      }
+      return;
+    }
     await sendAction({ type: "leave" });
     setClientStorageItem(storageKey, null);
     router.push("/games/cifra");
@@ -590,15 +598,23 @@ function CifraRoomContent() {
                   <span>{remainingSeconds}s</span>
                 </span>
               )}
-            <button
-              type="button"
-              onClick={handleLeave}
-              className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-[#71717A] hover:bg-zinc-50 hover:text-[#09090B]"
-              title="Salir de la sala"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Salir</span>
-            </button>
+            {(!party || party.me.isLeader) && (
+              <button
+                type="button"
+                onClick={handleLeave}
+                className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-[#71717A] hover:bg-zinc-50 hover:text-[#09090B]"
+                title={
+                  party?.me.isLeader
+                    ? "Volver al Lobby con toda la Party"
+                    : "Salir de la sala"
+                }
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">
+                  {party?.me.isLeader ? "Cambiar juego" : "Salir"}
+                </span>
+              </button>
+            )}
           </div>
         </header>
 
@@ -1615,13 +1631,27 @@ function CifraRoomContent() {
                   <span>Jugar de nuevo</span>
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => router.push("/")}
-                className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-5 py-2.5 text-sm font-semibold text-[#09090B] hover:bg-zinc-50"
-              >
-                Volver al lobby
-              </button>
+              {!party || party.me.isLeader ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (party?.me.isLeader) {
+                      void returnPartyToLobby();
+                    } else {
+                      router.push("/");
+                    }
+                  }}
+                  className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-5 py-2.5 text-sm font-semibold text-[#09090B] hover:bg-zinc-50"
+                >
+                  {party?.me.isLeader
+                    ? "Volver al lobby con la Party"
+                    : "Volver al lobby"}
+                </button>
+              ) : (
+                <span className="text-xs font-medium text-[#71717A]">
+                  Esperando a {party.leaderName} para la siguiente partida…
+                </span>
+              )}
             </div>
           </section>
         )}

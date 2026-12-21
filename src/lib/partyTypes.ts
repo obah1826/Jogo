@@ -13,6 +13,53 @@ export type PartyGameId =
   | "bomba"
   | "cifra";
 
+export type SingleScreenGameId = "torneos" | "ruleta_beber" | "basta";
+
+export interface SingleScreenGameMeta {
+  id: SingleScreenGameId;
+  title: string;
+  route: string;
+  minPlayers: number;
+  maxPlayers: number;
+  playersHint: string;
+}
+
+export const SINGLE_SCREEN_PARTY_GAMES: SingleScreenGameMeta[] = [
+  {
+    id: "torneos",
+    title: "Torneos & Draft",
+    route: "/games/torneos",
+    minPlayers: 1,
+    maxPlayers: 4,
+    playersHint: "1 Pantalla · 1 a 4 jugadores",
+  },
+  {
+    id: "ruleta_beber",
+    title: "Ruleta de Beber",
+    route: "/games/ruleta-beber",
+    minPlayers: 2,
+    maxPlayers: 12,
+    playersHint: "1 Pantalla · 2 a 12 jugadores",
+  },
+  {
+    id: "basta",
+    title: "Basta! (Tablero de Letras)",
+    route: "/games/basta",
+    minPlayers: 2,
+    maxPlayers: 12,
+    playersHint: "1 Pantalla · 2 a 12 jugadores",
+  },
+];
+
+export function getSingleScreenGameMeta(
+  gameId: SingleScreenGameId
+): SingleScreenGameMeta {
+  return (
+    SINGLE_SCREEN_PARTY_GAMES.find((g) => g.id === gameId) ??
+    SINGLE_SCREEN_PARTY_GAMES[0]
+  );
+}
+
 export interface PartyGameMeta {
   id: PartyGameId;
   title: string;
@@ -139,9 +186,11 @@ export interface PartyLaunchAssignment {
 
 export interface PartyLaunchInfo {
   launchId: string;
-  gameId: PartyGameId;
+  mode?: "multi_device" | "single_screen";
+  gameId: PartyGameId | SingleScreenGameId;
   gameTitle: string;
   roomCode: string;
+  route?: string;
   launchedAt: number;
   participantIds: string[];
 }
@@ -187,6 +236,11 @@ export type PartyActionPayload =
       gameId: PartyGameId;
       participantIds?: string[];
     }
+  | {
+      type: "launch_single_screen";
+      gameId: SingleScreenGameId;
+    }
+  | { type: "return_to_lobby" }
   | { type: "clear_reconfig" }
   | { type: "reset_scoreboard" }
   | { type: "transfer_leader"; memberId: string }

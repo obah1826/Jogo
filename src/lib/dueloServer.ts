@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { extractTargetNameVariants } from "./latamLocalization";
 import { recordPartyMatchResult } from "./partyScoreboard";
 import {
   DueloActionPayload,
@@ -176,13 +177,13 @@ function normalizeGuessText(raw: string): string {
     .trim();
 }
 
-function isGuessMatch(guessRaw: string, targetRaw: string): boolean {
+function isSingleDueloVariantMatch(guessRaw: string, targetVariantRaw: string): boolean {
   const guess = normalizeGuessText(guessRaw);
-  const target = normalizeGuessText(targetRaw);
+  const target = normalizeGuessText(targetVariantRaw);
   if (!guess || !target) return false;
   if (guess === target) return true;
+  if (guess.replace(/\s+/g, "") === target.replace(/\s+/g, "")) return true;
 
-  // Allow matching a multi-word character by their distinctive name tokens (e.g., "Naruto" -> "Naruto Uzumaki", "Luffy" -> "Monkey D. Luffy")
   const targetTokens = target.split(" ").filter((t) => t.length >= 3);
   const guessTokens = guess.split(" ").filter((t) => t.length >= 3);
   if (
@@ -193,6 +194,15 @@ function isGuessMatch(guessRaw: string, targetRaw: string): boolean {
     return true;
   }
 
+  return false;
+}
+
+function isGuessMatch(guessRaw: string, targetRaw: string): boolean {
+  for (const variant of extractTargetNameVariants(targetRaw)) {
+    if (isSingleDueloVariantMatch(guessRaw, variant)) {
+      return true;
+    }
+  }
   return false;
 }
 

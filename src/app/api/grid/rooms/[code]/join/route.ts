@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GridRoomError, joinGridRoom } from "@/lib/gridServer";
+import { joinLinkedPartyForRoom } from "@/lib/partyServer";
 
 export async function POST(
   request: NextRequest,
@@ -12,11 +13,23 @@ export async function POST(
       playerToken?: string;
     };
 
-    const result = joinGridRoom(code, body.name ?? "", body.playerToken);
-    return NextResponse.json(result, {
-      status: 200,
-      headers: { "Cache-Control": "no-store" },
+    const playerName = body.name ?? "";
+    const result = joinGridRoom(code, playerName, body.playerToken);
+    const partySession = joinLinkedPartyForRoom({
+      gameId: "grid",
+      roomCode: result.code,
+      route: `/games/grid/${result.code}`,
+      storageKey: `jogo-grid-player-${result.code}`,
+      playerToken: result.playerToken,
+      playerName,
     });
+    return NextResponse.json(
+      { ...result, ...(partySession ? { partySession } : {}) },
+      {
+        status: 200,
+        headers: { "Cache-Control": "no-store" },
+      }
+    );
   } catch (err) {
     if (err instanceof GridRoomError) {
       return NextResponse.json({ error: err.message }, { status: err.status });
