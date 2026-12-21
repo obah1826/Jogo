@@ -26,6 +26,7 @@ import { createSubastaRoom, joinSubastaRoom } from "./subastaServer";
 import { createTierListRoom, joinTierListRoom } from "./tierListServer";
 import { createBombaRoom, joinBombaRoom } from "./bombaServer";
 import { createCifraRoom, joinCifraRoom } from "./cifraServer";
+import { resolveAndJoinAnyGameRoom } from "./roomResolver";
 import { createWavelengthRoom, joinWavelengthRoom } from "./wavelengthServer";
 
 interface ServerPartyMember {
@@ -364,6 +365,32 @@ export function joinParty(
 
   party.members.push(member);
   party.notice = `${member.name} se unió a la party.`;
+
+  // If the party already has an active game room open, auto-join the new member into that room too!
+  if (party.activeLaunch) {
+    try {
+      const joined = resolveAndJoinAnyGameRoom(
+        party.activeLaunch.roomCode,
+        member.name
+      );
+      if (joined) {
+        party.assignments.set(member.id, {
+          gameId: joined.gameId,
+          gameTitle: joined.gameTitle,
+          roomCode: joined.roomCode,
+          route: joined.route,
+          storageKey: joined.storageKey,
+          token: joined.token,
+        });
+        if (!party.activeLaunch.participantIds.includes(member.id)) {
+          party.activeLaunch.participantIds.push(member.id);
+        }
+      }
+    } catch {
+      // Room may be full or already finished; member still joins the party cleanly
+    }
+  }
+
   notifyParty(party);
 
   return {

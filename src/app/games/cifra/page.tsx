@@ -19,6 +19,9 @@ import {
 import { TopNav } from "@/components/layout/TopNav";
 import { GameHowToPlay } from "@/components/layout/GameHowToPlay";
 import { PartyGameBanner } from "@/components/party/PartyGameBanner";
+import { useParty } from "@/components/party/PartyProvider";
+import { RandomNickButton } from "@/components/ui/RandomNickButton";
+import { pickRandomNick } from "@/data/randomNicks";
 import {
   CIFRA_CATEGORY_PACKS,
   CIFRA_QUESTIONS,
@@ -83,6 +86,7 @@ function scoreSoloGuess(
 
 export default function CifraHubPage() {
   const router = useRouter();
+  const { openDrawer } = useParty();
   const [activeTab, setActiveTab] = useState<HubTab>("solo");
 
   // Online Room form
@@ -171,11 +175,7 @@ export default function CifraHubPage() {
 
   const handleCreateRoom = async (e: FormEvent) => {
     e.preventDefault();
-    const cleanName = creatorName.trim();
-    if (!cleanName) {
-      setError("Escribe tu nombre para crear la sala.");
-      return;
-    }
+    const cleanName = creatorName.trim() || pickRandomNick();
     setError(null);
     setIsCreating(true);
     try {
@@ -206,7 +206,7 @@ export default function CifraHubPage() {
     }
   };
 
-  const handleJoinByCode = (e: FormEvent) => {
+  const handleJoinByCode = async (e: FormEvent) => {
     e.preventDefault();
     const code = joinCode
       .trim()
@@ -218,6 +218,24 @@ export default function CifraHubPage() {
     }
     setError(null);
     playGlobalSound("tap");
+    try {
+      const res = await fetch(`/api/rooms/lookup/${encodeURIComponent(code)}`);
+      if (res.ok) {
+        const found = (await res.json()) as {
+          kind: "party" | "room";
+          code: string;
+          route: string;
+        };
+        if (found.kind === "party") {
+          openDrawer("members", found.code);
+          return;
+        }
+        router.push(found.route);
+        return;
+      }
+    } catch {
+      // Fallback to direct route
+    }
     router.push(`/games/cifra/${code}`);
   };
 
@@ -658,14 +676,22 @@ export default function CifraHubPage() {
                   <label className="mt-5 block text-xs font-medium text-[#09090B]">
                     Tu nombre (anfitrión)
                   </label>
-                  <input
-                    type="text"
-                    maxLength={20}
-                    value={creatorName}
-                    onChange={(e) => setCreatorName(e.target.value)}
-                    placeholder="Ej. Andrés"
-                    className="mt-1.5 w-full rounded-lg border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-[#09090B] outline-none transition-colors focus:border-[#2563EB]"
-                  />
+                  <div className="mt-1.5 flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      maxLength={20}
+                      value={creatorName}
+                      onChange={(e) => setCreatorName(e.target.value)}
+                      placeholder="Ej. Andrés (o vacío = aleatorio)"
+                      className="w-full rounded-lg border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-[#09090B] outline-none transition-colors focus:border-[#2563EB]"
+                    />
+                    <RandomNickButton
+                      currentValue={creatorName}
+                      onPick={setCreatorName}
+                      compact
+                      className="h-[42px] w-[42px]"
+                    />
+                  </div>
                 </div>
 
                 <button

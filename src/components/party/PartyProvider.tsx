@@ -38,6 +38,9 @@ import {
   PartyGameId,
   PartyView,
 } from "@/lib/partyTypes";
+import { pickRandomNick } from "@/data/randomNicks";
+import { RandomNickButton } from "@/components/ui/RandomNickButton";
+import { JoinedRoomRedirect } from "@/lib/roomResolver";
 import {
   setClientStorageItem,
   useClientStorageItem,
@@ -436,7 +439,8 @@ export function PartyProvider({ children }: { children: ReactNode }) {
   const handleCreateParty = async (e: FormEvent) => {
     e.preventDefault();
     setDrawerError(null);
-    if (createName.trim().length < 2) {
+    const effectiveName = createName.trim() || pickRandomNick();
+    if (effectiveName.length < 2) {
       setDrawerError("Escribe tu nombre (mínimo 2 caracteres).");
       return;
     }
@@ -445,7 +449,7 @@ export function PartyProvider({ children }: { children: ReactNode }) {
       const res = await fetch("/api/party", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: createName }),
+        body: JSON.stringify({ name: effectiveName }),
       });
       const data = (await res.json()) as {
         code?: string;
@@ -486,10 +490,11 @@ export function PartyProvider({ children }: { children: ReactNode }) {
     setDrawerError(null);
     const clean = joinCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (clean.length !== 4) {
-      setDrawerError("El código de party debe tener 4 caracteres.");
+      setDrawerError("El código debe tener 4 caracteres.");
       return;
     }
-    if (joinName.trim().length < 2) {
+    const effectiveName = joinName.trim() || pickRandomNick();
+    if (effectiveName.length < 2) {
       setDrawerError("Escribe tu nombre (mínimo 2 caracteres).");
       return;
     }
@@ -498,14 +503,43 @@ export function PartyProvider({ children }: { children: ReactNode }) {
       const res = await fetch(`/api/party/${encodeURIComponent(clean)}/join`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: joinName }),
+        body: JSON.stringify({ name: effectiveName }),
       });
       const data = (await res.json()) as {
         memberToken?: string;
         view?: PartyView;
+        joinedRoom?: JoinedRoomRedirect;
         error?: string;
       };
-      if (!res.ok || !data.memberToken || !data.view) {
+      if (!res.ok) {
+        throw new Error(data.error || "No se pudo unir a la party o sala.");
+      }
+
+      // If the code belonged to a standalone (or party-linked) game room, jump straight into it
+      if (data.joinedRoom) {
+        if (data.memberToken && data.view) {
+          setClientStorageItem(
+            PARTY_SESSION_KEY,
+            JSON.stringify({
+              code: data.view.code,
+              memberToken: data.memberToken,
+            })
+          );
+          setParty(data.view);
+        }
+        setClientStorageItem(data.joinedRoom.storageKey, data.joinedRoom.token);
+        setJoinName("");
+        setJoinCode("");
+        setInvitedPartyCode(null);
+        setIsDrawerOpen(false);
+        setGlobalNotice(
+          `Entraste como ${effectiveName} a ${data.joinedRoom.gameTitle} · Sala ${data.joinedRoom.roomCode}`
+        );
+        router.push(data.joinedRoom.route);
+        return;
+      }
+
+      if (!data.memberToken || !data.view) {
         throw new Error(data.error || "No se pudo unir a la party.");
       }
 
@@ -513,7 +547,7 @@ export function PartyProvider({ children }: { children: ReactNode }) {
       lastHandledLaunchRef.current = null;
       setClientStorageItem(
         PARTY_SESSION_KEY,
-        JSON.stringify({ code: clean, memberToken: data.memberToken })
+        JSON.stringify({ code: data.view.code, memberToken: data.memberToken })
       );
       setParty(data.view);
       setJoinName("");
@@ -532,7 +566,7 @@ export function PartyProvider({ children }: { children: ReactNode }) {
       }
     } catch (err) {
       setDrawerError(
-        err instanceof Error ? err.message : "Error uniéndose a la party."
+        err instanceof Error ? err.message : "Error uniéndose a la party o sala."
       );
     } finally {
       setIsActing(false);
@@ -779,32 +813,36 @@ export function PartyProvider({ children }: { children: ReactNode }) {
                       </p>
 
                       <label className="mt-4 block text-xs font-semibold text-[#09090B]">
-                        Tu nombre
+                        Tu nombre (o genera uno al azar)
                       </label>
-                      <input
-                        type="text"
-                        maxLength={20}
-                        autoFocus
-                        value={joinName}
-                        onChange={(e) => setJoinName(e.target.value)}
-                        placeholder="Ej. Sofia"
-                        className="mt-1.5 w-full rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2.5 text-sm text-[#09090B] focus:border-[#2563EB] focus:bg-white focus:outline-none"
-                      />
+                      <div className="mt-1.5 flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          maxLength={20}
+                          autoFocus
+                          value={joinName}
+                          onChange={(e) => setJoinName(e.target.value)}
+                          placeholder="Ej. Sofia (o déjalo vacío)"
+                          className="w-full rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2.5 text-sm text-[#09090B] focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                        />
+                        <RandomNickButton
+                          currentValue={joinName}
+                          onPick={setJoinName}
+                          compact
+                          className="h-[42px] w-[42px]"
+                        />
+                      </div>
 
                       <button
                         type="submit"
-                        disabled={
-                          isActing ||
-                          joinCode.trim().length !== 4 ||
-                          joinName.trim().length < 2
-                        }
+                        disabled={isActing || joinCode.trim().length !== 4}
                         className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-3 text-xs font-semibold text-white hover:bg-blue-700 disabled:bg-zinc-200 disabled:text-zinc-500"
                       >
                         {isActing ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         ) : (
                           <>
-                            <span>Unirme a la Party</span>
+                            <span>Entrar ahora</span>
                             <ArrowRight className="h-3.5 w-3.5" />
                           </>
                         )}
@@ -839,19 +877,27 @@ export function PartyProvider({ children }: { children: ReactNode }) {
                       </h3>
                       <p className="mt-1 text-[11px] text-[#71717A]">
                         Serás el líder y podrás cambiar entre todos los juegos con
-                        el mismo grupo.
+                        el mismo grupo. Si dejas el nombre vacío se asignará uno
+                        aleatorio.
                       </p>
-                      <input
-                        type="text"
-                        maxLength={20}
-                        value={createName}
-                        onChange={(e) => setCreateName(e.target.value)}
-                        placeholder="Tu nombre (ej: Tobias)"
-                        className="mt-3 w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs text-[#09090B] focus:border-[#2563EB] focus:outline-none"
-                      />
+                      <div className="mt-3 flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          maxLength={20}
+                          value={createName}
+                          onChange={(e) => setCreateName(e.target.value)}
+                          placeholder="Tu nombre (opcional)"
+                          className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs text-[#09090B] focus:border-[#2563EB] focus:outline-none"
+                        />
+                        <RandomNickButton
+                          currentValue={createName}
+                          onPick={setCreateName}
+                          compact
+                        />
+                      </div>
                       <button
                         type="submit"
-                        disabled={isActing || createName.trim().length < 2}
+                        disabled={isActing}
                         className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#18181B] px-3 py-2.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:bg-zinc-200 disabled:text-zinc-500"
                       >
                         {isActing ? (
@@ -868,9 +914,13 @@ export function PartyProvider({ children }: { children: ReactNode }) {
                       className="rounded-xl border border-zinc-200 bg-white p-4"
                     >
                       <h3 className="text-xs font-bold text-[#09090B]">
-                        Unirse a una Party existente
+                        Unirse con código (Party o Sala)
                       </h3>
-                      <div className="mt-3 grid grid-cols-3 gap-2">
+                      <p className="mt-1 text-[11px] text-[#71717A]">
+                        Funciona tanto con códigos de Party como con códigos de
+                        cualquier sala de juego abierta.
+                      </p>
+                      <div className="mt-3 flex items-center gap-1.5">
                         <input
                           type="text"
                           maxLength={4}
@@ -880,28 +930,29 @@ export function PartyProvider({ children }: { children: ReactNode }) {
                               e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "")
                             )
                           }
-                          placeholder="Código"
-                          className="rounded-lg border border-zinc-200 bg-[#F8FAFC] px-2.5 py-2 text-center font-mono text-xs font-bold uppercase tracking-widest text-[#09090B] focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                          placeholder="ABCD"
+                          className="w-20 shrink-0 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-2 py-2 text-center font-mono text-xs font-bold uppercase tracking-widest text-[#09090B] focus:border-[#2563EB] focus:bg-white focus:outline-none"
                         />
                         <input
                           type="text"
                           maxLength={20}
                           value={joinName}
                           onChange={(e) => setJoinName(e.target.value)}
-                          placeholder="Tu nombre"
-                          className="col-span-2 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2 text-xs text-[#09090B] focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                          placeholder="Tu nick (o vacío)"
+                          className="min-w-0 flex-1 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2 text-xs text-[#09090B] focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                        />
+                        <RandomNickButton
+                          currentValue={joinName}
+                          onPick={setJoinName}
+                          compact
                         />
                       </div>
                       <button
                         type="submit"
-                        disabled={
-                          isActing ||
-                          joinCode.trim().length !== 4 ||
-                          joinName.trim().length < 2
-                        }
+                        disabled={isActing || joinCode.trim().length !== 4}
                         className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-2.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:bg-zinc-200 disabled:text-zinc-500"
                       >
-                        <span>Unirme a la Party</span>
+                        <span>Entrar con código</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </button>
                     </form>

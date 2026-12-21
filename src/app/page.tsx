@@ -447,11 +447,11 @@ export default function HomePage() {
                 </div>
                 <div>
                   <p className="text-sm font-bold text-[#09090B]">
-                    ¿Van a jugar varios minijuegos seguidos?
+                    ¿Van a jugar en grupo o tienes un código?
                   </p>
                   <p className="text-xs text-[#71717A]">
-                    Armen una sola Party y cambien de juego sin volver a crear
-                    salas ni escanear códigos.
+                    Crea una Party en 1 clic o ingresa cualquier código de 4
+                    letras (de Party o de una sala de juego) para entrar directo.
                   </p>
                 </div>
               </div>
@@ -462,7 +462,7 @@ export default function HomePage() {
                 className="inline-flex items-center gap-1.5 rounded-lg bg-[#18181B] px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800"
               >
                 <Users className="h-3.5 w-3.5" />
-                <span>Armar o Unirse a Party</span>
+                <span>Crear Party o Entrar con Código</span>
               </button>
             </div>
           )}

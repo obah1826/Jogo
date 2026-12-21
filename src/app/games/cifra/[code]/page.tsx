@@ -32,6 +32,8 @@ import {
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
 import { GameHowToPlay } from "@/components/layout/GameHowToPlay";
+import { RandomNickButton } from "@/components/ui/RandomNickButton";
+import { pickRandomNick } from "@/data/randomNicks";
 import {
   CIFRA_CATEGORY_PACKS,
   formatCifraValue,
@@ -255,11 +257,7 @@ function CifraRoomContent() {
 
   const handleJoinRoom = async (e: FormEvent) => {
     e.preventDefault();
-    const clean = nickname.trim();
-    if (!clean) {
-      setJoinError("Escribe tu nombre para entrar.");
-      return;
-    }
+    const clean = nickname.trim() || pickRandomNick();
     setJoinError(null);
     setIsJoining(true);
     try {
@@ -350,6 +348,37 @@ function CifraRoomContent() {
     playGlobalSound("tap");
   };
 
+  const betAllFreeOnSlot = (slotId: string) => {
+    setBetDraftState((prev) => {
+      const baseBonus = prev.key === phaseKey ? prev.bonus : bonusDraft;
+      return {
+        key: phaseKey,
+        free: { [slotId]: FREE_CHIPS_MAX },
+        bonus: baseBonus,
+      };
+    });
+    playGlobalSound("tap");
+  };
+
+  const betAllInOnSlot = (slotId: string) => {
+    if (!room) return;
+    setBetDraftState({
+      key: phaseKey,
+      free: { [slotId]: FREE_CHIPS_MAX },
+      bonus:
+        room.me.maxBonusChips > 0
+          ? { [slotId]: room.me.maxBonusChips }
+          : {},
+    });
+    playGlobalSound("success");
+    triggerHaptic(20);
+  };
+
+  const clearAllBets = () => {
+    setBetDraftState({ key: phaseKey, free: {}, bonus: {} });
+    playGlobalSound("tap");
+  };
+
   const handleLockBets = () => {
     if (!room) return;
     const slotIds = new Set([
@@ -412,17 +441,25 @@ function CifraRoomContent() {
             </p>
 
             <label className="mt-5 block text-xs font-medium text-[#09090B]">
-              Tu nombre
+              Tu nombre (o genera uno al azar)
             </label>
-            <input
-              type="text"
-              maxLength={20}
-              value={nickname}
-              onChange={(e) => setNickname(e.target.value)}
-              placeholder="Ej. Valentina"
-              autoFocus
-              className="mt-1.5 w-full rounded-lg border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-[#09090B] outline-none focus:border-[#2563EB]"
-            />
+            <div className="mt-1.5 flex items-center gap-1.5">
+              <input
+                type="text"
+                maxLength={20}
+                value={nickname}
+                onChange={(e) => setNickname(e.target.value)}
+                placeholder="Ej. Valentina (o vacío = aleatorio)"
+                autoFocus
+                className="w-full rounded-lg border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-[#09090B] outline-none focus:border-[#2563EB]"
+              />
+              <RandomNickButton
+                currentValue={nickname}
+                onPick={setNickname}
+                compact
+                className="h-[42px] w-[42px]"
+              />
+            </div>
 
             {joinError && (
               <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
@@ -1198,6 +1235,35 @@ function CifraRoomContent() {
                           </div>
                         )}
 
+                        {/* Quick 1-click betting buttons */}
+                        <div className="flex gap-1.5 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => betAllFreeOnSlot(slot.id)}
+                            className={`flex-1 rounded-md border px-2 py-1.5 text-[11px] font-semibold transition-colors ${
+                              freeHere === FREE_CHIPS_MAX && bonusHere === 0
+                                ? "border-[#2563EB] bg-[#2563EB] text-white"
+                                : "border-zinc-200 bg-white text-[#09090B] hover:border-[#2563EB] hover:text-[#2563EB]"
+                            }`}
+                          >
+                            Todo gratis ({FREE_CHIPS_MAX})
+                          </button>
+                          {room.me.maxBonusChips > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => betAllInOnSlot(slot.id)}
+                              className={`flex-1 rounded-md border px-2 py-1.5 text-[11px] font-semibold transition-colors ${
+                                freeHere === FREE_CHIPS_MAX &&
+                                bonusHere === room.me.maxBonusChips
+                                  ? "border-amber-600 bg-amber-600 text-white"
+                                  : "border-amber-200 bg-amber-50/70 text-amber-900 hover:bg-amber-100"
+                              }`}
+                            >
+                              All-in ({FREE_CHIPS_MAX}+{room.me.maxBonusChips})
+                            </button>
+                          )}
+                        </div>
+
                         {hasMyChips && (
                           <div className="flex items-center justify-between rounded-md bg-white px-2.5 py-1.5 text-[11px] ring-1 ring-zinc-200/80">
                             <span className="font-semibold text-emerald-700">
@@ -1231,6 +1297,16 @@ function CifraRoomContent() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
+                  {(totalFreeUsed > 0 || totalBonusUsed > 0) && (
+                    <button
+                      type="button"
+                      onClick={clearAllBets}
+                      className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-xs font-medium text-[#71717A] hover:text-[#09090B]"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span>Limpiar</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     disabled={isActing}

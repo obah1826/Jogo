@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
 import { PartyGameBanner } from "@/components/party/PartyGameBanner";
+import { RandomNickButton } from "@/components/ui/RandomNickButton";
+import { pickRandomNick } from "@/data/randomNicks";
 import { ImpostorThemeSelector } from "@/components/impostor/ImpostorThemeSelector";
 import { TierListBoard } from "@/components/tier-list/TierListBoard";
 import { TIER_RANKS, TierListItem, TierRank } from "@/lib/tierListTypes";
@@ -184,12 +186,7 @@ export default function TierListHubPage() {
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
-    const trimmed = creatorName.trim();
-    if (trimmed.length < 2) {
-      setError("Escribe un nombre de al menos 2 caracteres.");
-      return;
-    }
-
+    const trimmed = creatorName.trim() || pickRandomNick();
     setIsCreating(true);
     try {
       const res = await fetch("/api/tier-list/rooms", {
@@ -532,14 +529,22 @@ export default function TierListHubPage() {
                 <label className="mt-5 block text-xs font-semibold text-[#09090B]">
                   Tu nombre
                 </label>
-                <input
-                  type="text"
-                  maxLength={20}
-                  value={creatorName}
-                  onChange={(e) => setCreatorName(e.target.value)}
-                  placeholder="Ej. Tobias"
-                  className="mt-1.5 w-full rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2.5 text-sm text-[#09090B] placeholder:text-zinc-400 focus:border-[#2563EB] focus:bg-white focus:outline-none"
-                />
+                <div className="mt-1.5 flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    maxLength={20}
+                    value={creatorName}
+                    onChange={(e) => setCreatorName(e.target.value)}
+                    placeholder="Ej. Tobias (o vacío = aleatorio)"
+                    className="w-full rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2.5 text-sm text-[#09090B] placeholder:text-zinc-400 focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                  />
+                  <RandomNickButton
+                    currentValue={creatorName}
+                    onPick={setCreatorName}
+                    compact
+                    className="h-[42px] w-[42px]"
+                  />
+                </div>
               </div>
 
               <button

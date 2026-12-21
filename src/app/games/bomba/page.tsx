@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
 import { PartyGameBanner } from "@/components/party/PartyGameBanner";
+import { RandomNickButton } from "@/components/ui/RandomNickButton";
+import { pickRandomNick } from "@/data/randomNicks";
 import {
   BOMBA_CATEGORY_PACKS,
   collectBombaPrompts,
@@ -325,11 +327,7 @@ export default function BombaHubPage() {
   const handleCreateRoom = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
-    const trimmed = creatorName.trim();
-    if (trimmed.length < 2) {
-      setError("Escribe un nombre de al menos 2 caracteres.");
-      return;
-    }
+    const trimmed = creatorName.trim() || pickRandomNick();
     setIsCreating(true);
     try {
       const res = await fetch("/api/bomba/rooms", {
@@ -881,14 +879,21 @@ export default function BombaHubPage() {
               <label className="mt-4 block text-xs font-semibold text-[#09090B]">
                 Tu nombre
               </label>
-              <input
-                type="text"
-                maxLength={20}
-                value={creatorName}
-                onChange={(e) => setCreatorName(e.target.value)}
-                placeholder="Ej. Carlos"
-                className="mt-1.5 w-full rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2 text-sm text-[#09090B] focus:border-[#2563EB] focus:bg-white focus:outline-none"
-              />
+              <div className="mt-1.5 flex items-center gap-1.5">
+                <input
+                  type="text"
+                  maxLength={20}
+                  value={creatorName}
+                  onChange={(e) => setCreatorName(e.target.value)}
+                  placeholder="Ej. Carlos (o vacío = aleatorio)"
+                  className="w-full rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2 text-sm text-[#09090B] focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                />
+                <RandomNickButton
+                  currentValue={creatorName}
+                  onPick={setCreatorName}
+                  compact
+                />
+              </div>
             </div>
 
             <button
