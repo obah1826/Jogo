@@ -1,16 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
 import { BombaRoomError, createBombaRoom } from "@/lib/bombaServer";
+import { createPartyForNewRoom } from "@/lib/partyServer";
 
 export async function POST(request: NextRequest) {
   try {
     const body = (await request.json().catch(() => ({}))) as {
       name?: string;
     };
-    const result = createBombaRoom(body.name ?? "");
-    return NextResponse.json(result, {
-      status: 201,
-      headers: { "Cache-Control": "no-store" },
+    const hostName = body.name ?? "";
+    const result = createBombaRoom(hostName);
+    const partySession = createPartyForNewRoom({
+      gameId: "bomba",
+      roomCode: result.code,
+      route: `/games/bomba/${result.code}`,
+      storageKey: `jogo-bomba-player-${result.code}`,
+      playerToken: result.playerToken,
+      hostName,
     });
+    return NextResponse.json(
+      { ...result, partySession },
+      {
+        status: 201,
+        headers: { "Cache-Control": "no-store" },
+      }
+    );
   } catch (err) {
     if (err instanceof BombaRoomError) {
       return NextResponse.json({ error: err.message }, { status: err.status });

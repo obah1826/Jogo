@@ -32,6 +32,10 @@ import {
 import { CifraQuestion } from "@/lib/cifraTypes";
 import { playGlobalSound, triggerHaptic } from "@/lib/globalAudio";
 import { setClientStorageItem } from "@/lib/useImpostorSync";
+import {
+  AutoPartySessionPayload,
+  saveAutoPartySession,
+} from "@/lib/partyClientHelper";
 
 type HubTab = "solo" | "online";
 type SoloPhase = "setup" | "guessing" | "reveal" | "finished";
@@ -187,6 +191,7 @@ export default function CifraHubPage() {
       const data = (await res.json()) as {
         code?: string;
         playerToken?: string;
+        partySession?: AutoPartySessionPayload;
         error?: string;
       };
       if (!res.ok || !data.code || !data.playerToken) {
@@ -194,6 +199,7 @@ export default function CifraHubPage() {
         setIsCreating(false);
         return;
       }
+      saveAutoPartySession(data.partySession);
       setClientStorageItem(
         `jogo-cifra-player-${data.code}`,
         data.playerToken

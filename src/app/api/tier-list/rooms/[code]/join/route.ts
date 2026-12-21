@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { joinTierListRoom, TierListRoomError } from "@/lib/tierListServer";
+import { joinLinkedPartyForRoom } from "@/lib/partyServer";
 
 export async function POST(
   request: NextRequest,
@@ -12,11 +13,24 @@ export async function POST(
       playerToken?: string;
     };
 
-    const result = joinTierListRoom(code, body.name ?? "", body.playerToken);
-    return NextResponse.json(result, {
-      status: 200,
-      headers: { "Cache-Control": "no-store" },
+    const playerName = body.name ?? "";
+    const result = joinTierListRoom(code, playerName, body.playerToken);
+    const partySession = joinLinkedPartyForRoom({
+      gameId: "tier_list",
+      roomCode: result.code,
+      route: `/games/tier-list/${result.code}`,
+      storageKey: `jogo-tier-list-player-${result.code}`,
+      playerToken: result.playerToken,
+      playerName,
     });
+
+    return NextResponse.json(
+      { ...result, ...(partySession ? { partySession } : {}) },
+      {
+        status: 200,
+        headers: { "Cache-Control": "no-store" },
+      }
+    );
   } catch (err) {
     if (err instanceof TierListRoomError) {
       return NextResponse.json({ error: err.message }, { status: err.status });

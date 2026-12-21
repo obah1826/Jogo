@@ -29,6 +29,10 @@ import {
 import { BombaPace } from "@/lib/bombaTypes";
 import { playGlobalSound, triggerHaptic } from "@/lib/globalAudio";
 import { setClientStorageItem } from "@/lib/useImpostorSync";
+import {
+  AutoPartySessionPayload,
+  saveAutoPartySession,
+} from "@/lib/partyClientHelper";
 
 interface LocalPlayer {
   id: string;
@@ -338,12 +342,14 @@ export default function BombaHubPage() {
       const data = (await res.json()) as {
         code?: string;
         playerToken?: string;
+        partySession?: AutoPartySessionPayload;
         error?: string;
       };
       if (!res.ok || !data.code || !data.playerToken) {
         throw new Error(data.error || "No se pudo crear la sala.");
       }
       playGlobalSound("tap");
+      saveAutoPartySession(data.partySession);
       setClientStorageItem(`jogo-bomba-player-${data.code}`, data.playerToken);
       router.push(`/games/bomba/${data.code}`);
     } catch (err) {

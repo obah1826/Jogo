@@ -50,6 +50,10 @@ import {
   useClientStorageItem,
   useSseRoomSync,
 } from "@/lib/useImpostorSync";
+import {
+  AutoPartySessionPayload,
+  saveAutoPartySession,
+} from "@/lib/partyClientHelper";
 
 const FREE_CHIPS_MAX = 2;
 
@@ -268,6 +272,7 @@ function CifraRoomContent() {
       });
       const data = (await res.json()) as {
         playerToken?: string;
+        partySession?: AutoPartySessionPayload;
         error?: string;
       };
       if (!res.ok || !data.playerToken) {
@@ -275,6 +280,7 @@ function CifraRoomContent() {
         setIsJoining(false);
         return;
       }
+      saveAutoPartySession(data.partySession);
       setClientStorageItem(storageKey, data.playerToken);
       playGlobalSound("success");
     } catch {

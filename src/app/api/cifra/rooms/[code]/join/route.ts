@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { CifraRoomError, joinCifraRoom } from "@/lib/cifraServer";
+import { joinLinkedPartyForRoom } from "@/lib/partyServer";
 
 export async function POST(
   request: NextRequest,
@@ -12,11 +13,24 @@ export async function POST(
       playerToken?: string;
     };
 
-    const result = joinCifraRoom(code, body.name ?? "", body.playerToken);
-    return NextResponse.json(result, {
-      status: 200,
-      headers: { "Cache-Control": "no-store" },
+    const playerName = body.name ?? "";
+    const result = joinCifraRoom(code, playerName, body.playerToken);
+    const partySession = joinLinkedPartyForRoom({
+      gameId: "cifra",
+      roomCode: result.code,
+      route: `/games/cifra/${result.code}`,
+      storageKey: `jogo-cifra-player-${result.code}`,
+      playerToken: result.playerToken,
+      playerName,
     });
+
+    return NextResponse.json(
+      { ...result, ...(partySession ? { partySession } : {}) },
+      {
+        status: 200,
+        headers: { "Cache-Control": "no-store" },
+      }
+    );
   } catch (err) {
     if (err instanceof CifraRoomError) {
       return NextResponse.json({ error: err.message }, { status: err.status });

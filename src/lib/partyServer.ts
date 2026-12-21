@@ -499,6 +499,125 @@ export function attachPartyForStandaloneRoom(
   };
 }
 
+export function createPartyForNewRoom(params: {
+  gameId: PartyGameId;
+  roomCode: string;
+  route: string;
+  storageKey: string;
+  playerToken: string;
+  hostName: string;
+}): { code: string; memberToken: string; launchId: string } {
+  cleanupExpiredParties();
+  const meta = getPartyGameMeta(params.gameId);
+  const cleanName =
+    params.hostName.trim().replace(/\s+/g, " ").slice(0, 20) || "Anfitrión";
+  const partyCode = !parties.has(params.roomCode)
+    ? params.roomCode
+    : generateCode();
+  const now = Date.now();
+  const leaderId = crypto.randomUUID();
+  const memberToken = generateToken();
+  const launchId = `room-${params.gameId}-${params.roomCode}`;
+
+  const leader: ServerPartyMember = {
+    id: leaderId,
+    token: memberToken,
+    name: cleanName,
+    isLeader: true,
+    joinedAt: now,
+  };
+
+  const assignments = new Map<string, PartyLaunchAssignment>();
+  assignments.set(leaderId, {
+    gameId: params.gameId,
+    gameTitle: meta.title,
+    roomCode: params.roomCode,
+    route: params.route,
+    storageKey: params.storageKey,
+    token: params.playerToken,
+  });
+
+  const party: ServerParty = {
+    code: partyCode,
+    leaderId,
+    members: [leader],
+    activeLaunch: {
+      launchId,
+      gameId: params.gameId,
+      gameTitle: meta.title,
+      roomCode: params.roomCode,
+      launchedAt: now,
+      participantIds: [leaderId],
+    },
+    assignments,
+    scores: new Map(),
+    scoredMatchKeys: new Set(),
+    matchesCompleted: 0,
+    matchHistory: [],
+    reconfigRequired: false,
+    notice: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  disbandedParties.delete(partyCode);
+  parties.set(partyCode, party);
+  roomToParty.set(`${params.gameId}:${params.roomCode}`, partyCode);
+  return { code: partyCode, memberToken, launchId };
+}
+
+export function joinLinkedPartyForRoom(params: {
+  gameId: PartyGameId;
+  roomCode: string;
+  route: string;
+  storageKey: string;
+  playerToken: string;
+  playerName: string;
+}): { code: string; memberToken: string; launchId: string } | null {
+  const partyCode = roomToParty.get(`${params.gameId}:${params.roomCode}`);
+  if (!partyCode) return null;
+  const party = parties.get(partyCode);
+  if (!party) return null;
+
+  const meta = getPartyGameMeta(params.gameId);
+  const cleanName =
+    params.playerName.trim().replace(/\s+/g, " ").slice(0, 20) || "Jugador";
+
+  let member = party.members.find(
+    (m) => m.name.toLowerCase() === cleanName.toLowerCase()
+  );
+  if (!member) {
+    if (party.members.length >= MAX_MEMBERS) return null;
+    member = {
+      id: crypto.randomUUID(),
+      token: generateToken(),
+      name: cleanName,
+      isLeader: false,
+      joinedAt: Date.now(),
+    };
+    party.members.push(member);
+  }
+
+  const launchId =
+    party.activeLaunch?.launchId ?? `room-${params.gameId}-${params.roomCode}`;
+  if (party.activeLaunch && !party.activeLaunch.participantIds.includes(member.id)) {
+    party.activeLaunch.participantIds.push(member.id);
+  }
+
+  party.assignments.set(member.id, {
+    gameId: params.gameId,
+    gameTitle: meta.title,
+    roomCode: params.roomCode,
+    route: params.route,
+    storageKey: params.storageKey,
+    token: params.playerToken,
+  });
+
+  party.notice = `${member.name} se unió a la party.`;
+  notifyParty(party);
+  return { code: party.code, memberToken: member.token, launchId };
+}
+
 export function getPartyView(rawCode: string, token: string): PartyView {
   const code = normalizePartyCode(rawCode);
   if (disbandedParties.has(code)) {

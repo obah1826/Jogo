@@ -23,6 +23,10 @@ import { TierListBoard } from "@/components/tier-list/TierListBoard";
 import { TIER_RANKS, TierListItem, TierRank } from "@/lib/tierListTypes";
 import { ImpostorWordItem } from "@/lib/impostorTypes";
 import { setClientStorageItem } from "@/lib/useImpostorSync";
+import {
+  AutoPartySessionPayload,
+  saveAutoPartySession,
+} from "@/lib/partyClientHelper";
 import { playGlobalSound } from "@/lib/globalAudio";
 
 type HubTab = "solo" | "online";
@@ -197,6 +201,7 @@ export default function TierListHubPage() {
       const data = (await res.json()) as {
         code?: string;
         playerToken?: string;
+        partySession?: AutoPartySessionPayload;
         error?: string;
       };
       if (!res.ok || !data.code || !data.playerToken) {
@@ -204,6 +209,7 @@ export default function TierListHubPage() {
       }
 
       playGlobalSound("tap");
+      saveAutoPartySession(data.partySession);
       setClientStorageItem(
         `jogo-tier-list-player-${data.code}`,
         data.playerToken
