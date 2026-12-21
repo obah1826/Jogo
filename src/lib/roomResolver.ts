@@ -21,6 +21,7 @@ export interface JoinedRoomRedirect {
   storageKey: string;
   token: string;
   linkedPartyCode?: string;
+  existingPlayerNames: string[];
 }
 
 export interface RoomLookupResult {
@@ -201,6 +202,15 @@ export function resolveAndJoinAnyGameRoom(
     const map = getGlobalMap(desc.storeKey);
     if (!map?.has(code)) continue;
 
+    const roomObj = map.get(code) as
+      | { players?: Array<{ name?: string }> }
+      | undefined;
+    const existingPlayerNames = Array.isArray(roomObj?.players)
+      ? roomObj.players
+          .map((p) => (typeof p?.name === "string" ? p.name.trim() : ""))
+          .filter(Boolean)
+      : [];
+
     const joined = desc.join(code, playerName);
     const linkedPartyCode = roomToParty?.get(`${desc.gameId}:${code}`);
     return {
@@ -211,6 +221,7 @@ export function resolveAndJoinAnyGameRoom(
       storageKey: desc.storageKeyFor(code),
       token: joined.playerToken,
       linkedPartyCode,
+      existingPlayerNames,
     };
   }
 

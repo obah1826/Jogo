@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { joinParty, PartyError } from "@/lib/partyServer";
+import {
+  attachPartyForStandaloneRoom,
+  joinParty,
+  PartyError,
+} from "@/lib/partyServer";
 import { resolveAndJoinAnyGameRoom } from "@/lib/roomResolver";
 
 export async function POST(
@@ -26,24 +30,13 @@ export async function POST(
         try {
           const joinedRoom = resolveAndJoinAnyGameRoom(code, playerName);
           if (joinedRoom) {
-            // If this room already belongs to a Party, join the Party too so they stay grouped!
-            if (joinedRoom.linkedPartyCode) {
-              try {
-                const partyJoin = joinParty(
-                  joinedRoom.linkedPartyCode,
-                  playerName,
-                  body.memberToken
-                );
-                return NextResponse.json(
-                  { ...partyJoin, joinedRoom },
-                  { status: 200, headers: { "Cache-Control": "no-store" } }
-                );
-              } catch {
-                // Fall back to standalone room join
-              }
-            }
+            // Always return a valid { memberToken, view, joinedRoom } so both new and cached clients redirect seamlessly!
+            const attached = attachPartyForStandaloneRoom(
+              joinedRoom,
+              playerName
+            );
             return NextResponse.json(
-              { joinedRoom },
+              { ...attached, joinedRoom },
               { status: 200, headers: { "Cache-Control": "no-store" } }
             );
           }

@@ -518,6 +518,17 @@ export function PartyProvider({ children }: { children: ReactNode }) {
       // If the code belonged to a standalone (or party-linked) game room, jump straight into it
       if (data.joinedRoom) {
         if (data.memberToken && data.view) {
+          if (data.view.activeLaunch) {
+            lastHandledLaunchRef.current = data.view.activeLaunch.launchId;
+            try {
+              sessionStorage.setItem(
+                `jogo-party-handled-${data.view.code}`,
+                data.view.activeLaunch.launchId
+              );
+            } catch {
+              // Ignore storage errors
+            }
+          }
           setClientStorageItem(
             PARTY_SESSION_KEY,
             JSON.stringify({

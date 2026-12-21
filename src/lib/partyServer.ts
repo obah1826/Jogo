@@ -26,7 +26,10 @@ import { createSubastaRoom, joinSubastaRoom } from "./subastaServer";
 import { createTierListRoom, joinTierListRoom } from "./tierListServer";
 import { createBombaRoom, joinBombaRoom } from "./bombaServer";
 import { createCifraRoom, joinCifraRoom } from "./cifraServer";
-import { resolveAndJoinAnyGameRoom } from "./roomResolver";
+import {
+  JoinedRoomRedirect,
+  resolveAndJoinAnyGameRoom,
+} from "./roomResolver";
 import { createWavelengthRoom, joinWavelengthRoom } from "./wavelengthServer";
 
 interface ServerPartyMember {
@@ -395,6 +398,103 @@ export function joinParty(
 
   return {
     memberToken: token,
+    view: buildPartyView(party, member),
+  };
+}
+
+export function attachPartyForStandaloneRoom(
+  joinedRoom: JoinedRoomRedirect,
+  rawName: string
+): { memberToken: string; view: PartyView } {
+  cleanupExpiredParties();
+  const cleanName = rawName.trim().replace(/\s+/g, " ").slice(0, 20) || "Jugador";
+  const partyCode = joinedRoom.linkedPartyCode ?? joinedRoom.roomCode;
+  const now = Date.now();
+
+  let party = parties.get(partyCode);
+  if (!party) {
+    const existingMembers: ServerPartyMember[] = joinedRoom.existingPlayerNames
+      .filter((n) => n.toLowerCase() !== cleanName.toLowerCase())
+      .map((n, idx) => ({
+        id: crypto.randomUUID(),
+        token: generateToken(),
+        name: n,
+        isLeader: idx === 0,
+        joinedAt: now,
+      }));
+
+    party = {
+      code: partyCode,
+      leaderId: existingMembers[0]?.id ?? "",
+      members: existingMembers,
+      activeLaunch: {
+        launchId: `room-${joinedRoom.gameId}-${joinedRoom.roomCode}`,
+        gameId: joinedRoom.gameId,
+        gameTitle: joinedRoom.gameTitle,
+        roomCode: joinedRoom.roomCode,
+        launchedAt: now,
+        participantIds: existingMembers.map((m) => m.id),
+      },
+      assignments: new Map(),
+      scores: new Map(),
+      scoredMatchKeys: new Set(),
+      matchesCompleted: 0,
+      matchHistory: [],
+      reconfigRequired: false,
+      notice: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    disbandedParties.delete(partyCode);
+    parties.set(partyCode, party);
+    roomToParty.set(`${joinedRoom.gameId}:${joinedRoom.roomCode}`, partyCode);
+  }
+
+  let member = party.members.find(
+    (m) => m.name.toLowerCase() === cleanName.toLowerCase()
+  );
+  if (!member) {
+    member = {
+      id: crypto.randomUUID(),
+      token: generateToken(),
+      name: cleanName,
+      isLeader: party.members.length === 0,
+      joinedAt: now,
+    };
+    party.members.push(member);
+    if (!party.leaderId) {
+      party.leaderId = member.id;
+    }
+  }
+
+  if (!party.activeLaunch) {
+    party.activeLaunch = {
+      launchId: `room-${joinedRoom.gameId}-${joinedRoom.roomCode}`,
+      gameId: joinedRoom.gameId,
+      gameTitle: joinedRoom.gameTitle,
+      roomCode: joinedRoom.roomCode,
+      launchedAt: now,
+      participantIds: party.members.map((m) => m.id),
+    };
+  } else if (!party.activeLaunch.participantIds.includes(member.id)) {
+    party.activeLaunch.participantIds.push(member.id);
+  }
+
+  party.assignments.set(member.id, {
+    gameId: joinedRoom.gameId,
+    gameTitle: joinedRoom.gameTitle,
+    roomCode: joinedRoom.roomCode,
+    route: joinedRoom.route,
+    storageKey: joinedRoom.storageKey,
+    token: joinedRoom.token,
+  });
+
+  party.notice = `${member.name} se unió a ${joinedRoom.gameTitle} (${joinedRoom.roomCode}).`;
+  notifyParty(party);
+
+  return {
+    memberToken: member.token,
     view: buildPartyView(party, member),
   };
 }
