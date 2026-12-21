@@ -833,7 +833,7 @@ export function PartyProvider({ children }: { children: ReactNode }) {
                           autoFocus
                           value={joinName}
                           onChange={(e) => setJoinName(e.target.value)}
-                          placeholder="Ej. Sofia (o déjalo vacío)"
+                          placeholder="Ej. Juanito 6 Brazos (o vacío)"
                           className="w-full rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2.5 text-sm text-[#09090B] focus:border-[#2563EB] focus:bg-white focus:outline-none"
                         />
                         <RandomNickButton

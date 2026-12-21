@@ -1,4 +1,5 @@
 export const RANDOM_NICKS: string[] = [
+  "Juanito 6 Brazos",
   "Don Ramón",
   "Goku Calvo",
   "El Bicho",

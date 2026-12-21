@@ -449,7 +449,7 @@ function CifraRoomContent() {
                 maxLength={20}
                 value={nickname}
                 onChange={(e) => setNickname(e.target.value)}
-                placeholder="Ej. Valentina (o vacío = aleatorio)"
+                placeholder="Ej. Juanito 6 Brazos (o vacío = aleatorio)"
                 autoFocus
                 className="w-full rounded-lg border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-[#09090B] outline-none focus:border-[#2563EB]"
               />
