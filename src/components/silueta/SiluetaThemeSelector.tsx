@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Loader2, Plus, Search, Shuffle, Sparkles, X } from "lucide-react";
+import { CategoryPicker } from "@/components/themes/CategoryPicker";
 import {
   DraftItem,
   fetchDraftPool,
@@ -369,26 +370,26 @@ export function SiluetaThemeSelector({
         </div>
       </div>
 
-      {/* Category tabs */}
-      <div className="mt-4 flex flex-wrap gap-1.5">
-        {categories.map((cat) => {
-          const active = cat.id === activeCategory;
-          return (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => handleCategoryChange(cat.id)}
-              className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                active
-                  ? "border-[#18181B] bg-[#18181B] text-white"
-                  : "border-zinc-200 bg-white text-[#71717A] hover:border-zinc-300 hover:text-[#09090B]"
-              }`}
-            >
-              {cat.label}
-            </button>
+      {/* Category selector */}
+      <CategoryPicker
+        className="mt-4"
+        options={categories.map((cat) => {
+          const validSubs = cat.subThemes.filter(
+            (s) => s.hasRealImages !== false && !SVG_ONLY_SUBTHEMES.has(s.id)
           );
+          const selectedCount = validSubs.filter((s) =>
+            selectedSubThemes.includes(s.id)
+          ).length;
+          return {
+            id: cat.id,
+            label: cat.label,
+            count: validSubs.length,
+            selectedCount,
+          };
         })}
-      </div>
+        activeId={activeCategory}
+        onSelect={(id) => handleCategoryChange(id as ThemeCategoryId)}
+      />
 
       {/* Search filter + live online search */}
       <div className="relative mt-3">

@@ -2,7 +2,7 @@ import { DraftItem, ThemeCategoryId } from "@/services/themes";
 import { shuffleArray } from "@/services/themes/http";
 
 export type PoolSize = 8 | 16 | 32;
-export type PlayerCount = 2 | 3 | 4;
+export type PlayerCount = 1 | 2 | 3 | 4;
 export type TableCardCount = 2 | 3 | 4;
 export type GameMode = "draft" | "bracket";
 export type DraftOrderMode = "snake" | "alternating";

@@ -39,14 +39,16 @@ import {
 } from "@/lib/torneosEngine";
 import { useTorneosStore } from "@/store/torneosStore";
 import { useParty } from "@/components/party/PartyProvider";
+import { CategoryPicker } from "@/components/themes/CategoryPicker";
 
 const POOL_SIZES: PoolSize[] = [8, 16, 32];
-const PLAYER_COUNTS: PlayerCount[] = [2, 3, 4];
+const PLAYER_COUNTS: PlayerCount[] = [1, 2, 3, 4];
 const TABLE_CARD_COUNTS: TableCardCount[] = [2, 3, 4];
 
 export function LobbySetup() {
   const {
     activeCategory,
+    subThemesByCategory,
     selectedSubThemes,
     extraItemsByCategory,
     customText,
@@ -337,26 +339,27 @@ export function LobbySetup() {
               </button>
             </div>
 
-            {/* Category Tabs (touch-friendly horizontal scroll on mobile) */}
-            <div className="minimal-scroll mt-4 flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible">
-              {THEME_CATEGORIES.map((cat) => {
-                const isActive = cat.id === activeCategory;
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => handleSelectCategory(cat.id)}
-                    className={`shrink-0 rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors ${
-                      isActive
-                        ? "border-[#18181B] bg-[#18181B] text-white"
-                        : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50"
-                    }`}
-                  >
-                    {cat.label}
-                  </button>
-                );
+            {/* Category selector (clean aligned grid) */}
+            <CategoryPicker
+              className="mt-4"
+              options={THEME_CATEGORIES.map((cat) => {
+                const subCount = (subThemesByCategory?.[cat.id] ?? []).length;
+                const extraCount = (extraItemsByCategory?.[cat.id] ?? []).length;
+                return {
+                  id: cat.id,
+                  label: cat.label,
+                  count:
+                    cat.id === "custom" ? undefined : cat.subThemes.length,
+                  selectedCount: subCount + extraCount,
+                };
               })}
-            </div>
+              activeId={activeCategory}
+              onSelect={(id) =>
+                handleSelectCategory(
+                  id as (typeof THEME_CATEGORIES)[number]["id"]
+                )
+              }
+            />
 
             {/* Custom Mode vs Dual-Panel Catalog */}
             {activeCategory === "custom" ? (
@@ -870,13 +873,13 @@ export function LobbySetup() {
                     {
                       id: "draft" as GameMode,
                       title: "Draft de Ligas por Turnos",
-                      desc: `Cada jugador arma su alineación eligiendo 1 de ${tableCardCount} cartas.`,
+                      desc: `1 a 4 jugadores · Arma tu alineación eligiendo 1 de ${tableCardCount} cartas.`,
                       icon: Sparkles,
                     },
                     {
                       id: "bracket" as GameMode,
                       title: "Torneo Directo (Bracket)",
-                      desc: "Llaves 1v1 de eliminación directa hasta la final.",
+                      desc: "Solo o en grupo · Llaves 1v1 de eliminación directa hasta la final.",
                       icon: Trophy,
                     },
                   ] as const
@@ -925,22 +928,28 @@ export function LobbySetup() {
                     <Users className="h-3.5 w-3.5" />
                     <span>Jugadores</span>
                   </label>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setDraftOrderMode(
-                        draftOrderMode === "snake" ? "alternating" : "snake"
-                      )
-                    }
-                    className="text-xs font-semibold text-[#09090B] underline decoration-zinc-300 underline-offset-2 hover:text-[#2563EB]"
-                  >
-                    {draftOrderMode === "snake"
-                      ? "Serpiente (1-2-2-1)"
-                      : "Alternado (1-2-1-2)"}
-                  </button>
+                  {playerCount > 1 ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDraftOrderMode(
+                          draftOrderMode === "snake" ? "alternating" : "snake"
+                        )
+                      }
+                      className="text-xs font-semibold text-[#09090B] underline decoration-zinc-300 underline-offset-2 hover:text-[#2563EB]"
+                    >
+                      {draftOrderMode === "snake"
+                        ? "Serpiente (1-2-2-1)"
+                        : "Alternado (1-2-1-2)"}
+                    </button>
+                  ) : (
+                    <span className="rounded bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-[#2563EB]">
+                      Modo Solo
+                    </span>
+                  )}
                 </div>
 
-                <div className="mt-2 grid grid-cols-3 gap-2 rounded-lg bg-[#F4F4F5] p-1">
+                <div className="mt-2 grid grid-cols-4 gap-1.5 rounded-lg bg-[#F4F4F5] p-1">
                   {PLAYER_COUNTS.map((count) => {
                     const active = playerCount === count;
                     return (
@@ -954,13 +963,17 @@ export function LobbySetup() {
                             : "text-[#71717A] hover:text-[#09090B]"
                         }`}
                       >
-                        {count}
+                        {count === 1 ? "1 · Solo" : count}
                       </button>
                     );
                   })}
                 </div>
 
-                <div className="mt-3 grid grid-cols-2 gap-2">
+                <div
+                  className={`mt-3 grid gap-2 ${
+                    playerCount === 1 ? "grid-cols-1" : "grid-cols-2"
+                  }`}
+                >
                   {Array.from({ length: playerCount }, (_, idx) => (
                     <input
                       key={idx}
@@ -968,7 +981,9 @@ export function LobbySetup() {
                       maxLength={22}
                       value={playerNames[idx] ?? ""}
                       onChange={(e) => setPlayerName(idx, e.target.value)}
-                      placeholder={`Jugador ${idx + 1}`}
+                      placeholder={
+                        playerCount === 1 ? "Tu nombre (opcional)" : `Jugador ${idx + 1}`
+                      }
                       className="rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2 text-sm text-[#09090B] placeholder:text-zinc-400 focus:border-[#2563EB] focus:bg-white focus:outline-none"
                     />
                   ))}

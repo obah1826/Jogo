@@ -21,6 +21,7 @@ export function LeagueComparison() {
 
   if (players.length === 0) return null;
 
+  const isSolo = players.length === 1;
   const totalSlots = Math.max(...players.map((p) => p.picks.length));
 
   const scoreByPlayer = players.map((_, pIdx) =>
@@ -44,7 +45,7 @@ export function LeagueComparison() {
           <div className="flex flex-wrap items-center gap-2">
             <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2563EB]">
               <Swords className="h-3.5 w-3.5" />
-              <span>Comparación Cara a Cara</span>
+              <span>{isSolo ? "Alineación Ideal (Solo)" : "Comparación Cara a Cara"}</span>
             </div>
             {criteriaMode === "single" ? (
               <span className="rounded-md bg-[#F4F4F5] px-2 py-0.5 text-[11px] font-medium text-[#09090B]">
@@ -53,11 +54,12 @@ export function LeagueComparison() {
             ) : null}
           </div>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#09090B]">
-            Ligas Completas
+            {isSolo ? `Equipo de ${players[0].name}` : "Ligas Completas"}
           </h1>
           <p className="mt-1 text-xs text-[#71717A]">
-            Marca un ganador en cada posición o cruza todas las selecciones en
-            un Bracket Final de eliminación directa.
+            {isSolo
+              ? "Revisa tus selecciones y enfréntalas en un Bracket 1v1 para coronar a tu favorito definitivo."
+              : "Marca un ganador en cada posición o cruza todas las selecciones en un Bracket Final de eliminación directa."}
           </p>
         </div>
 
@@ -82,79 +84,85 @@ export function LeagueComparison() {
         </div>
       </div>
 
-      {/* Minimalist Scoreboard */}
-      <div className="mt-6 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-5">
-        <div className="mb-3 flex items-center justify-between text-xs text-[#71717A]">
-          <span className="font-semibold uppercase tracking-wider">
-            Marcador Duelo por Posición
-          </span>
-          <span>
-            {decidedCount} de {totalSlots} duelos votados
-          </span>
-        </div>
+      {/* Minimalist Scoreboard (only for 2+ players) */}
+      {!isSolo ? (
+        <div className="mt-6 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-5">
+          <div className="mb-3 flex items-center justify-between text-xs text-[#71717A]">
+            <span className="font-semibold uppercase tracking-wider">
+              Marcador Duelo por Posición
+            </span>
+            <span>
+              {decidedCount} de {totalSlots} duelos votados
+            </span>
+          </div>
 
-        <div
-          className={`grid grid-cols-2 gap-3 ${
-            players.length === 3
-              ? "sm:grid-cols-3"
-              : players.length === 4
-              ? "sm:grid-cols-4"
-              : "sm:grid-cols-2"
-          }`}
-        >
-          {players.map((player, idx) => {
-            const maxScore = Math.max(...scoreByPlayer);
-            const isLeading =
-              decidedCount > 0 &&
-              scoreByPlayer[idx] === maxScore &&
-              maxScore > 0;
+          <div
+            className={`grid grid-cols-2 gap-3 ${
+              players.length === 3
+                ? "sm:grid-cols-3"
+                : players.length === 4
+                ? "sm:grid-cols-4"
+                : "sm:grid-cols-2"
+            }`}
+          >
+            {players.map((player, idx) => {
+              const maxScore = Math.max(...scoreByPlayer);
+              const isLeading =
+                decidedCount > 0 &&
+                scoreByPlayer[idx] === maxScore &&
+                maxScore > 0;
 
-            return (
-              <div
-                key={player.id}
-                className={`flex items-center justify-between rounded-lg border px-4 py-3 ${
-                  isLeading
-                    ? "border-[#2563EB] bg-blue-50/40"
-                    : "border-zinc-200 bg-[#F8FAFC]"
-                }`}
-              >
-                <div className="min-w-0">
-                  <div className="truncate text-sm font-semibold text-[#09090B]">
-                    {player.name}
-                  </div>
-                  <div className="text-[11px] text-[#71717A]">
-                    {player.picks.length} selecciones
-                  </div>
-                </div>
-                <span
-                  className={`font-mono text-2xl font-bold ${
-                    isLeading ? "text-[#2563EB]" : "text-[#09090B]"
+              return (
+                <div
+                  key={player.id}
+                  className={`flex items-center justify-between rounded-lg border px-4 py-3 ${
+                    isLeading
+                      ? "border-[#2563EB] bg-blue-50/40"
+                      : "border-zinc-200 bg-[#F8FAFC]"
                   }`}
                 >
-                  {scoreByPlayer[idx]}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Position-by-Position Side-by-Side Comparison */}
-      <div className="mt-6 space-y-3">
-        {Array.from({ length: totalSlots }, (_, slotIdx) => {
-          const winnerPlayerIdx = positionWinners[slotIdx] ?? null;
-
-          return (
-            <div
-              key={slotIdx}
-              className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm"
-            >
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center rounded-md bg-[#F4F4F5] px-2.5 py-1 font-mono text-xs font-semibold text-[#09090B]">
-                    Pick #{slotIdx + 1}
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-semibold text-[#09090B]">
+                      {player.name}
+                    </div>
+                    <div className="text-[11px] text-[#71717A]">
+                      {player.picks.length} selecciones
+                    </div>
+                  </div>
+                  <span
+                    className={`font-mono text-2xl font-bold ${
+                      isLeading ? "text-[#2563EB]" : "text-[#09090B]"
+                    }`}
+                  >
+                    {scoreByPlayer[idx]}
                   </span>
-                  <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-[#2563EB]">
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Position-by-Position Side-by-Side Comparison (or clean Solo grid) */}
+      {isSolo ? (
+        <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {players[0].picks.map((pick, slotIdx) => (
+            <div
+              key={`${pick.id}-${slotIdx}`}
+              className="flex items-center gap-3.5 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-sm"
+            >
+              {showImages ? (
+                <ItemThumbnail
+                  item={pick}
+                  className="h-16 w-16 shrink-0 rounded-lg border border-zinc-200/80"
+                />
+              ) : null}
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="rounded bg-[#F4F4F5] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#09090B]">
+                    #{slotIdx + 1}
+                  </span>
+                  <span className="truncate rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-[#2563EB]">
                     {getCriterionForSlot(
                       criteriaMode,
                       singleCriterion,
@@ -163,79 +171,115 @@ export function LeagueComparison() {
                     )}
                   </span>
                 </div>
-                {winnerPlayerIdx !== null ? (
-                  <span className="text-xs font-medium text-[#2563EB]">
-                    Ganador: {players[winnerPlayerIdx]?.name}
-                  </span>
-                ) : (
-                  <span className="text-xs text-[#71717A]">
-                    Haz clic en una carta para marcar el ganador
-                  </span>
-                )}
-              </div>
-
-              <div
-                className={`grid grid-cols-1 gap-3 ${
-                  players.length === 2
-                    ? "md:grid-cols-2"
-                    : players.length === 3
-                    ? "md:grid-cols-3"
-                    : "md:grid-cols-2 lg:grid-cols-4"
-                }`}
-              >
-                {players.map((player, pIdx) => {
-                  const pick = player.picks[slotIdx];
-                  if (!pick) return null;
-                  const isWinner = winnerPlayerIdx === pIdx;
-
-                  return (
-                    <button
-                      key={`${player.id}-${pick.id}`}
-                      type="button"
-                      onClick={() => setPositionWinner(slotIdx, pIdx)}
-                      className={`group flex items-center gap-3.5 rounded-xl border p-3 text-left transition-all ${
-                        isWinner
-                          ? "border-[#2563EB] bg-blue-50/35 ring-1 ring-[#2563EB]"
-                          : "border-zinc-200 bg-white hover:border-zinc-400"
-                      }`}
-                    >
-                      {showImages ? (
-                        <ItemThumbnail
-                          item={pick}
-                          className="h-16 w-16 shrink-0 rounded-lg border border-zinc-200/80"
-                        />
-                      ) : null}
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="truncate text-[11px] font-medium text-[#71717A]">
-                            {player.name}
-                          </span>
-                          {isWinner ? (
-                            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#2563EB]" />
-                          ) : null}
-                        </div>
-                        <div className="mt-0.5 truncate text-sm font-semibold text-[#09090B]">
-                          {pick.name}
-                        </div>
-                        <div className="mt-1 flex items-center gap-1.5">
-                          <span className="inline-block truncate rounded bg-[#F4F4F5] px-1.5 py-0.5 text-[10px] font-medium text-[#71717A]">
-                            {pick.franchise}
-                          </span>
-                          {pick.subtitle ? (
-                            <span className="truncate text-[11px] text-zinc-400">
-                              {pick.subtitle}
-                            </span>
-                          ) : null}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
+                <div className="mt-1 truncate text-sm font-semibold text-[#09090B]">
+                  {pick.name}
+                </div>
+                <div className="mt-0.5 truncate text-[11px] text-[#71717A]">
+                  {pick.franchise}
+                  {pick.subtitle ? ` · ${pick.subtitle}` : ""}
+                </div>
               </div>
             </div>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      ) : (
+        <div className="mt-6 space-y-3">
+          {Array.from({ length: totalSlots }, (_, slotIdx) => {
+            const winnerPlayerIdx = positionWinners[slotIdx] ?? null;
+
+            return (
+              <div
+                key={slotIdx}
+                className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm"
+              >
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center rounded-md bg-[#F4F4F5] px-2.5 py-1 font-mono text-xs font-semibold text-[#09090B]">
+                      Pick #{slotIdx + 1}
+                    </span>
+                    <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-[#2563EB]">
+                      {getCriterionForSlot(
+                        criteriaMode,
+                        singleCriterion,
+                        slotCriteria,
+                        slotIdx
+                      )}
+                    </span>
+                  </div>
+                  {winnerPlayerIdx !== null ? (
+                    <span className="text-xs font-medium text-[#2563EB]">
+                      Ganador: {players[winnerPlayerIdx]?.name}
+                    </span>
+                  ) : (
+                    <span className="text-xs text-[#71717A]">
+                      Haz clic en una carta para marcar el ganador
+                    </span>
+                  )}
+                </div>
+
+                <div
+                  className={`grid grid-cols-1 gap-3 ${
+                    players.length === 2
+                      ? "md:grid-cols-2"
+                      : players.length === 3
+                      ? "md:grid-cols-3"
+                      : "md:grid-cols-2 lg:grid-cols-4"
+                  }`}
+                >
+                  {players.map((player, pIdx) => {
+                    const pick = player.picks[slotIdx];
+                    if (!pick) return null;
+                    const isWinner = winnerPlayerIdx === pIdx;
+
+                    return (
+                      <button
+                        key={`${player.id}-${pick.id}`}
+                        type="button"
+                        onClick={() => setPositionWinner(slotIdx, pIdx)}
+                        className={`group flex items-center gap-3.5 rounded-xl border p-3 text-left transition-all ${
+                          isWinner
+                            ? "border-[#2563EB] bg-blue-50/35 ring-1 ring-[#2563EB]"
+                            : "border-zinc-200 bg-white hover:border-zinc-400"
+                        }`}
+                      >
+                        {showImages ? (
+                          <ItemThumbnail
+                            item={pick}
+                            className="h-16 w-16 shrink-0 rounded-lg border border-zinc-200/80"
+                          />
+                        ) : null}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate text-[11px] font-medium text-[#71717A]">
+                              {player.name}
+                            </span>
+                            {isWinner ? (
+                              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#2563EB]" />
+                            ) : null}
+                          </div>
+                          <div className="mt-0.5 truncate text-sm font-semibold text-[#09090B]">
+                            {pick.name}
+                          </div>
+                          <div className="mt-1 flex items-center gap-1.5">
+                            <span className="inline-block truncate rounded bg-[#F4F4F5] px-1.5 py-0.5 text-[10px] font-medium text-[#71717A]">
+                              {pick.franchise}
+                            </span>
+                            {pick.subtitle ? (
+                              <span className="truncate text-[11px] text-zinc-400">
+                                {pick.subtitle}
+                              </span>
+                            ) : null}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </motion.div>
   );
 }

@@ -16,7 +16,9 @@ export type GameGuideId =
   | "bomba"
   | "blind_ranking"
   | "tier_list"
-  | "sincronia";
+  | "sincronia"
+  | "cifra"
+  | "ruleta_beber";
 
 interface GameGuideEntry {
   title: string;
@@ -153,6 +155,26 @@ const GAME_GUIDES: Record<GameGuideId, GameGuideEntry> = {
       "Lee el tema o carta actual sin coordinar en voz alta la respuesta exacta.",
       "Cada jugador envía su respuesta de forma simultánea.",
       "Mientras más jugadores coincidan en la misma respuesta, más puntos suman.",
+    ],
+  },
+  cifra: {
+    title: "Adivina la Cifra (Wits & Wagers)",
+    summary:
+      "Responde preguntas numéricas en secreto, ordena todas las estimaciones de menor a mayor y apuesta tus fichas al valor más cercano sin pasarse.",
+    steps: [
+      "Escribe tu mejor estimación numérica en secreto antes de que acabe el reloj.",
+      "Todas las cifras se ordenan en el tapete con cuotas de 2:1 (centro) a 5:1 (extremos) y 6:1 en «Menor que todas».",
+      "Coloca tus 2 fichas gratis por ronda (y opcionalmente fichas extra de tu puntuación) sobre las cifras que creas ganadoras.",
+    ],
+  },
+  ruleta_beber: {
+    title: "Ruleta de Beber",
+    summary:
+      "Gira la ruleta en una sola pantalla con 180 cartas curadas entre Verdades, Retos, Votaciones, Yo Nunca, Bombas con reloj y Maldiciones temporales.",
+    steps: [
+      "Agrega de 2 a 12 jugadores, elige los niveles de picante (1 a 3), las categorías y si prefieren Modo Sentados.",
+      "Gira la ruleta en cada turno: el juego reemplaza automáticamente el jugador en turno y un rival aleatorio.",
+      "Las Maldiciones quedan fijas en la barra superior descontando turnos automáticamente (incluyendo Doble o Nada y Juicio Final).",
     ],
   },
 };

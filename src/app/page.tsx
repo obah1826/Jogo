@@ -26,6 +26,7 @@ import {
   Trophy,
   Tv,
   Users,
+  Wine,
   Zap,
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
@@ -36,6 +37,7 @@ import { PartyGameId } from "@/lib/partyTypes";
 type LobbyModeTag = "1 Pantalla" | "TV + Celulares" | "Online";
 type LobbyFilterId =
   | "all"
+  | "1p"
   | "2p"
   | "group"
   | "local_screen"
@@ -61,12 +63,12 @@ const MINIGAMES: MinigameCard[] = [
     id: "torneos",
     title: "Torneos & Draft",
     description:
-      "Arma ligas por turnos con tus franquicias favoritas o compite en llaves de eliminación directa 1v1.",
+      "Arma tu alineación ideal o ligas por turnos con tus franquicias favoritas y compite en llaves de eliminación directa 1v1.",
     href: "/games/torneos",
     available: true,
-    playersLabel: "2 a 4 jugadores",
+    playersLabel: "1 a 4 jugadores · Solo o Grupo",
     modeTags: ["1 Pantalla"],
-    minPlayers: 2,
+    minPlayers: 1,
     maxPlayers: 4,
     icon: Trophy,
   },
@@ -215,12 +217,12 @@ const MINIGAMES: MinigameCard[] = [
     partyGameId: "tier_list",
     title: "Tier List Battles",
     description:
-      "Cada jugador clasifica personajes u objetos del tier S al D en secreto, defiende su tablero y vota por el mejor.",
+      "Clasifica personajes u objetos del tier S al D en solitario o en secreto con amigos, defiende tu tablero y vota por el mejor.",
     href: "/games/tier-list",
     available: true,
-    playersLabel: "2 a 8 jugadores · Salas con votación",
-    modeTags: ["Online", "TV + Celulares"],
-    minPlayers: 2,
+    playersLabel: "1 a 8 jugadores · Solo o Salas",
+    modeTags: ["1 Pantalla", "Online", "TV + Celulares"],
+    minPlayers: 1,
     maxPlayers: 8,
     icon: ListOrdered,
   },
@@ -229,12 +231,12 @@ const MINIGAMES: MinigameCard[] = [
     partyGameId: "bomba",
     title: "Bomba de Palabras",
     description:
-      "Di una palabra válida de la categoría y pasa la bomba antes de que la mecha oculta estalle. El último sobreviviente gana.",
+      "Di o escribe palabras válidas antes de que la mecha oculta estalle. Reta tu récord en solitario o pásala hasta el último sobreviviente.",
     href: "/games/bomba",
     available: true,
-    playersLabel: "2 a 10 jugadores · Pass & Play u Online",
+    playersLabel: "1 a 10 jugadores · Solo, Pass & Play u Online",
     modeTags: ["1 Pantalla", "Online"],
-    minPlayers: 2,
+    minPlayers: 1,
     maxPlayers: 10,
     icon: Flame,
   },
@@ -252,20 +254,36 @@ const MINIGAMES: MinigameCard[] = [
   },
   {
     id: "adivina-cifra",
+    partyGameId: "cifra",
     title: "Adivina la Cifra (Wits & Wagers)",
     description:
-      "Responde preguntas numéricas en secreto, ordena las estimaciones de menor a mayor y apuesta tus fichas al valor más cercano sin pasarse.",
-    available: false,
-    playersLabel: "3 a 10 jugadores · Apuestas con fichas",
-    modeTags: ["TV + Celulares", "Online"],
-    minPlayers: 3,
+      "Pon a prueba tu precisión numérica en solitario o juega en grupo apostando fichas al valor más cercano sin pasarse.",
+    href: "/games/cifra",
+    available: true,
+    playersLabel: "1 a 10 jugadores · Solo o Apuestas Online",
+    modeTags: ["1 Pantalla", "TV + Celulares", "Online"],
+    minPlayers: 1,
     maxPlayers: 10,
     icon: Hash,
+  },
+  {
+    id: "ruleta-beber",
+    title: "Ruleta de Beber",
+    description:
+      "180 cartas curadas entre Verdades, Retos, Votaciones, Yo Nunca, Bombas con reloj y Maldiciones temporales con 3 niveles de picante.",
+    href: "/games/ruleta-beber",
+    available: true,
+    playersLabel: "2 a 12 jugadores · Ruleta y Maldiciones",
+    modeTags: ["1 Pantalla"],
+    minPlayers: 2,
+    maxPlayers: 12,
+    icon: Wine,
   },
 ];
 
 const FILTER_CHIPS: Array<{ id: LobbyFilterId; label: string }> = [
   { id: "all", label: "Todos" },
+  { id: "1p", label: "1 Jugador (Solo)" },
   { id: "2p", label: "2 Jugadores" },
   { id: "group", label: "Grupo (3–12)" },
   { id: "local_screen", label: "1 Pantalla" },
@@ -298,6 +316,8 @@ export default function HomePage() {
       switch (activeFilter) {
         case "all":
           return true;
+        case "1p":
+          return game.minPlayers === 1;
         case "2p":
           return game.minPlayers <= 2 && game.maxPlayers >= 2;
         case "group":

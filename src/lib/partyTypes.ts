@@ -10,7 +10,8 @@ export type PartyGameId =
   | "subasta"
   | "sincronia"
   | "tier_list"
-  | "bomba";
+  | "bomba"
+  | "cifra";
 
 export interface PartyGameMeta {
   id: PartyGameId;
@@ -104,6 +105,13 @@ export const PARTY_GAMES: PartyGameMeta[] = [
     minPlayers: 2,
     maxPlayers: 10,
     playersHint: "2 a 10 jugadores · Contrareloj",
+  },
+  {
+    id: "cifra",
+    title: "Adivina la Cifra",
+    minPlayers: 2,
+    maxPlayers: 10,
+    playersHint: "2 a 10 jugadores · Apuestas con fichas",
   },
 ];
 

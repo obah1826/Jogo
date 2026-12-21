@@ -65,14 +65,20 @@ export function DraftBoard() {
               <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#71717A]">
                 <span>
                   Pick {currentTurnIndex + 1} de {totalPicks}
-                  {nextPlayer ? ` · Siguiente: ${nextPlayer.name}` : " · Último pick"}
+                  {players.length === 1
+                    ? " · Modo Solo"
+                    : nextPlayer
+                      ? ` · Siguiente: ${nextPlayer.name}`
+                      : " · Último pick"}
                 </span>
                 <span className="inline-flex items-center rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-[#2563EB]">
                   Criterio: {currentCriterion}
                 </span>
               </div>
               <h1 className="text-lg font-bold tracking-tight text-[#09090B] sm:text-xl">
-                Turno de {activePlayer.name} — Elige 1 para tu Liga
+                {players.length === 1
+                  ? `${activePlayer.name} — Elige 1 para tu alineación ideal`
+                  : `Turno de ${activePlayer.name} — Elige 1 para tu Liga`}
               </h1>
             </div>
           </div>

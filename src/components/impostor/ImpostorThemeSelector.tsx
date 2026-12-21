@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Loader2, Search, Shuffle, Sparkles, X } from "lucide-react";
+import { CategoryPicker } from "@/components/themes/CategoryPicker";
 import {
   fetchDraftPool,
   getCategoryById,
@@ -350,30 +351,39 @@ export function ImpostorThemeSelector({
         </div>
       </div>
 
-      {/* Category tabs */}
-      <div className="mt-4 flex flex-wrap gap-1.5">
-        {tabs.map((tab) => {
-          const active = tab.id === activeCategory;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => {
-                setActiveCategory(tab.id);
-                setSearchQuery("");
-                setPoolError(null);
-              }}
-              className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                active
-                  ? "border-[#18181B] bg-[#18181B] text-white"
-                  : "border-zinc-200 bg-white text-[#71717A] hover:border-zinc-300 hover:text-[#09090B]"
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
+      {/* Category selector */}
+      <CategoryPicker
+        className="mt-4"
+        options={tabs.map((tab) => {
+          const packCount =
+            tab.id === "mimicry"
+              ? CHARADAS_MIMICRY_PACKS.length
+              : tab.id === "custom"
+                ? undefined
+                : getCategoryById(tab.id).subThemes.length;
+          const subIds =
+            tab.id === "mimicry"
+              ? CHARADAS_MIMICRY_PACKS.map((p) => p.id)
+              : tab.id === "custom"
+                ? []
+                : getCategoryById(tab.id).subThemes.map((s) => s.id);
+          const selectedCount = subIds.filter((id) =>
+            selectedSubThemes.includes(id)
+          ).length;
+          return {
+            id: tab.id,
+            label: tab.label,
+            count: packCount,
+            selectedCount,
+          };
         })}
-      </div>
+        activeId={activeCategory}
+        onSelect={(id) => {
+          setActiveCategory(id as SelectorTabId);
+          setSearchQuery("");
+          setPoolError(null);
+        }}
+      />
 
       {/* Selected chips */}
       {activeCategory !== "custom" && selectedSubThemes.length > 0 ? (

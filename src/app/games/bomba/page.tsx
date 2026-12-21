@@ -11,9 +11,11 @@ import {
   Play,
   Plus,
   RotateCcw,
+  Send,
   Shuffle,
   Trash2,
   Trophy,
+  User,
   Users,
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
@@ -58,10 +60,17 @@ export default function BombaHubPage() {
   const router = useRouter();
 
   // Pass & Play 1-Screen config (clean on mount & unmount)
+  const [localMode, setLocalMode] = useState<"solo" | "group">("group");
   const [playerInputs, setPlayerInputs] = useState<string[]>(["", ""]);
   const [livesPerPlayer, setLivesPerPlayer] = useState<1 | 3>(3);
   const [pace, setPace] = useState<BombaPace>("normal");
   const [selectedPackIds, setSelectedPackIds] = useState<string[]>([]);
+
+  // Solo Contrarreloj state
+  const [soloWords, setSoloWords] = useState<string[]>([]);
+  const [soloDraft, setSoloDraft] = useState("");
+  const [soloWordError, setSoloWordError] = useState<string | null>(null);
+  const [soloBestScore, setSoloBestScore] = useState(0);
 
   // Local Pass & Play session state
   const [localPhase, setLocalPhase] = useState<
@@ -208,6 +217,23 @@ export default function BombaHubPage() {
       return;
     }
 
+    if (localMode === "solo") {
+      const soloPlayer: LocalPlayer[] = [
+        { id: "solo", name: "Solo", lives: 1, passes: 0 },
+      ];
+      const deck = shufflePrompts(availablePrompts);
+      playGlobalSound("tap");
+      playersRef.current = soloPlayer;
+      setLocalPlayers(soloPlayer);
+      setPromptDeck(deck);
+      setRoundNumber(1);
+      setSoloWords([]);
+      setSoloDraft("");
+      setSoloWordError(null);
+      launchFuseRound(soloPlayer, deck, 0);
+      return;
+    }
+
     const cleanedNames = playerInputs.map(
       (n, idx) => n.trim().slice(0, 20) || `Jugador ${idx + 1}`
     );
@@ -230,6 +256,36 @@ export default function BombaHubPage() {
     setPromptDeck(deck);
     setRoundNumber(1);
     launchFuseRound(initialized, deck, 0);
+  };
+
+  const handleSoloWordSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (localPhase !== "active") return;
+    const clean = soloDraft.trim();
+    if (!clean) return;
+    const normalized = clean
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+    const duplicate = soloWords.some(
+      (w) =>
+        w
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "") === normalized
+    );
+    if (duplicate) {
+      setSoloWordError("Ya usaste esa palabra en esta ronda.");
+      playGlobalSound("error");
+      return;
+    }
+    setSoloWordError(null);
+    const nextWords = [clean, ...soloWords];
+    setSoloWords(nextWords);
+    setSoloBestScore((best) => Math.max(best, nextWords.length));
+    setSoloDraft("");
+    playGlobalSound("tap");
+    triggerHaptic(15);
   };
 
   const handlePassLocalBomb = () => {
@@ -311,6 +367,7 @@ export default function BombaHubPage() {
   };
 
   if (localPhase !== "setup") {
+    const isSoloSession = localMode === "solo";
     const holder = localPlayers[holderIdx] ?? localPlayers[0];
     const currentPrompt = promptDeck[promptIdx] ?? "Palabra libre";
     const winner =
@@ -319,53 +376,63 @@ export default function BombaHubPage() {
     return (
       <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
         <TopNav
-          title="Bomba de Palabras · 1 Pantalla"
+          title={
+            isSoloSession
+              ? "Bomba de Palabras · Modo Solo"
+              : "Bomba de Palabras · 1 Pantalla"
+          }
           showBackToLobby
           onResetGame={handleResetLocal}
           resetLabel="Configurar"
         />
 
         <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 py-8 sm:px-6">
-          {/* Player Hearts */}
-          <div className="mb-5 flex flex-wrap justify-center gap-2">
-            {localPlayers.map((p, idx) => {
-              const isCurrent = localPhase === "active" && idx === holderIdx;
-              const isOut = p.lives <= 0;
-              return (
-                <div
-                  key={p.id}
-                  className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
-                    isOut
-                      ? "border-zinc-200 bg-zinc-100 text-zinc-400 line-through"
-                      : isCurrent
-                        ? "border-[#18181B] bg-[#18181B] text-white"
-                        : "border-zinc-200 bg-white text-[#09090B]"
-                  }`}
-                >
-                  <span>{p.name}</span>
-                  <span className="inline-flex items-center gap-0.5">
-                    {Array.from({ length: livesPerPlayer }).map((_, h) => (
-                      <Heart
-                        key={h}
-                        className={`h-3 w-3 ${
-                          h < p.lives
-                            ? isCurrent
-                              ? "fill-red-400 text-red-400"
-                              : "fill-red-500 text-red-500"
-                            : "text-zinc-300"
-                        }`}
-                      />
-                    ))}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+          {/* Player Hearts (Group mode only) */}
+          {!isSoloSession && (
+            <div className="mb-5 flex flex-wrap justify-center gap-2">
+              {localPlayers.map((p, idx) => {
+                const isCurrent = localPhase === "active" && idx === holderIdx;
+                const isOut = p.lives <= 0;
+                return (
+                  <div
+                    key={p.id}
+                    className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                      isOut
+                        ? "border-zinc-200 bg-zinc-100 text-zinc-400 line-through"
+                        : isCurrent
+                          ? "border-[#18181B] bg-[#18181B] text-white"
+                          : "border-zinc-200 bg-white text-[#09090B]"
+                    }`}
+                  >
+                    <span>{p.name}</span>
+                    <span className="inline-flex items-center gap-0.5">
+                      {Array.from({ length: livesPerPlayer }).map((_, h) => (
+                        <Heart
+                          key={h}
+                          className={`h-3 w-3 ${
+                            h < p.lives
+                              ? isCurrent
+                                ? "fill-red-400 text-red-400"
+                                : "fill-red-500 text-red-500"
+                              : "text-zinc-300"
+                          }`}
+                        />
+                      ))}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
           {localPhase === "active" ? (
             <div className="rounded-2xl border border-zinc-200 bg-white p-6 text-center shadow-sm sm:p-8">
               <div className="flex items-center justify-between text-xs font-medium text-[#71717A]">
-                <span>Ronda {roundNumber}</span>
+                <span>
+                  {isSoloSession
+                    ? `Palabras: ${soloWords.length} · Récord: ${soloBestScore}`
+                    : `Ronda ${roundNumber}`}
+                </span>
                 <span
                   className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold ${
                     fuseStage >= 2
@@ -393,25 +460,71 @@ export default function BombaHubPage() {
                 </p>
               </div>
 
-              <div className="mt-6">
-                <p className="text-xs font-medium text-[#71717A]">
-                  Tiene el celular / bomba:
-                </p>
-                <p className="mt-1 text-3xl font-bold text-[#2563EB]">
-                  {holder?.name}
-                </p>
-              </div>
+              {isSoloSession ? (
+                <div className="mt-6 text-left">
+                  <form onSubmit={handleSoloWordSubmit} className="flex gap-2">
+                    <input
+                      type="text"
+                      autoFocus
+                      value={soloDraft}
+                      onChange={(e) => {
+                        setSoloDraft(e.target.value);
+                        if (soloWordError) setSoloWordError(null);
+                      }}
+                      placeholder="Escribe una palabra y pulsa Enter..."
+                      className="flex-1 rounded-xl border border-zinc-200 bg-[#F8FAFC] px-4 py-3 text-sm font-medium text-[#09090B] outline-none focus:border-[#2563EB] focus:bg-white"
+                    />
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#18181B] px-5 py-3 text-sm font-semibold text-white hover:bg-zinc-800"
+                    >
+                      <Send className="h-4 w-4" />
+                      <span>Sumar</span>
+                    </button>
+                  </form>
 
-              <button
-                type="button"
-                onClick={handlePassLocalBomb}
-                className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#18181B] px-6 py-4 text-base font-bold text-white transition-colors hover:bg-zinc-800 active:scale-[0.99]"
-              >
-                <span>¡Dije una! Pasar la Bomba</span>
-                <ArrowRight className="h-5 w-5" />
-              </button>
+                  {soloWordError && (
+                    <p className="mt-2 text-xs font-medium text-red-600">
+                      {soloWordError}
+                    </p>
+                  )}
+
+                  {soloWords.length > 0 && (
+                    <div className="mt-4 flex flex-wrap gap-1.5">
+                      {soloWords.map((w, i) => (
+                        <span
+                          key={`${w}-${i}`}
+                          className="rounded-md border border-zinc-200 bg-[#F8FAFC] px-2.5 py-1 text-xs font-medium text-[#09090B]"
+                        >
+                          {w}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <div className="mt-6">
+                    <p className="text-xs font-medium text-[#71717A]">
+                      Tiene el celular / bomba:
+                    </p>
+                    <p className="mt-1 text-3xl font-bold text-[#2563EB]">
+                      {holder?.name}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handlePassLocalBomb}
+                    className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#18181B] px-6 py-4 text-base font-bold text-white transition-colors hover:bg-zinc-800 active:scale-[0.99]"
+                  >
+                    <span>¡Dije una! Pasar la Bomba</span>
+                    <ArrowRight className="h-5 w-5" />
+                  </button>
+                </>
+              )}
             </div>
-          ) : localPhase === "exploded" ? (
+          ) : localPhase === "exploded" && !isSoloSession ? (
             <div className="rounded-2xl border border-red-200 bg-white p-6 text-center shadow-sm sm:p-8">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-[#DC2626]">
                 <Flame className="h-6 w-6" />
@@ -438,11 +551,28 @@ export default function BombaHubPage() {
                 <Trophy className="h-6 w-6" />
               </div>
               <h2 className="mt-3 text-2xl font-bold text-[#09090B]">
-                ¡Sobrevivió {winner?.name}!
+                {isSoloSession
+                  ? `¡BOOM! Lograste ${soloWords.length} ${soloWords.length === 1 ? "palabra" : "palabras"}`
+                  : `¡Sobrevivió ${winner?.name}!`}
               </h2>
               <p className="mt-1 text-sm text-[#71717A]">
-                Ganó tras {roundNumber} {roundNumber === 1 ? "ronda" : "rondas"}.
+                {isSoloSession
+                  ? `Categoría: ${currentPrompt} · Mejor récord de sesión: ${soloBestScore}`
+                  : `Ganó tras ${roundNumber} ${roundNumber === 1 ? "ronda" : "rondas"}.`}
               </p>
+
+              {isSoloSession && soloWords.length > 0 && (
+                <div className="mt-4 flex flex-wrap justify-center gap-1.5">
+                  {soloWords.map((w, i) => (
+                    <span
+                      key={`${w}-${i}`}
+                      className="rounded-md border border-zinc-200 bg-[#F8FAFC] px-2.5 py-1 text-xs font-medium text-[#09090B]"
+                    >
+                      {w}
+                    </span>
+                  ))}
+                </div>
+              )}
 
               <div className="mt-6 flex flex-wrap justify-center gap-3">
                 <button
@@ -451,7 +581,7 @@ export default function BombaHubPage() {
                   className="inline-flex items-center gap-2 rounded-lg bg-[#18181B] px-5 py-2.5 text-xs font-semibold text-white hover:bg-zinc-800"
                 >
                   <Play className="h-3.5 w-3.5" />
-                  <span>Jugar de Nuevo</span>
+                  <span>{isSoloSession ? "Otra Categoría" : "Jugar de Nuevo"}</span>
                 </button>
                 <button
                   type="button"
@@ -459,7 +589,7 @@ export default function BombaHubPage() {
                   className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-5 py-2.5 text-xs font-semibold text-[#09090B] hover:bg-zinc-50"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  <span>Cambiar Jugadores / Categorías</span>
+                  <span>Cambiar Configuración</span>
                 </button>
               </div>
             </div>
@@ -479,7 +609,7 @@ export default function BombaHubPage() {
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-[#71717A] shadow-sm">
             <Flame className="h-3.5 w-3.5 text-[#2563EB]" />
-            <span>2 a 10 Jugadores · Pass &amp; Play y Salas Online</span>
+            <span>1 a 10 Jugadores · Solo, Pass &amp; Play y Salas Online</span>
           </div>
 
           <h1 className="mt-4 text-3xl font-bold tracking-tight text-[#09090B]">
@@ -501,89 +631,149 @@ export default function BombaHubPage() {
               </div>
               <div>
                 <h2 className="text-base font-bold text-[#09090B]">
-                  Pass &amp; Play · 1 Pantalla
+                  Juego Local · 1 Pantalla
                 </h2>
                 <p className="text-xs text-[#71717A]">
-                  Se pasan el mismo celular en círculo mientras suena el tic-tac.
+                  {localMode === "solo"
+                    ? "Escribe la mayor cantidad de palabras sin repetir antes de que explote."
+                    : "Se pasan el mismo celular en círculo mientras suena el tic-tac."}
                 </p>
               </div>
+            </div>
+
+            <div className="inline-flex rounded-lg border border-zinc-200 bg-[#F8FAFC] p-0.5">
+              <button
+                type="button"
+                onClick={() => {
+                  playGlobalSound("tap");
+                  setLocalMode("solo");
+                }}
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                  localMode === "solo"
+                    ? "bg-[#18181B] text-white"
+                    : "text-[#71717A] hover:text-[#09090B]"
+                }`}
+              >
+                <User className="h-3 w-3" />
+                <span>1 Jugador</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  playGlobalSound("tap");
+                  setLocalMode("group");
+                }}
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                  localMode === "group"
+                    ? "bg-[#18181B] text-white"
+                    : "text-[#71717A] hover:text-[#09090B]"
+                }`}
+              >
+                <Users className="h-3 w-3" />
+                <span>Grupo (2–10)</span>
+              </button>
             </div>
           </div>
 
           <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
             {/* Players & Rules */}
             <div className="space-y-4">
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-[#09090B]">
-                    Jugadores ({playerInputs.length}/10)
-                  </span>
-                  {playerInputs.length < 10 ? (
-                    <button
-                      type="button"
-                      onClick={() => setPlayerInputs((p) => [...p, ""])}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] hover:underline"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      <span>Agregar</span>
-                    </button>
-                  ) : null}
+              {localMode === "solo" ? (
+                <div className="rounded-xl border border-zinc-200 bg-[#F8FAFC] p-4">
+                  <p className="text-xs font-semibold text-[#09090B]">
+                    Modo Contrarreloj (Solo)
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-[#71717A]">
+                    Te saldrá una categoría al azar y una mecha oculta. Escribe
+                    todas las respuestas válidas que puedas sin repetir antes de
+                    que estalle.
+                  </p>
+                  {soloBestScore > 0 && (
+                    <p className="mt-2 inline-flex items-center gap-1 rounded bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-[#2563EB]">
+                      <Trophy className="h-3 w-3" />
+                      <span>Tu mejor récord de sesión: {soloBestScore}</span>
+                    </p>
+                  )}
                 </div>
-
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  {playerInputs.map((name, idx) => (
-                    <div key={idx} className="flex items-center gap-1">
-                      <input
-                        type="text"
-                        maxLength={20}
-                        value={name}
-                        onChange={(e) => {
-                          const next = [...playerInputs];
-                          next[idx] = e.target.value;
-                          setPlayerInputs(next);
-                        }}
-                        placeholder={`Jugador ${idx + 1}`}
-                        className="w-full rounded-lg border border-zinc-200 bg-[#F8FAFC] px-2.5 py-2 text-xs text-[#09090B] focus:border-[#2563EB] focus:bg-white focus:outline-none"
-                      />
-                      {playerInputs.length > 2 ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setPlayerInputs((prev) =>
-                              prev.filter((_, i) => i !== idx)
-                            )
-                          }
-                          className="p-1 text-zinc-400 hover:text-red-600"
-                          title="Quitar"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      ) : null}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+              ) : (
                 <div>
-                  <p className="text-xs font-semibold text-[#09090B]">Vidas</p>
-                  <div className="mt-1.5 grid grid-cols-2 gap-2">
-                    {([1, 3] as const).map((v) => (
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[#09090B]">
+                      Jugadores ({playerInputs.length}/10)
+                    </span>
+                    {playerInputs.length < 10 ? (
                       <button
-                        key={v}
                         type="button"
-                        onClick={() => setLivesPerPlayer(v)}
-                        className={`rounded-lg border px-3 py-2 text-xs font-semibold ${
-                          livesPerPlayer === v
-                            ? "border-[#18181B] bg-[#18181B] text-white"
-                            : "border-zinc-200 bg-white text-[#71717A]"
-                        }`}
+                        onClick={() => setPlayerInputs((p) => [...p, ""])}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] hover:underline"
                       >
-                        {v} {v === 1 ? "vida" : "vidas"}
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>Agregar</span>
                       </button>
+                    ) : null}
+                  </div>
+
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {playerInputs.map((name, idx) => (
+                      <div key={idx} className="flex items-center gap-1">
+                        <input
+                          type="text"
+                          maxLength={20}
+                          value={name}
+                          onChange={(e) => {
+                            const next = [...playerInputs];
+                            next[idx] = e.target.value;
+                            setPlayerInputs(next);
+                          }}
+                          placeholder={`Jugador ${idx + 1}`}
+                          className="w-full rounded-lg border border-zinc-200 bg-[#F8FAFC] px-2.5 py-2 text-xs text-[#09090B] focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                        />
+                        {playerInputs.length > 2 ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPlayerInputs((prev) =>
+                                prev.filter((_, i) => i !== idx)
+                              )
+                            }
+                            className="p-1 text-zinc-400 hover:text-red-600"
+                            title="Quitar"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        ) : null}
+                      </div>
                     ))}
                   </div>
                 </div>
+              )}
+
+              <div
+                className={`grid gap-3 ${
+                  localMode === "solo" ? "grid-cols-1" : "grid-cols-2"
+                }`}
+              >
+                {localMode === "group" && (
+                  <div>
+                    <p className="text-xs font-semibold text-[#09090B]">Vidas</p>
+                    <div className="mt-1.5 grid grid-cols-2 gap-2">
+                      {([1, 3] as const).map((v) => (
+                        <button
+                          key={v}
+                          type="button"
+                          onClick={() => setLivesPerPlayer(v)}
+                          className={`rounded-lg border px-3 py-2 text-xs font-semibold ${
+                            livesPerPlayer === v
+                              ? "border-[#18181B] bg-[#18181B] text-white"
+                              : "border-zinc-200 bg-white text-[#71717A]"
+                          }`}
+                        >
+                          {v} {v === 1 ? "vida" : "vidas"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 <div>
                   <p className="text-xs font-semibold text-[#09090B]">
