@@ -29,6 +29,8 @@ import {
   VeintiunoLastRoundSummary,
   VeintiunoPlayerPublic,
   VeintiunoPlayerView,
+  VeintiunoPotVoteOption,
+  VeintiunoPotVotingView,
   VeintiunoRoomConfig,
   VeintiunoRoomPhase,
 } from "./veintiunoTypes";
@@ -252,9 +254,129 @@ function rankRoomPlayers(players: ServerVeintiunoPlayer[]): ServerVeintiunoPlaye
   });
 }
 
+const POT_VOTE_TIERS = [50, 100, 250, 500, 1000, 2500] as const;
+
+function getPotStakeBounds(room: ServerVeintiunoRoom): {
+  active: ServerVeintiunoPlayer[];
+  minStake: number;
+  maxStake: number;
+  limitingPlayerNames: string[];
+} {
+  const active = room.players.filter((p) => !p.eliminated && p.credits > 0);
+  if (active.length === 0) {
+    return {
+      active: [],
+      minStake: room.config.minBet,
+      maxStake: room.config.minBet,
+      limitingPlayerNames: [],
+    };
+  }
+  const maxStake = Math.min(...active.map((p) => p.credits));
+  const minStake = Math.min(room.config.minBet, maxStake);
+  const limitingPlayerNames = active
+    .filter((p) => p.credits === maxStake)
+    .map((p) => p.name);
+  return { active, minStake, maxStake, limitingPlayerNames };
+}
+
+function computeWinningPotStake(room: ServerVeintiunoRoom): number {
+  const { active, minStake, maxStake } = getPotStakeBounds(room);
+  if (active.length === 0) return minStake;
+
+  const confirmed = active.filter((p) => p.betConfirmed);
+  if (confirmed.length === 0) return minStake;
+
+  const voteCounts = new Map<number, number>();
+  for (const p of confirmed) {
+    const clampedVote = Math.max(
+      minStake,
+      Math.min(maxStake, Math.floor(p.betDraft))
+    );
+    voteCounts.set(clampedVote, (voteCounts.get(clampedVote) ?? 0) + 1);
+  }
+
+  let bestCount = 0;
+  let winningAmount = maxStake;
+  for (const [amount, count] of voteCounts.entries()) {
+    // Majority wins; on tie, lower amount wins to protect cautious/lower-balance players
+    if (count > bestCount || (count === bestCount && amount < winningAmount)) {
+      bestCount = count;
+      winningAmount = amount;
+    }
+  }
+  return winningAmount;
+}
+
+function buildPotVotingView(
+  room: ServerVeintiunoRoom
+): VeintiunoPotVotingView | null {
+  if (room.config.gameMode !== "pot") return null;
+  const { active, minStake, maxStake, limitingPlayerNames } =
+    getPotStakeBounds(room);
+
+  const unlockedAmounts: number[] = POT_VOTE_TIERS.filter(
+    (t) => t >= minStake && t <= maxStake
+  );
+  if (!unlockedAmounts.includes(minStake)) {
+    unlockedAmounts.unshift(minStake);
+  }
+  if (!unlockedAmounts.includes(maxStake)) {
+    unlockedAmounts.push(maxStake);
+  }
+  unlockedAmounts.sort((a, b) => a - b);
+
+  const lockedTiers = POT_VOTE_TIERS.filter((t) => t > maxStake).slice(0, 2);
+  const limiterLabel =
+    limitingPlayerNames.length > 0
+      ? `${limitingPlayerNames.join(", ")} (${maxStake.toLocaleString("es-CO")} cr.)`
+      : `${maxStake.toLocaleString("es-CO")} cr.`;
+
+  const options: VeintiunoPotVoteOption[] = [
+    ...unlockedAmounts.map((amount) => {
+      const voters = active.filter(
+        (p) =>
+          p.betConfirmed &&
+          Math.max(minStake, Math.min(maxStake, Math.floor(p.betDraft))) ===
+            amount
+      );
+      const isCapAllIn = amount === maxStake;
+      return {
+        amount,
+        label:
+          isCapAllIn && unlockedAmounts.length > 1
+            ? `${amount.toLocaleString("es-CO")} cr. · Tope parejo`
+            : `${amount.toLocaleString("es-CO")} cr.`,
+        isCapAllIn,
+        locked: false,
+        lockedReason: null,
+        votes: voters.length,
+        voterNames: voters.map((v) => v.name),
+      };
+    }),
+    ...lockedTiers.map((amount) => ({
+      amount,
+      label: `${amount.toLocaleString("es-CO")} cr.`,
+      isCapAllIn: false,
+      locked: true,
+      lockedReason: `Supera el saldo de ${limiterLabel}`,
+      votes: 0,
+      voterNames: [],
+    })),
+  ];
+
+  return {
+    minStake,
+    maxStake,
+    limitingPlayerNames,
+    options,
+    leadingStake: computeWinningPotStake(room),
+  };
+}
+
 function prepareRoundBetting(room: ServerVeintiunoRoom) {
   room.phase = "betting";
-  room.potStake = room.config.minBet;
+  const { minStake, maxStake } = getPotStakeBounds(room);
+  room.potStake = minStake;
   room.dealerCards = [];
   room.dealerRevealed = false;
   room.activeTurnPlayerId = null;
@@ -266,17 +388,30 @@ function prepareRoundBetting(room: ServerVeintiunoRoom) {
       p.eliminated = true;
       p.betDraft = 0;
       p.betConfirmed = true;
+    } else if (room.config.gameMode === "pot") {
+      const prevVote =
+        p.lastBet >= minStake && p.lastBet <= maxStake ? p.lastBet : minStake;
+      p.betDraft = prevVote;
+      p.betConfirmed = false;
     } else {
-      const desired =
-        room.config.gameMode === "pot"
-          ? room.potStake
-          : p.lastBet > 0
-            ? p.lastBet
-            : room.config.minBet;
+      const desired = p.lastBet > 0 ? p.lastBet : room.config.minBet;
       p.betDraft = clampPlayerBet(desired, p.credits, room.config.minBet);
       p.betConfirmed = false;
     }
   }
+}
+
+function resolveBettingAndDeal(room: ServerVeintiunoRoom) {
+  if (room.config.gameMode === "pot") {
+    const winningStake = computeWinningPotStake(room);
+    room.potStake = winningStake;
+    for (const p of room.players) {
+      if (!p.eliminated && p.credits > 0) {
+        p.betDraft = winningStake;
+      }
+    }
+  }
+  dealRoundCards(room);
 }
 
 function drawRoomCard(room: ServerVeintiunoRoom): BlackjackCard {
@@ -428,9 +563,10 @@ function dealRoundCards(room: ServerVeintiunoRoom) {
   room.dealerRevealed = false;
 
   for (const p of active) {
-    const desired =
-      room.config.gameMode === "pot" ? room.potStake : p.betDraft;
-    const bet = clampPlayerBet(desired, p.credits, room.config.minBet);
+    const bet =
+      room.config.gameMode === "pot"
+        ? Math.min(p.credits, Math.max(1, Math.floor(room.potStake)))
+        : clampPlayerBet(p.betDraft, p.credits, room.config.minBet);
     const cards = cardBuckets[p.id]!;
     const aceChoices = normalizeAceChoices(cards);
     const status = deriveInitialHandStatus(cards, aceChoices);
@@ -562,11 +698,16 @@ function buildPlayerView(
   const mePublic =
     playersPublic.find((p) => p.id === viewer.id) ?? playersPublic[0]!;
 
+  const potVoting = buildPotVotingView(room);
+
   const totalPot =
     room.phase === "betting"
-      ? room.players
-          .filter((p) => !p.eliminated && p.credits > 0)
-          .reduce((sum, p) => sum + p.betDraft, 0)
+      ? room.config.gameMode === "pot" && potVoting
+        ? room.players.filter((p) => !p.eliminated && p.credits > 0).length *
+          potVoting.leadingStake
+        : room.players
+            .filter((p) => !p.eliminated && p.credits > 0)
+            .reduce((sum, p) => sum + p.betDraft, 0)
       : room.players.reduce((sum, p) => sum + (p.hand?.bet ?? 0), 0);
 
   return {
@@ -575,6 +716,7 @@ function buildPlayerView(
     roundNumber: room.roundNumber,
     config: room.config,
     potStake: room.potStake,
+    potVoting,
     totalPot,
     shoeRemaining: room.shoe.length,
     reshuffledThisRound: room.reshuffledThisRound,
@@ -749,7 +891,7 @@ function reconcileRoomProgress(room: ServerVeintiunoRoom) {
   } else if (room.phase === "betting") {
     const active = room.players.filter((p) => !p.eliminated && p.credits > 0);
     if (active.length > 0 && active.every((p) => p.betConfirmed)) {
-      dealRoundCards(room);
+      resolveBettingAndDeal(room);
     }
   }
 }
@@ -873,10 +1015,10 @@ export function handleVeintiunoAction(
           room.config.minBet
         );
       } else {
-        actor.betDraft = clampPlayerBet(
-          room.potStake,
-          actor.credits,
-          room.config.minBet
+        const { minStake, maxStake } = getPotStakeBounds(room);
+        actor.betDraft = Math.max(
+          minStake,
+          Math.min(maxStake, Math.floor(action.amount))
         );
       }
 
@@ -886,59 +1028,9 @@ export function handleVeintiunoAction(
 
       const active = room.players.filter((p) => !p.eliminated && p.credits > 0);
       if (active.length > 0 && active.every((p) => p.betConfirmed)) {
-        dealRoundCards(room);
+        resolveBettingAndDeal(room);
       }
 
-      notifyRoom(room);
-      return buildPlayerView(room, actor);
-    }
-
-    case "set_pot_stake": {
-      if (!actor.isCreator) {
-        throw new VeintiunoRoomError(
-          "Solo el anfitrión ajusta la cuota fija del pozo.",
-          403
-        );
-      }
-      if (room.phase !== "betting" || room.config.gameMode !== "pot") {
-        throw new VeintiunoRoomError(
-          "La cuota fija solo aplica en fase de apuestas del modo Pozo.",
-          400
-        );
-      }
-      const active = room.players.filter((p) => !p.eliminated && p.credits > 0);
-      const maxCredits = Math.max(
-        room.config.minBet,
-        ...active.map((p) => p.credits)
-      );
-      room.potStake = Math.max(
-        room.config.minBet,
-        Math.min(maxCredits, Math.floor(action.amount))
-      );
-
-      for (const p of active) {
-        p.betDraft = clampPlayerBet(
-          room.potStake,
-          p.credits,
-          room.config.minBet
-        );
-      }
-
-      notifyRoom(room);
-      return buildPlayerView(room, actor);
-    }
-
-    case "force_deal": {
-      if (!actor.isCreator) {
-        throw new VeintiunoRoomError(
-          "Solo el anfitrión puede repartir las cartas.",
-          403
-        );
-      }
-      if (room.phase !== "betting") {
-        throw new VeintiunoRoomError("Las cartas ya fueron repartidas.", 400);
-      }
-      dealRoundCards(room);
       notifyRoom(room);
       return buildPlayerView(room, actor);
     }
@@ -1125,7 +1217,14 @@ export function handleVeintiunoAction(
       }
       const wasActiveTurn = room.activeTurnPlayerId === action.targetId;
       room.players = room.players.filter((p) => p.id !== action.targetId);
-      if (wasActiveTurn && room.phase === "playing") {
+      if (room.phase === "betting") {
+        const active = room.players.filter(
+          (p) => !p.eliminated && p.credits > 0
+        );
+        if (active.length > 0 && active.every((p) => p.betConfirmed)) {
+          resolveBettingAndDeal(room);
+        }
+      } else if (wasActiveTurn && room.phase === "playing") {
         advanceTurnOrSettle(room);
       }
       notifyRoom(room);
@@ -1143,7 +1242,14 @@ export function handleVeintiunoAction(
       if (!room.players.some((p) => p.isCreator)) {
         room.players[0]!.isCreator = true;
       }
-      if (wasActiveTurn && room.phase === "playing") {
+      if (room.phase === "betting") {
+        const active = room.players.filter(
+          (p) => !p.eliminated && p.credits > 0
+        );
+        if (active.length > 0 && active.every((p) => p.betConfirmed)) {
+          resolveBettingAndDeal(room);
+        }
+      } else if (wasActiveTurn && room.phase === "playing") {
         advanceTurnOrSettle(room);
       }
       notifyRoom(room);

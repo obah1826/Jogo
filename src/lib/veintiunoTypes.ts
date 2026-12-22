@@ -82,12 +82,31 @@ export interface VeintiunoDealerView {
   isNaturalBlackjack: boolean;
 }
 
+export interface VeintiunoPotVoteOption {
+  amount: number;
+  label: string;
+  isCapAllIn: boolean;
+  locked: boolean;
+  lockedReason: string | null;
+  votes: number;
+  voterNames: string[];
+}
+
+export interface VeintiunoPotVotingView {
+  minStake: number;
+  maxStake: number;
+  limitingPlayerNames: string[];
+  options: VeintiunoPotVoteOption[];
+  leadingStake: number;
+}
+
 export interface VeintiunoPlayerView {
   code: string;
   phase: VeintiunoRoomPhase;
   roundNumber: number;
   config: VeintiunoRoomConfig;
   potStake: number;
+  potVoting: VeintiunoPotVotingView | null;
   totalPot: number;
   shoeRemaining: number;
   reshuffledThisRound: boolean;
@@ -103,8 +122,6 @@ export type VeintiunoActionPayload =
   | { type: "update_config"; config: Partial<VeintiunoRoomConfig> }
   | { type: "start_match" }
   | { type: "set_bet"; amount: number; confirm?: boolean }
-  | { type: "set_pot_stake"; amount: number }
-  | { type: "force_deal" }
   | { type: "set_ace_value"; cardId: string; value: 1 | 11 }
   | { type: "hit" }
   | { type: "stand" }

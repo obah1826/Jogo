@@ -21,6 +21,7 @@ import {
   EyeOff,
   Layers,
   Loader2,
+  Lock,
   LogOut,
   Play,
   RotateCcw,
@@ -477,9 +478,16 @@ function VeintiunoRoomContent() {
   }
 
   const { me, config } = room;
-  const activePlayersCount = room.players.filter(
+  const activePlayers = room.players.filter(
     (p) => !p.eliminated && p.credits > 0
+  );
+  const activePlayersCount = activePlayers.length;
+  const confirmedPlayersCount = activePlayers.filter(
+    (p) => p.betConfirmed
   ).length;
+  const pendingPlayerNames = activePlayers
+    .filter((p) => !p.betConfirmed)
+    .map((p) => p.name);
   const activeTurnPlayer =
     room.players.find((p) => p.id === room.activeTurnPlayerId) ?? null;
 
@@ -488,6 +496,18 @@ function VeintiunoRoomContent() {
       ? clampPlayerBet(betOverride.amount, me.credits, config.minBet)
       : me.betDraft;
   const myBetBounds = getBetBounds(me.credits, config.minBet);
+
+  const potVoting = room.potVoting;
+  const rawPotVote =
+    betOverride && betOverride.round === room.roundNumber
+      ? betOverride.amount
+      : me.betDraft;
+  const effectivePotVote = potVoting
+    ? Math.max(
+        potVoting.minStake,
+        Math.min(potVoting.maxStake, Math.floor(rawPotVote))
+      )
+    : me.betDraft;
 
   const phaseLabel =
     room.phase === "lobby"
@@ -974,35 +994,33 @@ function VeintiunoRoomContent() {
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-[#2563EB]">
-                    Fase de apuestas · Ronda {room.roundNumber}
+                    {config.gameMode === "pot"
+                      ? `Votación del Pozo · Ronda ${room.roundNumber}`
+                      : `Fase de apuestas · Ronda ${room.roundNumber}`}
                   </span>
                   <h2 className="mt-2 text-xl font-bold text-[#09090B]">
                     {me.eliminated
                       ? "Sin créditos disponibles"
                       : config.gameMode === "pot"
-                        ? "Confirma tu entrada al Pozo Común"
-                        : "Elige tu apuesta para esta mano"}
+                        ? "Voten la cuota pareja de esta ronda"
+                        : "Elige cuánto apostar de tu saldo"}
                   </h2>
-                  <p className="mt-1 text-xs text-[#71717A]">
+                  <p className="mt-1 text-xs leading-relaxed text-[#71717A]">
                     {config.gameMode === "pot"
-                      ? `Todos aportan la cuota del pozo (${formatCredits(room.potStake)} cr.). Tus cartas serán privadas hasta el final de la ronda.`
-                      : `Apuesta mínima de la mesa: ${formatCredits(config.minBet)} cr. Tu saldo actual: ${formatCredits(me.credits)} cr.`}
+                      ? "Todos ponen exactamente el mismo monto al pozo común. Gana la cuota más votada (en empate gana la menor para proteger el saldo)."
+                      : `Cada jugador apuesta libremente su dinero contra la Banca (mín. ${formatCredits(config.minBet)} cr. · tu saldo: ${formatCredits(me.credits)} cr.). Se reparte en cuanto todos confirmen.`}
                   </p>
                 </div>
 
                 {!me.eliminated ? (
                   <div className="rounded-xl border border-zinc-200 bg-[#F8FAFC] px-4 py-2.5 text-right">
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
-                      Tu apuesta
+                      {config.gameMode === "pot" ? "Tu voto" : "Tu apuesta"}
                     </p>
                     <p className="font-mono text-2xl font-bold text-[#09090B]">
                       {formatCredits(
                         config.gameMode === "pot"
-                          ? clampPlayerBet(
-                              room.potStake,
-                              me.credits,
-                              config.minBet
-                            )
+                          ? effectivePotVote
                           : effectiveBetDraft
                       )}{" "}
                       <span className="text-xs font-semibold text-[#71717A]">
@@ -1013,41 +1031,92 @@ function VeintiunoRoomContent() {
                 ) : null}
               </div>
 
-              {/* Host Pot Stake Picker in Pot Mode */}
-              {config.gameMode === "pot" && me.isCreator ? (
-                <div className="mt-4 rounded-xl border border-zinc-200 bg-[#F8FAFC] p-3.5">
-                  <p className="text-xs font-semibold text-[#09090B]">
-                    Cuota fija del pozo para esta ronda (Anfitrión)
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {[50, 100, 250, 500]
-                      .filter((v) => v >= config.minBet)
-                      .map((stake) => (
+              {/* POT MODE: DEMOCRATIC STAKE VOTING WITH LOWEST-STACK CAP */}
+              {!me.eliminated && config.gameMode === "pot" && potVoting ? (
+                <div className="mt-5 space-y-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-[#F8FAFC] px-3.5 py-2.5 text-xs">
+                    <span className="font-semibold text-[#09090B]">
+                      Tope máximo permitido:{" "}
+                      <span className="font-mono text-[#2563EB]">
+                        {formatCredits(potVoting.maxStake)} cr.
+                      </span>{" "}
+                      por jugador
+                    </span>
+                    <span className="text-[11px] text-[#71717A]">
+                      Limitado por el menor saldo en mesa (
+                      {potVoting.limitingPlayerNames.join(", ")})
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3">
+                    {potVoting.options.map((opt) => {
+                      const selected =
+                        !opt.locked && effectivePotVote === opt.amount;
+                      return (
                         <button
-                          key={stake}
+                          key={opt.amount}
                           type="button"
-                          disabled={isActing}
+                          disabled={opt.locked || me.betConfirmed || isActing}
+                          title={opt.lockedReason ?? undefined}
                           onClick={() => {
+                            if (opt.locked) return;
                             playChipClickSound(soundEnabled);
-                            void sendAction({
-                              type: "set_pot_stake",
-                              amount: stake,
+                            setBetOverride({
+                              round: room.roundNumber,
+                              amount: opt.amount,
                             });
                           }}
-                          className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${
-                            room.potStake === stake
-                              ? "border-[#18181B] bg-[#18181B] text-white"
-                              : "border-zinc-200 bg-white text-[#09090B] hover:bg-zinc-50"
-                          }`}
+                          className={`flex flex-col justify-between rounded-xl border p-3 text-left transition-colors ${
+                            opt.locked
+                              ? "cursor-not-allowed border-zinc-200 bg-zinc-100/70 text-zinc-400 opacity-75"
+                              : selected
+                                ? "border-[#2563EB] bg-blue-50/50 text-[#09090B] ring-1 ring-[#2563EB]/20"
+                                : "border-zinc-200 bg-white text-[#09090B] hover:border-zinc-300 hover:bg-[#F8FAFC]"
+                          } disabled:cursor-default`}
                         >
-                          {formatCredits(stake)} cr.
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 font-mono text-sm font-bold">
+                              {opt.locked ? (
+                                <Lock className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
+                              ) : null}
+                              <span>{opt.label}</span>
+                            </span>
+                            {!opt.locked ? (
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                  opt.votes > 0
+                                    ? "bg-[#2563EB] text-white"
+                                    : "bg-[#F4F4F5] text-[#71717A]"
+                                }`}
+                              >
+                                {opt.votes} {opt.votes === 1 ? "voto" : "votos"}
+                              </span>
+                            ) : null}
+                          </div>
+
+                          {opt.locked && opt.lockedReason ? (
+                            <p className="mt-1 text-[11px] text-zinc-400">
+                              {opt.lockedReason}
+                            </p>
+                          ) : opt.voterNames.length > 0 ? (
+                            <p className="mt-1 truncate text-[11px] font-medium text-[#2563EB]">
+                              {opt.voterNames.join(", ")}
+                            </p>
+                          ) : (
+                            <p className="mt-1 text-[11px] text-[#71717A]">
+                              Pozo total:{" "}
+                              {formatCredits(opt.amount * activePlayersCount)}{" "}
+                              cr.
+                            </p>
+                          )}
                         </button>
-                      ))}
+                      );
+                    })}
                   </div>
                 </div>
               ) : null}
 
-              {/* Individual Bet Controls in Dealer Mode */}
+              {/* DEALER MODE: INDIVIDUAL FREE BET CONTROLS */}
               {!me.eliminated && config.gameMode === "dealer" ? (
                 <div className="mt-5 space-y-3">
                   {myBetBounds.isForcedAllIn ? (
@@ -1070,6 +1139,28 @@ function VeintiunoRoomContent() {
                         className="rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold text-[#09090B] hover:bg-zinc-100 disabled:opacity-50"
                       >
                         Mín ({formatCredits(myBetBounds.minAllowed)})
+                      </button>
+                      <button
+                        type="button"
+                        disabled={
+                          me.betConfirmed ||
+                          isActing ||
+                          effectiveBetDraft <= myBetBounds.minAllowed
+                        }
+                        onClick={() => {
+                          playChipClickSound(soundEnabled);
+                          setBetOverride({
+                            round: room.roundNumber,
+                            amount: clampPlayerBet(
+                              effectiveBetDraft - 50,
+                              me.credits,
+                              config.minBet
+                            ),
+                          });
+                        }}
+                        className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#71717A] hover:text-[#09090B] disabled:opacity-45"
+                      >
+                        -50
                       </button>
                       {[50, 100, 250].map((chip) => (
                         <button
@@ -1133,9 +1224,9 @@ function VeintiunoRoomContent() {
                 </div>
               ) : null}
 
-              {/* Confirm Bet CTA */}
+              {/* Confirm Bet / Vote CTA (Equal for Everyone, No Host Cut-Off!) */}
               {!me.eliminated ? (
-                <div className="mt-5 flex flex-wrap items-center gap-3">
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-4">
                   {!me.betConfirmed ? (
                     <button
                       type="button"
@@ -1143,64 +1234,73 @@ function VeintiunoRoomContent() {
                       onClick={() => {
                         playChipClickSound(soundEnabled);
                         triggerHaptic(12);
+                        const chosenAmount =
+                          config.gameMode === "pot"
+                            ? effectivePotVote
+                            : effectiveBetDraft;
                         void sendAction({
                           type: "set_bet",
-                          amount: effectiveBetDraft,
+                          amount: chosenAmount,
                           confirm: true,
                         });
                       }}
                       className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#18181B] px-5 py-2.5 text-sm font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
                     >
                       <Check className="h-4 w-4" />
-                      <span>Confirmar apuesta</span>
+                      <span>
+                        {config.gameMode === "pot"
+                          ? `Votar cuota (${formatCredits(effectivePotVote)} cr.)`
+                          : `Confirmar mi apuesta (${formatCredits(effectiveBetDraft)} cr.)`}
+                      </span>
                     </button>
                   ) : (
                     <div className="flex flex-wrap items-center gap-2.5">
                       <span className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-semibold text-[#2563EB]">
                         <Check className="h-4 w-4" />
-                        <span>Apuesta lista · Esperando al resto</span>
+                        <span>
+                          {config.gameMode === "pot"
+                            ? `Votaste ${formatCredits(me.betDraft)} cr.`
+                            : `Apuesta confirmada (${formatCredits(me.betDraft)} cr.)`}
+                        </span>
                       </span>
-                      {config.gameMode === "dealer" ? (
-                        <button
-                          type="button"
-                          disabled={isActing}
-                          onClick={() =>
-                            sendAction({
-                              type: "set_bet",
-                              amount: effectiveBetDraft,
-                              confirm: false,
-                            })
-                          }
-                          className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-[#71717A] hover:text-[#09090B]"
-                        >
-                          Modificar
-                        </button>
-                      ) : null}
+                      <button
+                        type="button"
+                        disabled={isActing}
+                        onClick={() =>
+                          sendAction({
+                            type: "set_bet",
+                            amount: me.betDraft,
+                            confirm: false,
+                          })
+                        }
+                        className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-[#71717A] hover:text-[#09090B]"
+                      >
+                        {config.gameMode === "pot"
+                          ? "Cambiar voto"
+                          : "Cambiar apuesta"}
+                      </button>
                     </div>
                   )}
 
-                  {me.isCreator && activePlayersCount > 1 ? (
-                    <button
-                      type="button"
-                      disabled={isActing}
-                      onClick={() => sendAction({ type: "force_deal" })}
-                      className="ml-auto rounded-xl border border-zinc-200 bg-[#F8FAFC] px-4 py-2.5 text-xs font-semibold text-[#09090B] hover:bg-zinc-100 disabled:opacity-50"
-                    >
-                      Repartir cartas ya →
-                    </button>
-                  ) : null}
+                  <span className="text-xs font-medium text-[#71717A]">
+                    {pendingPlayerNames.length > 0
+                      ? `Listos ${confirmedPlayersCount}/${activePlayersCount} · Falta: ${pendingPlayerNames.join(", ")}`
+                      : "Todos listos · Repartiendo…"}
+                  </span>
                 </div>
               ) : null}
             </section>
 
             {/* Players Readiness Status */}
             <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[#71717A]">
                   Estado de la mesa
                 </h3>
                 <span className="text-xs font-semibold text-[#09090B]">
-                  Pozo en mesa: {formatCredits(room.totalPot)} cr.
+                  {config.gameMode === "pot" && potVoting
+                    ? `Cuota ganando votación: ${formatCredits(potVoting.leadingStake)} cr. (Pozo: ${formatCredits(room.totalPot)} cr.)`
+                    : `Total apostado en mesa: ${formatCredits(room.totalPot)} cr.`}
                 </span>
               </div>
 
@@ -1224,11 +1324,14 @@ function VeintiunoRoomContent() {
                       </span>
                     ) : p.betConfirmed ? (
                       <span className="rounded bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-[#2563EB]">
-                        Listo · {formatCredits(p.betDraft)}
+                        {config.gameMode === "pot" ? "Votó" : "Listo"} ·{" "}
+                        {formatCredits(p.betDraft)}
                       </span>
                     ) : (
                       <span className="text-[11px] text-[#71717A]">
-                        Apostando…
+                        {config.gameMode === "pot"
+                          ? "Votando…"
+                          : "Eligiendo…"}
                       </span>
                     )}
                   </div>
@@ -1425,6 +1528,9 @@ function VeintiunoRoomContent() {
                       Pozo / Todos contra Todos ·{" "}
                       <span className="text-[#2563EB]">
                         {formatCredits(room.totalPot)} cr. en juego
+                      </span>{" "}
+                      <span className="text-xs font-medium text-[#71717A]">
+                        (Cuota votada: {formatCredits(room.potStake)} cr. c/u)
                       </span>
                     </p>
                     <p className="text-xs text-[#71717A]">
