@@ -45,6 +45,13 @@ export interface VeintiunoHandPublic {
   newlyEliminated: boolean;
 }
 
+export interface VeintiunoLastRoundSummary {
+  roundNumber: number;
+  outcome: RoundOutcomeKind;
+  netDelta: number;
+  scoreLabel: string;
+}
+
 export interface VeintiunoPlayerPublic {
   id: string;
   seat: number;
@@ -62,6 +69,7 @@ export interface VeintiunoPlayerPublic {
   biggestWin: number;
   handsWon: number;
   hand: VeintiunoHandPublic | null;
+  lastRoundResult: VeintiunoLastRoundSummary | null;
 }
 
 export interface VeintiunoDealerView {

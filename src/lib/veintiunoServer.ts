@@ -26,6 +26,7 @@ import {
   VeintiunoActionPayload,
   VeintiunoDealerView,
   VeintiunoHandPublic,
+  VeintiunoLastRoundSummary,
   VeintiunoPlayerPublic,
   VeintiunoPlayerView,
   VeintiunoRoomConfig,
@@ -60,6 +61,7 @@ interface ServerVeintiunoPlayer {
   biggestWin: number;
   handsWon: number;
   hand: ServerHandState | null;
+  lastRoundResult: VeintiunoLastRoundSummary | null;
 }
 
 interface ServerVeintiunoRoom {
@@ -329,6 +331,13 @@ function runDealerAndSettle(room: ServerVeintiunoRoom) {
     p.hand.outcome = s.outcome;
     p.hand.netDelta = s.netDelta;
     p.hand.newlyEliminated = s.newlyEliminated;
+    const pEval = evaluateHand(p.hand.cards, p.hand.aceChoices);
+    p.lastRoundResult = {
+      roundNumber: room.roundNumber,
+      outcome: s.outcome,
+      netDelta: s.netDelta,
+      scoreLabel: pEval.displayLabel,
+    };
 
     const won = s.netDelta > 0;
     const lost = s.netDelta < 0;
@@ -457,28 +466,27 @@ function buildHandPublic(
   hand: ServerHandState
 ): VeintiunoHandPublic {
   const isOwner = ownerId === viewerId;
-  // In Pozo / Todos contra Todos, rivals' cards and scores stay hidden until settlement!
-  const hideCards =
-    room.config.gameMode === "pot" &&
-    room.phase === "playing" &&
-    !isOwner;
+  // Rivals' cards, score, and exact hand result always stay hidden until round settlement!
+  const hideCards = room.phase === "playing" && !isOwner;
 
   const ev = evaluateHand(hand.cards, hand.aceChoices);
 
   if (hideCards) {
+    const maskedStatus: HandStatus =
+      hand.status === "playing" ? "playing" : "stood";
     return {
       bet: hand.bet,
       doubled: hand.doubled,
-      status: hand.status,
+      status: maskedStatus,
       cardsHidden: true,
       cardCount: hand.cards.length,
       cards: [],
       displayScore: null,
       aceChoices: {},
       aceOptions: [],
-      outcome: hand.outcome,
-      netDelta: hand.netDelta,
-      newlyEliminated: hand.newlyEliminated,
+      outcome: null,
+      netDelta: null,
+      newlyEliminated: false,
     };
   }
 
@@ -548,6 +556,7 @@ function buildPlayerView(
     biggestWin: p.biggestWin,
     handsWon: p.handsWon,
     hand: p.hand ? buildHandPublic(room, p.id, viewer.id, p.hand) : null,
+    lastRoundResult: p.lastRoundResult,
   }));
 
   const mePublic =
@@ -611,6 +620,7 @@ export function createVeintiunoRoom(rawName: string): {
     biggestWin: 0,
     handsWon: 0,
     hand: null,
+    lastRoundResult: null,
   };
 
   const room: ServerVeintiunoRoom = {
@@ -712,6 +722,7 @@ export function joinVeintiunoRoom(
     biggestWin: 0,
     handsWon: 0,
     hand: null,
+    lastRoundResult: null,
   };
 
   room.players.push(newPlayer);
@@ -770,6 +781,7 @@ function resetPlayersForNewMatch(room: ServerVeintiunoRoom) {
     p.biggestWin = 0;
     p.handsWon = 0;
     p.hand = null;
+    p.lastRoundResult = null;
   }
 }
 

@@ -132,6 +132,7 @@ function VeintiunoRoomContent() {
 
   const prevPhaseRef = useRef<string | null>(null);
   const prevCardCountRef = useRef<number>(0);
+  const prevHandStatusRef = useRef<string | null>(null);
 
   const handleAuthInvalid = useCallback(() => {
     setClientStorageItem(storageKey, null);
@@ -168,15 +169,20 @@ function VeintiunoRoomContent() {
       .catch(() => {});
   }, [joinUrl]);
 
-  // Audio feedback on phase & card transitions
+  // Audio feedback on phase, status & card transitions
   useEffect(() => {
     if (!room) return;
     const prevPhase = prevPhaseRef.current;
     const myCardCount = room.me.hand?.cardCount ?? 0;
+    const myStatus = room.me.hand?.status ?? null;
 
     if (prevPhase && prevPhase !== room.phase) {
       if (room.phase === "playing") {
-        playCardDealSound(soundEnabled);
+        if (myStatus === "blackjack") {
+          playBlackjackWinSound(soundEnabled, true);
+        } else {
+          playCardDealSound(soundEnabled);
+        }
       } else if (room.phase === "settlement") {
         const outcome = room.me.hand?.outcome;
         if (outcome === "blackjack") {
@@ -187,15 +193,17 @@ function VeintiunoRoomContent() {
           playBlackjackBustSound(soundEnabled);
         }
       }
-    } else if (
-      room.phase === "playing" &&
-      myCardCount > prevCardCountRef.current
-    ) {
-      playCardDealSound(soundEnabled);
+    } else if (room.phase === "playing") {
+      if (myStatus === "bust" && prevHandStatusRef.current !== "bust") {
+        playBlackjackBustSound(soundEnabled);
+      } else if (myCardCount > prevCardCountRef.current) {
+        playCardDealSound(soundEnabled);
+      }
     }
 
     prevPhaseRef.current = room.phase;
     prevCardCountRef.current = myCardCount;
+    prevHandStatusRef.current = myStatus;
   }, [room, soundEnabled]);
 
   const sendAction = useCallback(
@@ -732,7 +740,7 @@ function VeintiunoRoomContent() {
                           : "text-[#71717A]"
                       }`}
                     >
-                      Clásico · Banca se planta en 17+
+                      Banca 17+ · Manos privadas
                     </p>
                   </button>
 
@@ -924,6 +932,44 @@ function VeintiunoRoomContent() {
         {/* ================================================================= */}
         {room.phase === "betting" ? (
           <div className="space-y-5">
+            {me.lastRoundResult ? (
+              <div
+                className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3 text-xs shadow-xs ${
+                  me.lastRoundResult.netDelta > 0
+                    ? "border-blue-200 bg-blue-50/70 text-[#09090B]"
+                    : me.lastRoundResult.netDelta < 0
+                      ? "border-red-200 bg-red-50/70 text-[#09090B]"
+                      : "border-zinc-200 bg-white text-[#09090B]"
+                }`}
+              >
+                <span className="font-semibold">
+                  Resultado Ronda {me.lastRoundResult.roundNumber}:{" "}
+                  {me.lastRoundResult.outcome === "blackjack"
+                    ? "¡Ganaste con Blackjack (21)!"
+                    : me.lastRoundResult.outcome === "win"
+                      ? `¡Ganaste la mano (${me.lastRoundResult.scoreLabel} pts)!`
+                      : me.lastRoundResult.outcome === "push"
+                        ? `Empataste (${me.lastRoundResult.scoreLabel} pts)`
+                        : `Perdiste la mano (${me.lastRoundResult.scoreLabel} pts)`}
+                </span>
+                <span
+                  className={`font-mono font-bold ${
+                    me.lastRoundResult.netDelta > 0
+                      ? "text-[#2563EB]"
+                      : me.lastRoundResult.netDelta < 0
+                        ? "text-[#DC2626]"
+                        : "text-[#71717A]"
+                  }`}
+                >
+                  {me.lastRoundResult.netDelta > 0
+                    ? `+${formatCredits(me.lastRoundResult.netDelta)} cr.`
+                    : me.lastRoundResult.netDelta < 0
+                      ? `-${formatCredits(Math.abs(me.lastRoundResult.netDelta))} cr.`
+                      : "0 cr."}
+                </span>
+              </div>
+            ) : null}
+
             <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
@@ -1197,6 +1243,131 @@ function VeintiunoRoomContent() {
         {/* ================================================================= */}
         {room.phase === "playing" || room.phase === "settlement" ? (
           <div className="space-y-5">
+            {/* #1 AT SETTLEMENT: UNMISTAKABLE PERSONAL VERDICT BANNER AT VERY TOP */}
+            {room.phase === "settlement" ? (
+              <section
+                className={`rounded-2xl border p-5 shadow-sm sm:p-6 ${
+                  me.hand?.outcome === "blackjack" || me.hand?.outcome === "win"
+                    ? "border-2 border-[#2563EB] bg-white"
+                    : me.hand?.outcome === "lose"
+                      ? "border-2 border-red-200 bg-white"
+                      : "border-zinc-200 bg-white"
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    {me.hand && me.hand.outcome && me.hand.netDelta !== null ? (
+                      <>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-bold ${
+                              me.hand.outcome === "blackjack"
+                                ? "bg-[#18181B] text-white"
+                                : me.hand.outcome === "win"
+                                  ? "bg-blue-50 text-[#2563EB]"
+                                  : me.hand.outcome === "lose"
+                                    ? "bg-red-50 text-[#DC2626]"
+                                    : "bg-[#F4F4F5] text-[#09090B]"
+                            }`}
+                          >
+                            {me.hand.outcome === "blackjack"
+                              ? "¡BLACKJACK NATURAL (21)!"
+                              : me.hand.outcome === "win"
+                                ? "¡GANASTE LA MANO!"
+                                : me.hand.outcome === "lose"
+                                  ? "PERDISTE ESTA MANO"
+                                  : "EMPATE EN LA MANO"}
+                          </span>
+                          <span className="text-xs font-medium text-[#71717A]">
+                            Ronda {room.roundNumber} finalizada
+                          </span>
+                        </div>
+
+                        <h2
+                          className={`text-xl font-bold sm:text-2xl ${
+                            me.hand.netDelta > 0
+                              ? "text-[#2563EB]"
+                              : me.hand.netDelta < 0
+                                ? "text-[#DC2626]"
+                                : "text-[#09090B]"
+                          }`}
+                        >
+                          {me.hand.netDelta > 0
+                            ? `+${formatCredits(me.hand.netDelta)} créditos ganados`
+                            : me.hand.netDelta < 0
+                              ? `-${formatCredits(Math.abs(me.hand.netDelta))} créditos`
+                              : "Recuperas tu apuesta (0 cr.)"}
+                        </h2>
+
+                        <p className="text-xs leading-relaxed text-[#71717A]">
+                          {(() => {
+                            if (me.hand.status === "bust") {
+                              return `Te pasaste de 21 (${me.hand.displayScore} pts). Nuevo saldo: ${formatCredits(me.credits)} cr.`;
+                            }
+                            if (config.gameMode === "dealer" && room.dealer) {
+                              if (me.hand.outcome === "blackjack") {
+                                return `Tu 21 natural venció a la Banca (${room.dealer.displayScore} pts) con pago especial 3:2. Nuevo saldo: ${formatCredits(me.credits)} cr.`;
+                              }
+                              if (me.hand.outcome === "win") {
+                                return room.dealer.isBust
+                                  ? `La Banca se pasó con ${room.dealer.displayScore} pts y ganaste con ${me.hand.displayScore} pts. Nuevo saldo: ${formatCredits(me.credits)} cr.`
+                                  : `Tus ${me.hand.displayScore} pts superaron los ${room.dealer.displayScore} pts de la Banca. Nuevo saldo: ${formatCredits(me.credits)} cr.`;
+                              }
+                              if (me.hand.outcome === "push") {
+                                return `Empataste a ${me.hand.displayScore} pts con la Banca. Conservas tus ${formatCredits(me.credits)} cr.`;
+                              }
+                              return room.dealer.isNaturalBlackjack
+                                ? `La Banca sacó 21 natural contra tus ${me.hand.displayScore} pts. Saldo restante: ${formatCredits(me.credits)} cr.`
+                                : `La Banca hizo ${room.dealer.displayScore} pts contra tus ${me.hand.displayScore} pts. Saldo restante: ${formatCredits(me.credits)} cr.`;
+                            }
+                            if (
+                              me.hand.outcome === "blackjack" ||
+                              me.hand.outcome === "win"
+                            ) {
+                              return `Te llevaste el pozo común con ${me.hand.displayScore} pts. Nuevo saldo: ${formatCredits(me.credits)} cr.`;
+                            }
+                            if (me.hand.outcome === "push") {
+                              return `Empate en el pozo con ${me.hand.displayScore} pts. Nuevo saldo: ${formatCredits(me.credits)} cr.`;
+                            }
+                            return `Otro jugador quedó más cerca de 21 que tus ${me.hand.displayScore} pts. Saldo restante: ${formatCredits(me.credits)} cr.`;
+                          })()}
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#2563EB]">
+                          Liquidación · Ronda {room.roundNumber}
+                        </p>
+                        <h2 className="text-lg font-bold text-[#09090B]">
+                          Resultados de la mano
+                        </h2>
+                      </>
+                    )}
+                  </div>
+
+                  {me.isCreator ? (
+                    <button
+                      type="button"
+                      disabled={isActing}
+                      onClick={() => sendAction({ type: "next_round" })}
+                      className="inline-flex items-center gap-2 rounded-xl bg-[#18181B] px-5 py-3 text-sm font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
+                    >
+                      <span>
+                        {room.isRoundFinal
+                          ? "Ver Podio Final"
+                          : "Siguiente Ronda"}
+                      </span>
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                  ) : (
+                    <span className="rounded-xl border border-zinc-200 bg-[#F8FAFC] px-3.5 py-2 text-xs font-medium text-[#71717A]">
+                      Esperando al anfitrión para la siguiente ronda…
+                    </span>
+                  )}
+                </div>
+              </section>
+            ) : null}
+
             {/* TOP PANEL: DEALER OR POT BANNER */}
             {config.gameMode === "dealer" && room.dealer ? (
               <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
@@ -1265,40 +1436,6 @@ function VeintiunoRoomContent() {
                 </div>
               </section>
             )}
-
-            {/* SETTLEMENT SUMMARY & NEXT ROUND CTA */}
-            {room.phase === "settlement" ? (
-              <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#2563EB]">
-                    Liquidación · Ronda {room.roundNumber}
-                  </p>
-                  <h2 className="mt-1 text-lg font-bold text-[#09090B]">
-                    Resultados de la mano
-                  </h2>
-                </div>
-
-                {me.isCreator ? (
-                  <button
-                    type="button"
-                    disabled={isActing}
-                    onClick={() => sendAction({ type: "next_round" })}
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#18181B] px-5 py-2.5 text-sm font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
-                  >
-                    <span>
-                      {room.isRoundFinal
-                        ? "Ver Podio Final"
-                        : "Siguiente Ronda"}
-                    </span>
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-                ) : (
-                  <span className="text-xs font-medium text-[#71717A]">
-                    Esperando al anfitrión para continuar…
-                  </span>
-                )}
-              </section>
-            ) : null}
 
             {/* MY PERSONAL HAND PANEL (ALWAYS CLEAR & INTERACTIVE ON MY DEVICE) */}
             {me.hand ? (
@@ -1485,133 +1622,191 @@ function VeintiunoRoomContent() {
                       ) : null}
                     </div>
                   ) : (
-                    <p className="mt-4 border-t border-zinc-100 pt-3 text-xs font-medium text-[#71717A]">
-                      {activeTurnPlayer
-                        ? `Turno actual en la mesa: ${activeTurnPlayer.name}…`
-                        : "Cerrando la mano…"}
-                    </p>
+                    <div className="mt-4 border-t border-zinc-100 pt-3.5">
+                      {me.hand.status === "blackjack" ? (
+                        <div className="rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-3">
+                          <p className="text-xs font-bold text-[#2563EB]">
+                            ¡Sacaste 21 Natural (Blackjack)!
+                          </p>
+                          <p className="mt-0.5 text-xs text-[#09090B]">
+                            {config.gameMode === "dealer"
+                              ? `Ya tienes la mejor jugada posible (ganas +${formatCredits(Math.floor((me.hand.bet * 3) / 2))} cr. con pago 3:2 salvo empate a 21 con la Banca).`
+                              : "Ya tienes la mejor jugada posible (21 Natural) para competir por el pozo."}
+                          </p>
+                          <p className="mt-1 text-[11px] text-[#71717A]">
+                            {activeTurnPlayer
+                              ? `Esperando a que ${activeTurnPlayer.name} termine su turno para revelar y pagar la ronda…`
+                              : "Cerrando la ronda…"}
+                          </p>
+                        </div>
+                      ) : me.hand.status === "bust" ? (
+                        <div className="rounded-xl border border-red-200 bg-red-50/70 px-4 py-3">
+                          <p className="text-xs font-bold text-[#DC2626]">
+                            Te pasaste de 21 ({me.hand.displayScore} pts)
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-[#71717A]">
+                            {activeTurnPlayer
+                              ? `Perdiste esta mano (-${formatCredits(me.hand.bet)} cr.). Esperando a que termine ${activeTurnPlayer.name}…`
+                              : "Revelando resultados de la mesa…"}
+                          </p>
+                        </div>
+                      ) : me.hand.status === "stood" ? (
+                        <div className="rounded-xl border border-zinc-200 bg-[#F8FAFC] px-4 py-3">
+                          <p className="text-xs font-semibold text-[#09090B]">
+                            Te plantaste en {me.hand.displayScore} pts
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-[#71717A]">
+                            {activeTurnPlayer
+                              ? `Esperando a que ${activeTurnPlayer.name} termine su turno para revelar las cartas…`
+                              : "Revelando resultados de la mesa…"}
+                          </p>
+                        </div>
+                      ) : (
+                        <p className="text-xs font-medium text-[#71717A]">
+                          {activeTurnPlayer
+                            ? `Esperando tu turno · Ahora juega ${activeTurnPlayer.name}…`
+                            : "Cerrando la mano…"}
+                        </p>
+                      )}
+                    </div>
                   )
                 ) : null}
               </section>
             ) : null}
 
-            {/* TABLE OVERVIEW: ALL PLAYERS */}
-            <section className="space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#71717A]">
-                Mesa completa ({room.players.length} jugadores)
-              </h3>
+            {/* TABLE OVERVIEW: RIVALS DURING PLAYING (HIDDEN CARDS), ALL REVEALED AT SETTLEMENT */}
+            {(() => {
+              const tablePlayers =
+                room.phase === "playing"
+                  ? room.players.filter((p) => p.id !== me.id)
+                  : room.players;
+              if (tablePlayers.length === 0) return null;
 
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                {room.players.map((p) => {
-                  const isTurn =
-                    room.phase === "playing" &&
-                    room.activeTurnPlayerId === p.id;
-                  const hand = p.hand;
-                  return (
-                    <div
-                      key={p.id}
-                      className={`rounded-2xl border bg-white p-4 shadow-xs transition-colors ${
-                        isTurn
-                          ? "border-[#2563EB] ring-1 ring-[#2563EB]/20"
-                          : "border-zinc-200"
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="flex h-5 w-5 items-center justify-center rounded border border-zinc-200 bg-[#F8FAFC] font-mono text-[11px] font-bold text-[#71717A]">
-                              {p.seat}
-                            </span>
-                            <span className="text-sm font-bold text-[#09090B]">
-                              {p.name}
-                            </span>
-                            {p.id === me.id ? (
-                              <span className="text-xs text-[#71717A]">
-                                (tú)
-                              </span>
-                            ) : null}
+              return (
+                <section className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#71717A]">
+                      {room.phase === "playing"
+                        ? `Otros jugadores en la mesa (${tablePlayers.length}) · Cartas secretas`
+                        : `Manos reveladas de la mesa (${tablePlayers.length})`}
+                    </h3>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    {tablePlayers.map((p) => {
+                      const isTurn =
+                        room.phase === "playing" &&
+                        room.activeTurnPlayerId === p.id;
+                      const hand = p.hand;
+                      return (
+                        <div
+                          key={p.id}
+                          className={`rounded-2xl border bg-white p-4 shadow-xs transition-colors ${
+                            isTurn
+                              ? "border-[#2563EB] ring-1 ring-[#2563EB]/20"
+                              : "border-zinc-200"
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <span className="flex h-5 w-5 items-center justify-center rounded border border-zinc-200 bg-[#F8FAFC] font-mono text-[11px] font-bold text-[#71717A]">
+                                  {p.seat}
+                                </span>
+                                <span className="text-sm font-bold text-[#09090B]">
+                                  {p.name}
+                                </span>
+                                {p.id === me.id ? (
+                                  <span className="text-xs text-[#71717A]">
+                                    (tú)
+                                  </span>
+                                ) : null}
+                              </div>
+                              <p className="mt-0.5 text-xs text-[#71717A]">
+                                {hand
+                                  ? `Apuesta: ${formatCredits(hand.bet)} · `
+                                  : ""}
+                                Saldo:{" "}
+                                <strong className="text-[#09090B]">
+                                  {formatCredits(p.credits)} cr.
+                                </strong>
+                              </p>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                              {p.eliminated && !hand ? (
+                                <span className="rounded bg-zinc-200/80 px-2 py-0.5 text-[10px] font-bold text-[#71717A]">
+                                  ELIMINADO
+                                </span>
+                              ) : hand ? (
+                                <>
+                                  {room.phase === "settlement" &&
+                                  hand.outcome &&
+                                  hand.netDelta !== null ? (
+                                    <OutcomeBadge
+                                      outcome={hand.outcome}
+                                      netDelta={hand.netDelta}
+                                    />
+                                  ) : (
+                                    <HandStatusBadge
+                                      status={hand.status}
+                                      isTurn={isTurn}
+                                      cardsHidden={hand.cardsHidden}
+                                    />
+                                  )}
+
+                                  {!hand.cardsHidden ? (
+                                    <span className="rounded-lg border border-zinc-200 bg-[#F8FAFC] px-2.5 py-1 font-mono text-xs font-bold text-[#09090B]">
+                                      {hand.displayScore ?? "0"}
+                                    </span>
+                                  ) : null}
+                                </>
+                              ) : null}
+                            </div>
                           </div>
-                          <p className="mt-0.5 text-xs text-[#71717A]">
-                            {hand
-                              ? `Apuesta: ${formatCredits(hand.bet)} · `
-                              : ""}
-                            Saldo:{" "}
-                            <strong className="text-[#09090B]">
-                              {formatCredits(p.credits)} cr.
-                            </strong>
-                          </p>
-                        </div>
 
-                        <div className="flex items-center gap-2">
-                          {p.eliminated && !hand ? (
-                            <span className="rounded bg-zinc-200/80 px-2 py-0.5 text-[10px] font-bold text-[#71717A]">
-                              ELIMINADO
-                            </span>
-                          ) : hand ? (
-                            <>
-                              {room.phase === "settlement" &&
-                              hand.outcome &&
-                              hand.netDelta !== null ? (
-                                <OutcomeBadge
-                                  outcome={hand.outcome}
-                                  netDelta={hand.netDelta}
-                                />
-                              ) : (
-                                <HandStatusBadge
-                                  status={hand.status}
-                                  isTurn={isTurn}
-                                />
-                              )}
+                          {hand ? (
+                            <div className="mt-3 flex flex-wrap items-center gap-2">
+                              {hand.cardsHidden
+                                ? Array.from({ length: hand.cardCount }).map(
+                                    (_, idx) => (
+                                      <PlayingCardView
+                                        key={`${p.id}-hidden-${idx}`}
+                                        hidden
+                                        size="sm"
+                                        index={idx}
+                                      />
+                                    )
+                                  )
+                                : hand.cards.map((c, idx) => (
+                                    <PlayingCardView
+                                      key={c.id}
+                                      card={c}
+                                      size="sm"
+                                      index={idx}
+                                    />
+                                  ))}
+                              {hand.cardsHidden ? (
+                                <span className="ml-1 text-[11px] font-medium text-[#71717A]">
+                                  {hand.cardCount} cartas ocultas
+                                </span>
+                              ) : null}
+                            </div>
+                          ) : null}
 
-                              <span className="rounded-lg border border-zinc-200 bg-[#F8FAFC] px-2.5 py-1 font-mono text-xs font-bold text-[#09090B]">
-                                {hand.cardsHidden
-                                  ? "?"
-                                  : (hand.displayScore ?? "0")}
-                              </span>
-                            </>
+                          {room.phase === "settlement" &&
+                          hand?.newlyEliminated ? (
+                            <p className="mt-2.5 text-[11px] font-semibold text-[#71717A]">
+                              Quedó en 0 créditos (Eliminado)
+                            </p>
                           ) : null}
                         </div>
-                      </div>
-
-                      {hand ? (
-                        <div className="mt-3 flex flex-wrap items-center gap-2">
-                          {hand.cardsHidden
-                            ? Array.from({ length: hand.cardCount }).map(
-                                (_, idx) => (
-                                  <PlayingCardView
-                                    key={`${p.id}-hidden-${idx}`}
-                                    hidden
-                                    size="sm"
-                                    index={idx}
-                                  />
-                                )
-                              )
-                            : hand.cards.map((c, idx) => (
-                                <PlayingCardView
-                                  key={c.id}
-                                  card={c}
-                                  size="sm"
-                                  index={idx}
-                                />
-                              ))}
-                          {hand.cardsHidden ? (
-                            <span className="ml-1 text-[11px] font-medium text-[#71717A]">
-                              {hand.cardCount} cartas ocultas
-                            </span>
-                          ) : null}
-                        </div>
-                      ) : null}
-
-                      {room.phase === "settlement" && hand?.newlyEliminated ? (
-                        <p className="mt-2.5 text-[11px] font-semibold text-[#71717A]">
-                          Quedó en 0 créditos (Eliminado)
-                        </p>
-                      ) : null}
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            })()}
           </div>
         ) : null}
 
