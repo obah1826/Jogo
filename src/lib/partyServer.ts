@@ -659,7 +659,10 @@ function createRoomWithPartyMembers(
   }
 
   if (gameId === "impostor") {
-    const { code, hostToken } = createImpostorRoom();
+    const { code, hostToken } = createImpostorRoom({
+      hostName: first.name,
+      hostJoinsAsPlayer: true,
+    });
     assignments.set(first.id, {
       gameId,
       gameTitle: meta.title,

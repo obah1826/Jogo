@@ -43,6 +43,8 @@ export function franchiseToDraftItems(
     franchise: franchise.title,
     subtitle: c.description,
     roleTag: ROLE_LABEL[c.role],
+    tags: c.tags,
+    aliases: c.aliases,
   }));
 }
 

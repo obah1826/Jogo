@@ -6,6 +6,8 @@ import { useParams, useRouter } from "next/navigation";
 import QRCode from "qrcode";
 import {
   AlertCircle,
+  ArrowLeft,
+  ArrowRight,
   Check,
   Clock,
   Copy,
@@ -24,6 +26,15 @@ import {
 import { TopNav } from "@/components/layout/TopNav";
 import { GameHowToPlay } from "@/components/layout/GameHowToPlay";
 import { ImpostorThemeSelector } from "@/components/impostor/ImpostorThemeSelector";
+import {
+  ImpostorRoleCard,
+  ImpostorVotePanel,
+} from "@/components/impostor/ImpostorSelfPanel";
+import { RandomNickButton } from "@/components/ui/RandomNickButton";
+import {
+  getImpostorDifficultyMeta,
+  IMPOSTOR_DIFFICULTIES,
+} from "@/lib/impostorHints";
 import {
   HostActionPayload,
   HostRoomView,
@@ -66,6 +77,7 @@ function ImpostorHostContent() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [isActing, setIsActing] = useState(false);
   const [isPoolLoading, setIsPoolLoading] = useState(false);
+  const [hostNameDraft, setHostNameDraft] = useState<string | null>(null);
 
   const { data: room, setData, error, isLoading, isConnected } =
     useImpostorRoomSync<HostRoomView>({
@@ -221,6 +233,14 @@ function ImpostorHostContent() {
   const alivePlayers = room.players.filter((p) => p.isAlive);
   const seenCount = alivePlayers.filter((p) => p.hasSeenRole).length;
   const votedCount = alivePlayers.filter((p) => p.hasVoted).length;
+  const currentDifficulty = room.config.difficulty ?? "normal";
+  const diffMeta = getImpostorDifficultyMeta(currentDifficulty);
+  const effectiveHostName = hostNameDraft ?? room.hostPlayerName ?? "Anfitrión";
+  const isHostTurnToSpeak = Boolean(
+    room.phase === "debate" &&
+      room.selfPlayer &&
+      room.currentSpeakerId === room.selfPlayer.id
+  );
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
@@ -247,6 +267,10 @@ function ImpostorHostContent() {
               <strong className="font-semibold text-[#09090B]">
                 {room.themeLabel}
               </strong>
+            </span>
+            <span className="rounded-full border border-zinc-200 bg-white px-2.5 py-0.5 text-xs font-medium text-[#71717A]">
+              Dificultad:{" "}
+              <strong className="text-[#09090B]">{diffMeta.label}</strong>
             </span>
             {room.round > 0 ? (
               <span className="rounded-full border border-zinc-200 bg-[#F8FAFC] px-2.5 py-0.5 text-xs font-medium text-[#09090B]">
@@ -329,13 +353,13 @@ function ImpostorHostContent() {
                 </div>
               </div>
 
-              {/* Players list */}
+              {/* Players list + Host plays toggle */}
               <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
                 <div className="flex items-center justify-between border-b border-zinc-100 pb-3">
                   <div className="flex items-center gap-2">
                     <Users className="h-4 w-4 text-[#2563EB]" />
                     <h2 className="text-sm font-semibold text-[#09090B]">
-                      Jugadores Conectados
+                      Jugadores en la Partida
                     </h2>
                   </div>
                   <span className="rounded-full bg-[#F8FAFC] px-2.5 py-0.5 text-xs font-semibold text-[#09090B]">
@@ -343,8 +367,82 @@ function ImpostorHostContent() {
                   </span>
                 </div>
 
+                {/* Host Player Toggle */}
+                <div className="mt-3 rounded-lg border border-zinc-200 bg-[#F8FAFC] p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-semibold text-[#09090B]">
+                        Anfitrión también juega
+                      </p>
+                      <p className="text-[11px] text-[#71717A]">
+                        {room.hostPlaysAsPlayer
+                          ? "Tu lugar cuenta en el mínimo de 3 jugadores"
+                          : "Modo solo TV / moderador (no recibes palabra)"}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isActing}
+                      onClick={() =>
+                        sendAction({
+                          type: "toggle_host_player",
+                          enabled: !room.hostPlaysAsPlayer,
+                          name: effectiveHostName,
+                        })
+                      }
+                      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+                        room.hostPlaysAsPlayer ? "bg-[#2563EB]" : "bg-zinc-300"
+                      }`}
+                      aria-label="Activar o desactivar participación del anfitrión"
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                          room.hostPlaysAsPlayer
+                            ? "translate-x-6"
+                            : "translate-x-1"
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  {room.hostPlaysAsPlayer ? (
+                    <div className="mt-2.5 flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        maxLength={20}
+                        value={effectiveHostName}
+                        onChange={(e) => setHostNameDraft(e.target.value)}
+                        onBlur={() => {
+                          const clean = effectiveHostName.trim();
+                          if (clean.length >= 2 && clean !== room.hostPlayerName) {
+                            void sendAction({
+                              type: "toggle_host_player",
+                              enabled: true,
+                              name: clean,
+                            });
+                          }
+                        }}
+                        placeholder="Tu nombre de jugador"
+                        className="flex-1 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-[#09090B] focus:border-[#2563EB] focus:outline-none"
+                      />
+                      <RandomNickButton
+                        compact
+                        currentValue={effectiveHostName}
+                        onPick={(nick) => {
+                          setHostNameDraft(nick);
+                          void sendAction({
+                            type: "toggle_host_player",
+                            enabled: true,
+                            name: nick,
+                          });
+                        }}
+                      />
+                    </div>
+                  ) : null}
+                </div>
+
                 {room.players.length === 0 ? (
-                  <p className="py-8 text-center text-xs text-[#71717A]">
+                  <p className="py-6 text-center text-xs text-[#71717A]">
                     Esperando a que los jugadores entren desde sus celulares…
                     (Mínimo 3)
                   </p>
@@ -362,17 +460,41 @@ function ImpostorHostContent() {
                           <span className="text-sm font-medium text-[#09090B]">
                             {p.name}
                           </span>
+                          {p.isHost ? (
+                            <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-[#2563EB]">
+                              Host · Tú
+                            </span>
+                          ) : null}
                         </div>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            sendAction({ type: "kick_player", playerId: p.id })
-                          }
-                          title="Quitar de la sala"
-                          className="rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-red-50 hover:text-red-600"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        {p.isHost ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              sendAction({
+                                type: "toggle_host_player",
+                                enabled: false,
+                              })
+                            }
+                            title="Pasar a modo solo TV / no jugar"
+                            className="rounded-lg px-2 py-1 text-[11px] font-medium text-[#71717A] transition-colors hover:bg-zinc-100 hover:text-[#09090B]"
+                          >
+                            Quitarme
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              sendAction({
+                                type: "kick_player",
+                                playerId: p.id,
+                              })
+                            }
+                            title="Quitar de la sala"
+                            className="rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-red-50 hover:text-[#DC2626]"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -432,37 +554,50 @@ function ImpostorHostContent() {
                     </div>
                   </div>
 
-                  {/* Hint Mode */}
-                  <div>
-                    <label className="block text-xs font-medium text-[#71717A]">
-                      Pista para el Impostor
-                    </label>
-                    <div className="mt-1.5 grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleConfigChange({ hintMode: "category" })
-                        }
-                        className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
-                          room.config.hintMode === "category"
-                            ? "border-[#2563EB] bg-blue-50 text-[#2563EB]"
-                            : "border-zinc-200 bg-white text-[#09090B] hover:bg-zinc-50"
-                        }`}
-                      >
-                        Ve la categoría
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleConfigChange({ hintMode: "none" })}
-                        className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
-                          room.config.hintMode === "none"
-                            ? "border-[#2563EB] bg-blue-50 text-[#2563EB]"
-                            : "border-zinc-200 bg-white text-[#09090B] hover:bg-zinc-50"
-                        }`}
-                      >
-                        A ciegas (sin pista)
-                      </button>
+                  {/* Difficulty & Impostor Clues */}
+                  <div className="sm:col-span-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="block text-xs font-medium text-[#71717A]">
+                        Dificultad y Pistas para el Impostor
+                      </label>
+                      <span className="text-[11px] font-semibold text-[#2563EB]">
+                        {diffMeta.label}: {diffMeta.shortDesc}
+                      </span>
                     </div>
+                    <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      {IMPOSTOR_DIFFICULTIES.map((opt) => {
+                        const active = currentDifficulty === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() =>
+                              handleConfigChange({
+                                difficulty: opt.id,
+                                hintMode: opt.id === "extrema" ? "none" : "category",
+                              })
+                            }
+                            className={`rounded-lg border px-2.5 py-2 text-left transition-colors ${
+                              active
+                                ? "border-[#2563EB] bg-blue-50 text-[#2563EB]"
+                                : "border-zinc-200 bg-white text-[#09090B] hover:bg-zinc-50"
+                            }`}
+                          >
+                            <p className="text-xs font-semibold">{opt.label}</p>
+                            <p
+                              className={`mt-0.5 text-[10px] ${
+                                active ? "text-blue-700/80" : "text-[#71717A]"
+                              }`}
+                            >
+                              {opt.shortDesc}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="mt-2 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2 text-[11px] leading-relaxed text-[#71717A]">
+                      {diffMeta.impostorPreview}
+                    </p>
                   </div>
 
                   {/* Debate Timer */}
@@ -564,12 +699,12 @@ function ImpostorHostContent() {
                 <Eye className="h-6 w-6" />
               </div>
               <h1 className="mt-4 text-2xl font-bold tracking-tight text-[#09090B]">
-                Miren su palabra secreta en el celular
+                Miren su rol y palabra secreta
               </h1>
               <p className="mt-1.5 text-sm text-[#71717A]">
-                Cuando todos presionen &ldquo;Ya vi mi palabra&rdquo;, comenzará
-                el debate automáticamente. ({seenCount} / {alivePlayers.length}{" "}
-                listos)
+                Cuando todos confirmen &ldquo;Listo, ya vi mi palabra&rdquo;,
+                comenzará el debate automáticamente. ({seenCount} /{" "}
+                {alivePlayers.length} listos)
               </p>
 
               <div className="mt-6 flex justify-center">
@@ -585,9 +720,23 @@ function ImpostorHostContent() {
               </div>
             </div>
 
+            {room.selfPlayer ? (
+              <ImpostorRoleCard
+                me={room.selfPlayer}
+                phase={room.phase}
+                round={room.round}
+                themeLabel={room.themeLabel}
+                difficulty={currentDifficulty}
+                isHostMode
+                isActing={isActing}
+                onMarkSeen={() => sendAction({ type: "host_mark_seen" })}
+              />
+            ) : null}
+
             <PlayerStatusGrid
               players={room.players}
               phase={room.phase}
+              speakingOrder={room.speakingOrder}
               onKick={(id) => sendAction({ type: "kick_player", playerId: id })}
             />
           </div>
@@ -598,23 +747,47 @@ function ImpostorHostContent() {
           <div className="space-y-6">
             <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
               <div className="flex flex-col items-center justify-between gap-6 md:flex-row">
-                <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-[#F8FAFC] px-3 py-1 text-xs font-medium text-[#71717A]">
-                    <Clock className="h-3.5 w-3.5 text-[#2563EB]" />
-                    <span>Ronda {room.round} · Debate en curso</span>
-                  </span>
-                  <h1 className="mt-3 text-2xl font-bold tracking-tight text-[#09090B]">
-                    {room.startingPlayerName
-                      ? `Empieza hablando: ${room.startingPlayerName}`
-                      : "Debatan y encuentren al impostor"}
-                  </h1>
-                  <p className="mt-1 text-sm text-[#71717A]">
-                    Cada jugador da una pista corta relacionada con la palabra
-                    sin ser demasiado obvio.
-                  </p>
+                <div className="w-full md:w-auto">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-[#F8FAFC] px-3 py-1 text-xs font-medium text-[#71717A]">
+                      <Clock className="h-3.5 w-3.5 text-[#2563EB]" />
+                      <span>
+                        Ronda {room.round} · Vuelta {room.clueCycle} de pistas
+                      </span>
+                    </span>
+                    <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#2563EB]">
+                      Dificultad: {diffMeta.label}
+                    </span>
+                  </div>
+
+                  {room.cycleCompleted ? (
+                    <>
+                      <h1 className="mt-3 text-2xl font-bold tracking-tight text-[#09090B]">
+                        ¡Vuelta {room.clueCycle} completada!
+                      </h1>
+                      <p className="mt-1 text-sm text-[#71717A]">
+                        Todos los jugadores activos ya dieron su pista. Pueden
+                        hacer otra vuelta de pistas o pasar a votación.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <h1 className="mt-3 text-2xl font-bold tracking-tight text-[#09090B]">
+                        Turno de:{" "}
+                        <span className="text-[#2563EB]">
+                          {room.currentSpeakerName ?? "—"}
+                        </span>
+                        {isHostTurnToSpeak ? " (tú)" : ""}
+                      </h1>
+                      <p className="mt-1 text-sm text-[#71717A]">
+                        Da una pista corta relacionada con la palabra sin ser
+                        demasiado obvio, luego avanza al siguiente jugador.
+                      </p>
+                    </>
+                  )}
                 </div>
 
-                <div className="flex flex-col items-center rounded-xl border border-zinc-200 bg-[#F8FAFC] px-6 py-4">
+                <div className="flex shrink-0 flex-col items-center rounded-xl border border-zinc-200 bg-[#F8FAFC] px-6 py-4">
                   <span className="text-[11px] font-medium uppercase tracking-wider text-[#71717A]">
                     Tiempo
                   </span>
@@ -631,43 +804,128 @@ function ImpostorHostContent() {
                 </div>
               </div>
 
-              <div className="mt-6 flex flex-wrap items-center justify-end gap-3 border-t border-zinc-100 pt-4">
-                {room.config.debateSeconds > 0 ? (
+              {/* Speaking Order Strip */}
+              {room.speakingOrder.length > 0 ? (
+                <div className="mt-5 rounded-xl border border-zinc-200 bg-[#F8FAFC] p-3.5">
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
+                    Orden de palabra · Vuelta {room.clueCycle}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {room.speakingOrder.map((s, idx) => (
+                      <div
+                        key={s.id}
+                        className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                          s.status === "speaking"
+                            ? "border-[#2563EB] bg-[#2563EB] text-white"
+                            : s.status === "spoken"
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                              : "border-zinc-200 bg-white text-[#71717A]"
+                        }`}
+                      >
+                        {s.status === "spoken" ? (
+                          <Check className="h-3.5 w-3.5" />
+                        ) : (
+                          <span className="font-mono">{idx + 1}.</span>
+                        )}
+                        <span>{s.name}</span>
+                        {s.status === "speaking" ? (
+                          <span className="ml-0.5 rounded bg-white/20 px-1.5 py-0.5 text-[10px]">
+                            Ahora
+                          </span>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={
+                      isActing ||
+                      (room.clueCycle <= 1 &&
+                        !room.cycleCompleted &&
+                        room.speakingOrder[0]?.status === "speaking")
+                    }
+                    onClick={() => sendAction({ type: "prev_speaker" })}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#09090B] transition-colors hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    <span>Anterior</span>
+                  </button>
+
                   <button
                     type="button"
                     disabled={isActing}
-                    onClick={() => sendAction({ type: "toggle_pause_debate" })}
-                    className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-[#09090B] transition-colors hover:bg-zinc-50"
+                    onClick={() => sendAction({ type: "next_speaker" })}
+                    className="inline-flex items-center gap-2 rounded-lg bg-[#18181B] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 disabled:opacity-50"
                   >
-                    {room.debatePausedRemainingMs !== null ? (
+                    {room.cycleCompleted ? (
                       <>
-                        <Play className="h-4 w-4" />
-                        <span>Reanudar</span>
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        <span>Otra vuelta de pistas</span>
                       </>
                     ) : (
                       <>
-                        <Pause className="h-4 w-4" />
-                        <span>Pausar</span>
+                        <span>Siguiente jugador</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
                       </>
                     )}
                   </button>
-                ) : null}
+                </div>
 
-                <button
-                  type="button"
-                  disabled={isActing}
-                  onClick={() => sendAction({ type: "open_voting" })}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
-                >
-                  <Vote className="h-4 w-4" />
-                  <span>Abrir Votación</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {room.config.debateSeconds > 0 ? (
+                    <button
+                      type="button"
+                      disabled={isActing}
+                      onClick={() => sendAction({ type: "toggle_pause_debate" })}
+                      className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 py-2 text-xs font-semibold text-[#09090B] transition-colors hover:bg-zinc-50"
+                    >
+                      {room.debatePausedRemainingMs !== null ? (
+                        <>
+                          <Play className="h-3.5 w-3.5" />
+                          <span>Reanudar</span>
+                        </>
+                      ) : (
+                        <>
+                          <Pause className="h-3.5 w-3.5" />
+                          <span>Pausar</span>
+                        </>
+                      )}
+                    </button>
+                  ) : null}
+
+                  <button
+                    type="button"
+                    disabled={isActing}
+                    onClick={() => sendAction({ type: "open_voting" })}
+                    className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
+                  >
+                    <Vote className="h-4 w-4" />
+                    <span>Abrir Votación</span>
+                  </button>
+                </div>
               </div>
             </div>
+
+            {room.selfPlayer ? (
+              <ImpostorRoleCard
+                me={room.selfPlayer}
+                phase={room.phase}
+                round={room.round}
+                themeLabel={room.themeLabel}
+                difficulty={currentDifficulty}
+                isHostMode
+              />
+            ) : null}
 
             <PlayerStatusGrid
               players={room.players}
               phase={room.phase}
+              speakingOrder={room.speakingOrder}
               onKick={(id) => sendAction({ type: "kick_player", playerId: id })}
             />
           </div>
@@ -681,7 +939,7 @@ function ImpostorHostContent() {
                 <Vote className="h-6 w-6" />
               </div>
               <h1 className="mt-4 text-2xl font-bold tracking-tight text-[#09090B]">
-                Votación Abierta en los Celulares
+                Votación Abierta
               </h1>
               <p className="mt-1.5 text-sm text-[#71717A]">
                 Votos registrados:{" "}
@@ -716,9 +974,23 @@ function ImpostorHostContent() {
               </div>
             </div>
 
+            {room.selfPlayer ? (
+              <ImpostorVotePanel
+                me={room.selfPlayer}
+                players={room.players}
+                round={room.round}
+                isHostMode
+                isActing={isActing}
+                onCastVote={(targetId) =>
+                  sendAction({ type: "host_cast_vote", targetId })
+                }
+              />
+            ) : null}
+
             <PlayerStatusGrid
               players={room.players}
               phase={room.phase}
+              speakingOrder={room.speakingOrder}
               onKick={(id) => sendAction({ type: "kick_player", playerId: id })}
             />
           </div>
@@ -846,15 +1118,22 @@ function ImpostorHostContent() {
 function PlayerStatusGrid({
   players,
   phase,
+  speakingOrder = [],
   onKick,
 }: {
   players: HostRoomView["players"];
   phase: HostRoomView["phase"];
+  speakingOrder?: HostRoomView["speakingOrder"];
   onKick: (playerId: string) => void;
 }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
       {players.map((p) => {
+        const speakerIdx = speakingOrder.findIndex((s) => s.id === p.id);
+        const speakerEntry = speakerIdx >= 0 ? speakingOrder[speakerIdx] : null;
+        const isSpeakingNow =
+          phase === "debate" && speakerEntry?.status === "speaking";
+
         const badge = !p.isAlive ? (
           <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-500">
             Expulsado
@@ -867,6 +1146,20 @@ function PlayerStatusGrid({
           ) : (
             <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">
               Leyendo…
+            </span>
+          )
+        ) : phase === "debate" && speakerEntry ? (
+          speakerEntry.status === "speaking" ? (
+            <span className="rounded-full bg-[#2563EB] px-2 py-0.5 text-[11px] font-semibold text-white">
+              Hablando ahora
+            </span>
+          ) : speakerEntry.status === "spoken" ? (
+            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+              Ya habló ✓
+            </span>
+          ) : (
+            <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-[#71717A]">
+              Turno #{speakerIdx + 1}
             </span>
           )
         ) : phase === "voting" ? (
@@ -888,22 +1181,31 @@ function PlayerStatusGrid({
         return (
           <div
             key={p.id}
-            className={`flex flex-col justify-between rounded-xl border p-4 ${
-              p.isAlive
-                ? "border-zinc-200 bg-white shadow-sm"
-                : "border-zinc-200/70 bg-[#F4F4F5]/75 opacity-65"
+            className={`flex flex-col justify-between rounded-xl border p-4 transition-colors ${
+              !p.isAlive
+                ? "border-zinc-200/70 bg-[#F4F4F5]/75 opacity-65"
+                : isSpeakingNow
+                  ? "border-2 border-[#2563EB] bg-white shadow-sm"
+                  : "border-zinc-200 bg-white shadow-sm"
             }`}
           >
             <div className="flex items-start justify-between gap-2">
-              <p className="truncate text-sm font-semibold text-[#09090B]">
-                {p.name}
-              </p>
-              {p.isAlive ? (
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-[#09090B]">
+                  {p.name}
+                </p>
+                {p.isHost ? (
+                  <span className="text-[10px] font-semibold text-[#2563EB]">
+                    Host
+                  </span>
+                ) : null}
+              </div>
+              {p.isAlive && !p.isHost ? (
                 <button
                   type="button"
                   onClick={() => onKick(p.id)}
                   title="Expulsar por desconexión"
-                  className="rounded p-1 text-zinc-300 transition-colors hover:bg-red-50 hover:text-red-600"
+                  className="rounded p-1 text-zinc-300 transition-colors hover:bg-red-50 hover:text-[#DC2626]"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>

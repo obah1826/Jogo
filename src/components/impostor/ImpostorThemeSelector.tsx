@@ -147,6 +147,10 @@ export function ImpostorThemeSelector({
               name: d.name,
               imageUrl: d.imageUrl,
               franchise: d.franchise,
+              subtitle: d.subtitle,
+              roleTag: d.roleTag,
+              tags: d.tags,
+              aliases: d.aliases,
             }))
           );
         }

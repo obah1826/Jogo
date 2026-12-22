@@ -5,6 +5,8 @@ export interface DraftItem {
   franchise: string;
   subtitle?: string;
   roleTag?: string;
+  tags?: string[];
+  aliases?: string[];
 }
 
 export type ThemeCategoryId =

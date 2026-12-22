@@ -6,9 +6,11 @@ export async function POST(request: NextRequest) {
   try {
     const body = (await request.json().catch(() => ({}))) as {
       name?: string;
+      hostJoinsAsPlayer?: boolean;
     };
     const hostName = body.name?.trim() || "Anfitrión";
-    const result = createRoom();
+    const hostJoinsAsPlayer = body.hostJoinsAsPlayer !== false;
+    const result = createRoom({ hostName, hostJoinsAsPlayer });
     const partySession = createPartyForNewRoom({
       gameId: "impostor",
       roomCode: result.code,

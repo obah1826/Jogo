@@ -4,21 +4,25 @@ import { FormEvent, Suspense, useCallback, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
   AlertCircle,
+  ArrowRight,
   Check,
   Clock,
-  Eye,
-  EyeOff,
   Loader2,
   LogOut,
-  ShieldAlert,
   Sparkles,
   Trophy,
   UserCheck,
-  Vote,
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
 import { GameHowToPlay } from "@/components/layout/GameHowToPlay";
+import {
+  ImpostorRoleCard,
+  ImpostorVotePanel,
+} from "@/components/impostor/ImpostorSelfPanel";
 import { useParty } from "@/components/party/PartyProvider";
+import { RandomNickButton } from "@/components/ui/RandomNickButton";
+import { pickRandomNick } from "@/data/randomNicks";
+import { getImpostorDifficultyMeta } from "@/lib/impostorHints";
 import {
   AutoPartySessionPayload,
   saveAutoPartySession,
@@ -63,13 +67,6 @@ function ImpostorPlayerContent() {
   const [nickname, setNickname] = useState("");
   const [isJoining, setIsJoining] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
-
-  // Secret word visibility and vote keyed by phase+round to auto-reset without useEffect
-  const [revealedKey, setRevealedKey] = useState<string | null>(null);
-  const [voteSelection, setVoteSelection] = useState<{
-    key: string;
-    target: string | "skip";
-  } | null>(null);
   const [isActing, setIsActing] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -91,11 +88,6 @@ function ImpostorPlayerContent() {
     onAuthInvalid: handleAuthInvalid,
   });
 
-  const phaseRoundKey = room ? `${room.phase}-${room.round}` : "";
-  const isWordRevealed = revealedKey === phaseRoundKey && phaseRoundKey !== "";
-  const selectedVote =
-    voteSelection?.key === phaseRoundKey ? voteSelection.target : null;
-
   const countdown = useSyncedCountdown(
     room?.debateEndsAt ?? null,
     room?.debatePausedRemainingMs ?? null
@@ -104,6 +96,8 @@ function ImpostorPlayerContent() {
   const handleJoin = async (e: FormEvent) => {
     e.preventDefault();
     setJoinError(null);
+    const chosenName = nickname.trim() || pickRandomNick();
+    if (!nickname.trim()) setNickname(chosenName);
     setIsJoining(true);
     try {
       const res = await fetch(
@@ -112,7 +106,7 @@ function ImpostorPlayerContent() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            name: nickname,
+            name: chosenName,
             playerToken: playerToken ?? undefined,
           }),
         }
@@ -210,12 +204,11 @@ function ImpostorPlayerContent() {
               Entrar a la partida
             </h1>
             <p className="mt-1 text-xs text-[#71717A]">
-              Escribe tu nombre o apodo para que aparezca en la pantalla
-              principal.
+              Escribe tu nombre o apodo (o déjalo vacío para uno aleatorio).
             </p>
 
             {joinError ? (
-              <p className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+              <p className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-[#DC2626]">
                 {joinError}
               </p>
             ) : null}
@@ -227,21 +220,27 @@ function ImpostorPlayerContent() {
               >
                 Tu nombre
               </label>
-              <input
-                id="player-name"
-                type="text"
-                maxLength={20}
-                autoFocus
-                value={nickname}
-                onChange={(e) => setNickname(e.target.value)}
-                placeholder="Ej: Tobias"
-                className="mt-1.5 w-full rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#09090B] placeholder:text-zinc-400 focus:border-[#2563EB] focus:bg-white focus:outline-none"
-              />
+              <div className="mt-1.5 flex items-center gap-2">
+                <input
+                  id="player-name"
+                  type="text"
+                  maxLength={20}
+                  autoFocus
+                  value={nickname}
+                  onChange={(e) => setNickname(e.target.value)}
+                  placeholder="Ej: Juanito 6 Brazos"
+                  className="flex-1 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#09090B] placeholder:text-zinc-400 focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                />
+                <RandomNickButton
+                  currentValue={nickname}
+                  onPick={setNickname}
+                />
+              </div>
             </div>
 
             <button
               type="submit"
-              disabled={isJoining || nickname.trim().length < 2}
+              disabled={isJoining}
               className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
             >
               {isJoining ? (
@@ -265,7 +264,7 @@ function ImpostorPlayerContent() {
         <TopNav title={`Sala ${code}`} showBackToLobby />
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-4 text-center">
           <div className="w-full rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
-            <AlertCircle className="mx-auto h-8 w-8 text-red-600" />
+            <AlertCircle className="mx-auto h-8 w-8 text-[#DC2626]" />
             <h1 className="mt-4 text-lg font-semibold text-[#09090B]">
               No se pudo conectar a la sala
             </h1>
@@ -288,9 +287,10 @@ function ImpostorPlayerContent() {
     );
   }
 
-  const aliveTargets = room.players.filter(
-    (p) => p.isAlive && p.id !== room.me.id
-  );
+  const diffMeta = getImpostorDifficultyMeta(room.config.difficulty ?? "normal");
+  const isMySpeakingTurn =
+    room.phase === "debate" && room.currentSpeakerId === room.me.id;
+  const mySpeakerPos = room.speakingOrder.findIndex((s) => s.id === room.me.id);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
@@ -346,7 +346,7 @@ function ImpostorPlayerContent() {
         </div>
 
         {actionError ? (
-          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-medium text-red-700">
+          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-medium text-[#DC2626]">
             {actionError}
           </div>
         ) : null}
@@ -366,12 +366,16 @@ function ImpostorPlayerContent() {
                 ¡Estás dentro de la sala!
               </h1>
               <p className="mt-1 text-xs leading-relaxed text-[#71717A]">
-                Espera a que el anfitrión inicie la partida desde la pantalla
-                principal.
+                Espera a que el anfitrión inicie la partida.
               </p>
-              <div className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-[#F8FAFC] px-3 py-1 text-xs font-medium text-[#09090B]">
-                <Sparkles className="h-3.5 w-3.5 text-[#2563EB]" />
-                <span>Tema: {room.themeLabel}</span>
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-[#F8FAFC] px-3 py-1 text-xs font-medium text-[#09090B]">
+                  <Sparkles className="h-3.5 w-3.5 text-[#2563EB]" />
+                  <span>{room.themeLabel}</span>
+                </span>
+                <span className="rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-[#71717A]">
+                  Dificultad: <strong className="text-[#09090B]">{diffMeta.label}</strong>
+                </span>
               </div>
             </div>
 
@@ -390,6 +394,7 @@ function ImpostorPlayerContent() {
                     }`}
                   >
                     {p.name}
+                    {p.isHost ? " (Host)" : ""}
                   </span>
                 ))}
               </div>
@@ -397,242 +402,129 @@ function ImpostorPlayerContent() {
           </div>
         ) : null}
 
-        {/* REVEAL & DEBATE: Secret Role Card */}
+        {/* REVEAL & DEBATE: Secret Role Card + Speaking Turn Tracker */}
         {room.phase === "reveal" || room.phase === "debate" ? (
           <div className="space-y-4">
-            {!room.me.isAlive ? (
-              <div className="rounded-xl border border-zinc-200 bg-white p-6 text-center shadow-sm">
-                <p className="text-base font-bold text-[#09090B]">
-                  Modo Espectador
-                </p>
-                <p className="mt-1.5 text-xs text-[#71717A]">
-                  Fuiste expulsado en una ronda anterior. Guarda silencio hasta
-                  que termine la partida.
-                </p>
-              </div>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setRevealedKey((prev) =>
-                      prev === phaseRoundKey ? null : phaseRoundKey
-                    )
-                  }
-                  className="w-full select-none rounded-xl border border-zinc-200 bg-white p-6 text-center shadow-sm transition-colors active:bg-zinc-50"
-                >
-                  {!isWordRevealed ? (
-                    <div className="py-6">
-                      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-zinc-200 bg-[#F8FAFC] text-[#09090B]">
-                        <Eye className="h-6 w-6" />
-                      </div>
-                      <h2 className="mt-4 text-lg font-bold text-[#09090B]">
-                        Toca para ver tu rol secreto
-                      </h2>
-                      <p className="mt-1 text-xs text-[#71717A]">
-                        Asegúrate de que nadie esté mirando tu pantalla.
+            {room.phase === "debate" ? (
+              <div
+                className={`rounded-xl border bg-white p-4 shadow-sm ${
+                  isMySpeakingTurn
+                    ? "border-2 border-[#2563EB]"
+                    : "border-zinc-200"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 text-xs font-semibold text-[#71717A]">
+                    <Clock className="h-3.5 w-3.5 text-[#2563EB]" />
+                    <span>
+                      Ronda {room.round} · Vuelta {room.clueCycle}
+                    </span>
+                  </span>
+                  <span className="font-mono text-sm font-bold text-[#09090B]">
+                    {countdown !== null
+                      ? formatSecondsClock(countdown)
+                      : "Libre"}
+                  </span>
+                </div>
+
+                {room.cycleCompleted ? (
+                  <div className="mt-2.5 rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2.5 text-xs text-[#09090B]">
+                    <strong>¡Vuelta {room.clueCycle} completada!</strong> El
+                    anfitrión puede dar otra vuelta de pistas o abrir votación.
+                  </div>
+                ) : isMySpeakingTurn ? (
+                  <div className="mt-2.5 space-y-2.5">
+                    <div>
+                      <p className="text-sm font-bold text-[#2563EB]">
+                        ¡Es tu turno de dar una pista!
+                      </p>
+                      <p className="text-xs text-[#71717A]">
+                        Di una palabra o pista corta en voz alta y presiona el
+                        botón para pasar el turno.
                       </p>
                     </div>
-                  ) : (
-                    <div className="py-2">
-                      <div className="mb-3 flex items-center justify-center gap-1.5 text-xs font-medium text-[#71717A]">
-                        <EyeOff className="h-3.5 w-3.5" />
-                        <span>Toca de nuevo para ocultar</span>
-                      </div>
-
-                      {room.me.isImpostor ? (
-                        <div className="rounded-xl border border-red-200 bg-red-50/70 p-5">
-                          <ShieldAlert className="mx-auto h-8 w-8 text-red-600" />
-                          <p className="mt-3 text-xl font-bold tracking-tight text-red-700">
-                            ERES EL IMPOSTOR
-                          </p>
-                          <p className="mt-1.5 text-xs leading-relaxed text-red-700/90">
-                            No conoces la palabra secreta. Escucha las pistas de
-                            los demás y disimula.
-                          </p>
-                          <div className="mt-4 rounded-lg border border-red-200 bg-white px-3 py-2 text-xs text-[#09090B]">
-                            {room.me.categoryHint ? (
-                              <>
-                                Pista de categoría:{" "}
-                                <strong>{room.me.categoryHint}</strong>
-                              </>
-                            ) : (
-                              "Partida sin pista de categoría"
-                            )}
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-5">
-                          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#2563EB]">
-                            Tu palabra secreta
-                          </span>
-                          {room.me.secretWord?.imageUrl ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={room.me.secretWord.imageUrl}
-                              alt={room.me.secretWord.name}
-                              className="mx-auto mt-3 h-24 w-24 rounded-xl border border-zinc-200 bg-white object-cover shadow-sm"
-                            />
-                          ) : null}
-                          <p className="mt-3 text-2xl font-bold tracking-tight text-[#09090B]">
-                            {room.me.secretWord?.name}
-                          </p>
-                          <p className="mt-1 text-xs text-[#71717A]">
-                            {room.me.secretWord?.franchise ?? room.themeLabel}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </button>
-
-                {room.phase === "reveal" ? (
-                  room.me.hasSeenRole ? (
-                    <div className="flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-700">
-                      <Check className="h-4 w-4" />
-                      <span>Ya confirmaste. Esperando a los demás…</span>
-                    </div>
-                  ) : (
                     <button
                       type="button"
                       disabled={isActing}
-                      onClick={() => {
-                        setRevealedKey(null);
-                        sendAction({ type: "mark_seen" });
-                      }}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#18181B] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-zinc-800"
+                      onClick={() => sendAction({ type: "finish_clue_turn" })}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#18181B] px-4 py-2.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
                     >
-                      <Check className="h-4 w-4" />
-                      <span>Listo, ya vi mi palabra</span>
+                      <span>Ya di mi pista · Siguiente turno</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
                     </button>
-                  )
+                  </div>
                 ) : (
-                  <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
-                    <div className="flex items-center justify-between">
-                      <span className="flex items-center gap-1.5 text-xs font-medium text-[#71717A]">
-                        <Clock className="h-3.5 w-3.5 text-[#2563EB]" />
-                        <span>Ronda {room.round} · Debate</span>
+                  <div className="mt-2">
+                    <p className="text-sm font-semibold text-[#09090B]">
+                      Habla ahora:{" "}
+                      <span className="text-[#2563EB]">
+                        {room.currentSpeakerName ?? "—"}
                       </span>
-                      <span className="font-mono text-sm font-bold text-[#09090B]">
-                        {countdown !== null
-                          ? formatSecondsClock(countdown)
-                          : "Libre"}
-                      </span>
-                    </div>
-                    {room.startingPlayerName ? (
-                      <p className="mt-2 text-xs text-[#09090B]">
-                        Empieza hablando:{" "}
-                        <strong>{room.startingPlayerName}</strong>
+                    </p>
+                    {mySpeakerPos >= 0 ? (
+                      <p className="mt-0.5 text-[11px] text-[#71717A]">
+                        Tu posición en esta vuelta: #{mySpeakerPos + 1}
                       </p>
                     ) : null}
                   </div>
                 )}
-              </>
-            )}
+
+                {room.speakingOrder.length > 0 ? (
+                  <div className="mt-3 flex flex-wrap gap-1.5 border-t border-zinc-100 pt-3">
+                    {room.speakingOrder.map((s, idx) => (
+                      <span
+                        key={s.id}
+                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+                          s.status === "speaking"
+                            ? "border-[#2563EB] bg-blue-50 font-semibold text-[#2563EB]"
+                            : s.status === "spoken"
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                              : "border-zinc-200 bg-[#F8FAFC] text-[#71717A]"
+                        }`}
+                      >
+                        {s.status === "spoken" ? (
+                          <Check className="h-3 w-3" />
+                        ) : (
+                          <span>{idx + 1}.</span>
+                        )}
+                        <span>
+                          {s.name}
+                          {s.id === room.me.id ? " (tú)" : ""}
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
+            <ImpostorRoleCard
+              me={room.me}
+              phase={room.phase}
+              round={room.round}
+              themeLabel={room.themeLabel}
+              difficulty={room.config.difficulty ?? "normal"}
+              isActing={isActing}
+              onMarkSeen={
+                room.phase === "reveal"
+                  ? () => sendAction({ type: "mark_seen" })
+                  : undefined
+              }
+            />
           </div>
         ) : null}
 
         {/* VOTING */}
         {room.phase === "voting" ? (
-          <div className="space-y-4">
-            {!room.me.isAlive ? (
-              <div className="rounded-xl border border-zinc-200 bg-white p-6 text-center shadow-sm">
-                <p className="text-base font-bold text-[#09090B]">
-                  Votación en curso
-                </p>
-                <p className="mt-1.5 text-xs text-[#71717A]">
-                  Como fuiste expulsado, no puedes votar en esta ronda.
-                </p>
-              </div>
-            ) : room.me.myVote !== null ? (
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-6 text-center">
-                <Check className="mx-auto h-7 w-7 text-emerald-700" />
-                <h2 className="mt-3 text-base font-bold text-emerald-900">
-                  ¡Voto registrado!
-                </h2>
-                <p className="mt-1 text-xs text-emerald-700">
-                  Esperando a que los demás jugadores terminen de votar…
-                </p>
-              </div>
-            ) : (
-              <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
-                <div className="flex items-center gap-2">
-                  <Vote className="h-4 w-4 text-[#2563EB]" />
-                  <h2 className="text-base font-bold text-[#09090B]">
-                    ¿Quién es el impostor?
-                  </h2>
-                </div>
-                <p className="mt-1 text-xs text-[#71717A]">
-                  Elige a un jugador para expulsar u omite tu voto.
-                </p>
-
-                <div className="mt-4 space-y-2">
-                  {aliveTargets.map((target) => {
-                    const selected = selectedVote === target.id;
-                    return (
-                      <button
-                        key={target.id}
-                        type="button"
-                        onClick={() =>
-                          setVoteSelection({
-                            key: phaseRoundKey,
-                            target: target.id,
-                          })
-                        }
-                        className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm font-semibold transition-colors ${
-                          selected
-                            ? "border-[#2563EB] bg-blue-50 text-[#2563EB]"
-                            : "border-zinc-200 bg-white text-[#09090B] hover:bg-zinc-50"
-                        }`}
-                      >
-                        <span>{target.name}</span>
-                        {selected ? <Check className="h-4 w-4" /> : null}
-                      </button>
-                    );
-                  })}
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setVoteSelection({
-                        key: phaseRoundKey,
-                        target: "skip",
-                      })
-                    }
-                    className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm font-medium transition-colors ${
-                      selectedVote === "skip"
-                        ? "border-[#18181B] bg-zinc-100 text-[#09090B]"
-                        : "border-dashed border-zinc-300 bg-[#F8FAFC] text-[#71717A] hover:bg-zinc-100"
-                    }`}
-                  >
-                    <span>Omitir voto (Nadie)</span>
-                    {selectedVote === "skip" ? (
-                      <Check className="h-4 w-4" />
-                    ) : null}
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  disabled={!selectedVote || isActing}
-                  onClick={() =>
-                    selectedVote &&
-                    sendAction({ type: "cast_vote", targetId: selectedVote })
-                  }
-                  className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
-                >
-                  {isActing ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Enviando…</span>
-                    </>
-                  ) : (
-                    <span>Confirmar Voto</span>
-                  )}
-                </button>
-              </div>
-            )}
-          </div>
+          <ImpostorVotePanel
+            me={room.me}
+            players={room.players}
+            round={room.round}
+            isActing={isActing}
+            onCastVote={(targetId) =>
+              sendAction({ type: "cast_vote", targetId })
+            }
+          />
         ) : null}
 
         {/* ROUND RESULT */}
@@ -672,7 +564,7 @@ function ImpostorPlayerContent() {
               className={`mx-auto flex h-11 w-11 items-center justify-center rounded-xl border ${
                 room.winner === "crew"
                   ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                  : "border-red-200 bg-red-50 text-red-700"
+                  : "border-red-200 bg-red-50 text-[#DC2626]"
               }`}
             >
               <Trophy className="h-5 w-5" />
@@ -690,7 +582,7 @@ function ImpostorPlayerContent() {
                 {room.revealedWord?.name ?? "—"}
               </p>
               <p className="mt-3 text-xs text-[#71717A]">Impostor(es)</p>
-              <p className="mt-0.5 text-sm font-semibold text-red-700">
+              <p className="mt-0.5 text-sm font-semibold text-[#DC2626]">
                 {room.impostorNames.join(", ")}
               </p>
             </div>

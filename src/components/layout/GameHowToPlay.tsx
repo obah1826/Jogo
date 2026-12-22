@@ -42,11 +42,11 @@ const GAME_GUIDES: Record<GameGuideId, GameGuideEntry> = {
   impostor: {
     title: "Impostor",
     summary:
-      "Todos reciben el mismo personaje o palabra secreta menos el Impostor. Den pistas sutiles sin delatarse y descubran quién miente.",
+      "Todos reciben la misma palabra secreta menos el Impostor, quien recibe pistas según la dificultad elegida. Den pistas por turnos y voten quién miente.",
     steps: [
-      "El anfitrión proyecta la mesa y cada jugador entra en su celular.",
-      "Cada ronda cada persona da una pista corta sobre su carta.",
-      "Voten para expulsar al Impostor antes de que adivine la palabra.",
+      "El anfitrión puede jugar también (Host jugador) o proyectar solo como TV; elijan temática y dificultad (Fácil a Extrema).",
+      "En el debate sigan el orden de turnos: cada jugador da su pista y avanza al siguiente (o den otra vuelta si quieren).",
+      "Al abrir votación, todos eligen en privado a quién expulsar para descubrir al Impostor.",
     ],
   },
   duelo: {

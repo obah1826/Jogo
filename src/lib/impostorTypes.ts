@@ -8,15 +8,33 @@ export type ImpostorPhase =
 
 export type ImpostorHintMode = "category" | "none";
 
+export type ImpostorDifficulty = "facil" | "normal" | "dificil" | "extrema";
+
 export interface ImpostorWordItem {
   id: string;
   name: string;
   imageUrl: string | null;
   franchise: string;
+  subtitle?: string;
+  roleTag?: string;
+  tags?: string[];
+  aliases?: string[];
+}
+
+export interface ImpostorHintEntry {
+  label: string;
+  value: string;
+}
+
+export interface ImpostorSpeakerEntry {
+  id: string;
+  name: string;
+  status: "spoken" | "speaking" | "waiting";
 }
 
 export interface ImpostorRoomConfig {
   impostorCount: 1 | 2;
+  difficulty: ImpostorDifficulty;
   hintMode: ImpostorHintMode;
   debateSeconds: 0 | 60 | 120 | 180;
   showVoterNames: boolean;
@@ -26,6 +44,7 @@ export interface PublicPlayerInfo {
   id: string;
   name: string;
   isAlive: boolean;
+  isHost?: boolean;
   hasSeenRole: boolean;
   hasVoted: boolean;
   joinedAt: number;
@@ -64,7 +83,15 @@ export interface HostRoomView {
   wordPoolCount: number;
   config: ImpostorRoomConfig;
   players: PublicPlayerInfo[];
+  hostPlaysAsPlayer: boolean;
+  hostPlayerName: string;
+  selfPlayer: PlayerSelfView | null;
   startingPlayerName: string | null;
+  speakingOrder: ImpostorSpeakerEntry[];
+  currentSpeakerId: string | null;
+  currentSpeakerName: string | null;
+  clueCycle: number;
+  cycleCompleted: boolean;
   debateEndsAt: number | null;
   debatePausedRemainingMs: number | null;
   lastOutcome: RoundOutcome | null;
@@ -84,6 +111,7 @@ export interface PlayerSelfView {
   isImpostor: boolean | null;
   secretWord: ImpostorWordItem | null;
   categoryHint: string | null;
+  impostorHints: ImpostorHintEntry[];
 }
 
 export interface PlayerRoomView {
@@ -95,6 +123,11 @@ export interface PlayerRoomView {
   me: PlayerSelfView;
   players: PublicPlayerInfo[];
   startingPlayerName: string | null;
+  speakingOrder: ImpostorSpeakerEntry[];
+  currentSpeakerId: string | null;
+  currentSpeakerName: string | null;
+  clueCycle: number;
+  cycleCompleted: boolean;
   debateEndsAt: number | null;
   debatePausedRemainingMs: number | null;
   lastOutcome: RoundOutcome | null;
@@ -112,12 +145,21 @@ export type HostActionPayload =
       wordPool?: ImpostorWordItem[];
     }
   | {
+      type: "toggle_host_player";
+      enabled: boolean;
+      name?: string;
+    }
+  | {
       type: "start_match";
       config?: Partial<ImpostorRoomConfig>;
       themeLabel?: string;
       wordPool?: ImpostorWordItem[];
     }
+  | { type: "host_mark_seen" }
+  | { type: "host_cast_vote"; targetId: string | "skip" }
   | { type: "start_debate" }
+  | { type: "next_speaker" }
+  | { type: "prev_speaker" }
   | { type: "toggle_pause_debate" }
   | { type: "open_voting" }
   | { type: "close_voting" }
@@ -127,5 +169,6 @@ export type HostActionPayload =
 
 export type PlayerActionPayload =
   | { type: "mark_seen" }
+  | { type: "finish_clue_turn" }
   | { type: "cast_vote"; targetId: string | "skip" }
   | { type: "leave" };
