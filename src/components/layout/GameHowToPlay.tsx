@@ -19,7 +19,8 @@ export type GameGuideId =
   | "sincronia"
   | "cifra"
   | "ruleta_beber"
-  | "basta";
+  | "basta"
+  | "veintiuno";
 
 interface GameGuideEntry {
   title: string;
@@ -181,11 +182,21 @@ const GAME_GUIDES: Record<GameGuideId, GameGuideEntry> = {
   basta: {
     title: "Basta! (Tablero de Letras)",
     summary:
-      "Di en voz alta una palabra válida para la categoría actual, toca su letra inicial antes de que acabe el reloj y pasa el turno. Ninguna letra se repite en la misma ronda.",
+      "Di en voz alta o escribe una palabra válida para la categoría actual, bloquea su letra inicial antes de que acabe el reloj y pasa el turno. Juega en 1 pantalla o en salas online con cada jugador en su celular.",
     steps: [
       "Elige packs de categorías, tiempo por turno (8s, 10s o 15s) y modalidad: Vidas o Modo Fiesta (tragos).",
-      "En tu turno di una palabra válida y presiona su letra inicial en pantalla (o en el teclado físico A–Z) para bloquearla y reiniciar el reloj.",
+      "En tu turno di una palabra válida (u opcionalmente escríbela en online) y presiona su letra inicial en pantalla o teclado A–Z para bloquearla y reiniciar el reloj.",
       "Si alguien dice una respuesta inválida, usa «¡Impugnar última!» para anular esa letra y descontar 1 vida o sumar 1 penitencia.",
+    ],
+  },
+  veintiuno: {
+    title: "21 (Blackjack)",
+    summary:
+      "Suma lo más cerca posible de 21 sin pasarte usando un mazo de 4 barajas. Compite contra la Banca automática o por el pozo común.",
+    steps: [
+      "Elige Contra la Banca (se planta en 17+) o Pozo Común, créditos iniciales y apuesta mínima.",
+      "En tu turno elige Pedir carta (H), Plantarte (S) o Doblar (D) con tus 2 primeras cartas.",
+      "Victoria normal paga 1:1, Blackjack Natural paga 3:2 (redondeado a enteros) y quien llegue a 0 créditos queda eliminado.",
     ],
   },
 };

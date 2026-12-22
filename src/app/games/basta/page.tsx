@@ -8,13 +8,16 @@ import {
   useRef,
   useState,
 } from "react";
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
+  ArrowRight,
   Check,
   Clock,
   Flag,
   Heart,
   Keyboard,
+  Loader2,
   Pause,
   Play,
   Plus,
@@ -31,8 +34,13 @@ import {
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
 import { GameHowToPlay } from "@/components/layout/GameHowToPlay";
-import { useParty } from "@/components/party/PartyProvider";
+import { PartyGameBanner } from "@/components/party/PartyGameBanner";
 import { RandomNickButton } from "@/components/ui/RandomNickButton";
+import { pickRandomNick } from "@/data/randomNicks";
+import {
+  AutoPartySessionPayload,
+  saveAutoPartySession,
+} from "@/lib/partyClientHelper";
 import {
   BASTA_CATEGORY_PACKS,
   BastaPackId,
@@ -115,12 +123,18 @@ function parseStoredPlayers(raw: string | null): string[] | null {
 }
 
 export default function BastaPage() {
-  const { party, openDrawer } = useParty();
+  const router = useRouter();
   const { value: storedPlayersRaw } = useClientStorageItem(PLAYERS_STORAGE_KEY);
   const storedPlayers = useMemo(
     () => parseStoredPlayers(storedPlayersRaw),
     [storedPlayersRaw]
   );
+
+  // ==================== ONLINE ROOM FORM ====================
+  const [creatorName, setCreatorName] = useState("");
+  const [joinCode, setJoinCode] = useState("");
+  const [isCreatingRoom, setIsCreatingRoom] = useState(false);
+  const [onlineError, setOnlineError] = useState<string | null>(null);
 
   // ==================== LOBBY CONFIG ====================
   const [phase, setPhase] = useState<BastaPhase>("lobby");
@@ -128,12 +142,8 @@ export default function BastaPage() {
     null
   );
   const playerInputs = useMemo(
-    () =>
-      localPlayerDraft ??
-      (party && party.members.length >= 2
-        ? party.members.slice(0, 12).map((m) => m.name)
-        : storedPlayers ?? ["", "", ""]),
-    [localPlayerDraft, party, storedPlayers]
+    () => localPlayerDraft ?? storedPlayers ?? ["", "", ""],
+    [localPlayerDraft, storedPlayers]
   );
 
   const updatePlayerInputs = useCallback((next: string[]) => {
@@ -596,59 +606,77 @@ export default function BastaPage() {
     return bestCount > 0 ? { letter: bestLetter, count: bestCount } : null;
   }, [letterUsage]);
 
+  const handleCreateOnlineRoom = async (e: FormEvent) => {
+    e.preventDefault();
+    setOnlineError(null);
+    const trimmed = creatorName.trim() || pickRandomNick();
+    if (!creatorName.trim()) {
+      setCreatorName(trimmed);
+    }
+    setIsCreatingRoom(true);
+    try {
+      const res = await fetch("/api/basta/rooms", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: trimmed }),
+      });
+      const data = (await res.json()) as {
+        code?: string;
+        playerToken?: string;
+        partySession?: AutoPartySessionPayload;
+        error?: string;
+      };
+      if (!res.ok || !data.code || !data.playerToken) {
+        throw new Error(data.error || "No se pudo crear la sala.");
+      }
+      playBastaClick(soundEnabled);
+      saveAutoPartySession(data.partySession);
+      setClientStorageItem(`jogo-basta-player-${data.code}`, data.playerToken);
+      router.push(`/games/basta/${data.code}`);
+    } catch (err) {
+      setOnlineError(
+        err instanceof Error ? err.message : "Error de conexión."
+      );
+      setIsCreatingRoom(false);
+    }
+  };
+
+  const handleJoinOnlineRoom = (e: FormEvent) => {
+    e.preventDefault();
+    setOnlineError(null);
+    const clean = joinCode
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "");
+    if (clean.length !== 4) {
+      setOnlineError("Ingresa un código válido de 4 caracteres.");
+      return;
+    }
+    router.push(`/games/basta/${clean}`);
+  };
+
   // =========================================================
   // PHASE A: LOBBY
   // =========================================================
-  if (party && !party.me.isLeader) {
-    return (
-      <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
-        <TopNav title="Basta!" showBackToLobby />
-        <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 py-12 text-center">
-          <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-[#2563EB]">
-              <Keyboard className="h-6 w-6" />
-            </div>
-            <h1 className="mt-4 text-xl font-bold text-[#09090B]">
-              Juego en 1 Pantalla · Party {party.code}
-            </h1>
-            <p className="mt-2 text-xs leading-relaxed text-[#71717A]">
-              Estás conectado a la Party de{" "}
-              <strong className="text-[#09090B]">{party.leaderName}</strong>.
-              Basta! se juega pasando el turno en la pantalla principal del
-              líder.
-            </p>
-            <button
-              type="button"
-              onClick={() => openDrawer("members")}
-              className="mt-5 inline-flex items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-[#F8FAFC] px-4 py-2.5 text-xs font-semibold text-[#09090B] hover:bg-zinc-100"
-            >
-              <Users className="h-3.5 w-3.5 text-[#2563EB]" />
-              <span>Ver o Salir de la Party</span>
-            </button>
-          </div>
-        </main>
-      </div>
-    );
-  }
-
   if (phase === "lobby") {
     return (
       <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
         <TopNav title="Basta!" showBackToLobby />
 
         <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10">
+          <PartyGameBanner gameId="basta">
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-[#71717A] shadow-sm">
               <Keyboard className="h-3.5 w-3.5 text-[#2563EB]" />
-              <span>2 a 12 Jugadores · 1 Pantalla · Tablero Contrarreloj</span>
+              <span>2 a 12 Jugadores · 1 Pantalla u Online · Contrarreloj</span>
             </div>
             <h1 className="mt-4 text-3xl font-bold tracking-tight text-[#09090B]">
               Basta! · Tablero de Letras
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-[#71717A]">
-              Di en voz alta una palabra válida de la categoría, toca su letra
-              inicial antes de que el reloj llegue a cero y pasa el turno. Cada
-              letra solo se puede usar una vez por ronda.
+              Di en voz alta o escribe una palabra válida de la categoría, toca
+              su letra inicial antes de que el reloj llegue a cero y pasa el
+              turno. Juega en una sola pantalla o crea una sala online.
             </p>
           </div>
 
@@ -954,23 +982,6 @@ export default function BastaPage() {
                   )}
                 </div>
 
-                {party && party.members.length >= 2 && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updatePlayerInputs(
-                        party.members.slice(0, 12).map((m) => m.name)
-                      )
-                    }
-                    className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50/70 px-3 py-2 text-xs font-semibold text-[#2563EB] hover:bg-blue-100/70"
-                  >
-                    <Users className="h-3.5 w-3.5" />
-                    <span>
-                      Importar jugadores de la Party ({party.members.length})
-                    </span>
-                  </button>
-                )}
-
                 <div className="mt-3 space-y-2">
                   {playerInputs.map((name, idx) => (
                     <div key={idx} className="flex items-center gap-1.5">
@@ -1031,7 +1042,99 @@ export default function BastaPage() {
             </aside>
           </div>
 
+          {/* Online Multiplayer Rooms */}
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <form
+              onSubmit={handleCreateOnlineRoom}
+              className="flex flex-col justify-between rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm"
+            >
+              <div>
+                <h2 className="text-base font-bold text-[#09090B]">
+                  Crear Sala Online (Cada uno en su celular)
+                </h2>
+                <p className="mt-1 text-xs text-[#71717A]">
+                  Tablero y reloj sincronizados en tiempo real entre 2 y 12
+                  jugadores. Permite decir en voz alta o escribir la palabra.
+                </p>
+
+                <label className="mt-4 block text-xs font-semibold text-[#09090B]">
+                  Tu nombre
+                </label>
+                <div className="mt-1.5 flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    maxLength={20}
+                    value={creatorName}
+                    onChange={(e) => setCreatorName(e.target.value)}
+                    placeholder="Ej. Carlos (o vacío = aleatorio)"
+                    className="w-full rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2 text-sm text-[#09090B] focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                  />
+                  <RandomNickButton
+                    currentValue={creatorName}
+                    onPick={setCreatorName}
+                    compact
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={isCreatingRoom}
+                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#18181B] px-4 py-2.5 text-sm font-semibold text-white hover:bg-zinc-800 disabled:opacity-60"
+              >
+                {isCreatingRoom ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Users className="h-4 w-4" />
+                )}
+                <span>Crear Sala Online</span>
+              </button>
+            </form>
+
+            <form
+              onSubmit={handleJoinOnlineRoom}
+              className="flex flex-col justify-between rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm"
+            >
+              <div>
+                <h2 className="text-base font-bold text-[#09090B]">
+                  Unirme a una Sala Online
+                </h2>
+                <p className="mt-1 text-xs text-[#71717A]">
+                  Ingresa el código de 4 caracteres compartido por el anfitrión.
+                </p>
+
+                <label className="mt-4 block text-xs font-semibold text-[#09090B]">
+                  Código de Sala
+                </label>
+                <input
+                  type="text"
+                  maxLength={4}
+                  value={joinCode}
+                  onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                  placeholder="Ej. B4ST"
+                  className="mt-1.5 w-full rounded-lg border border-zinc-200 bg-[#F8FAFC] px-3 py-2 font-mono text-sm uppercase tracking-widest text-[#09090B] focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm font-semibold text-[#09090B] hover:bg-zinc-50"
+              >
+                <span>Entrar</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </form>
+          </div>
+
+          {onlineError ? (
+            <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-[#DC2626]">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{onlineError}</span>
+            </div>
+          ) : null}
+
           <GameHowToPlay gameId="basta" />
+          </PartyGameBanner>
         </main>
       </div>
     );

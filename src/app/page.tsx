@@ -25,6 +25,7 @@ import {
   ScanEye,
   Shuffle,
   Smartphone,
+  Spade,
   TrendingUp,
   Trophy,
   Tv,
@@ -287,17 +288,31 @@ const MINIGAMES: MinigameCard[] = [
   },
   {
     id: "basta",
-    singleScreenGameId: "basta",
+    partyGameId: "basta",
     title: "Basta! (Tablero de Letras)",
     description:
-      "Di una palabra de la categoría y bloquea su letra inicial antes de que el reloj llegue a cero. Modo Vidas o Modo Fiesta con 200 categorías.",
+      "Di o escribe una palabra de la categoría y bloquea su letra inicial antes de que el reloj llegue a cero. Juega en 1 pantalla o en salas online.",
     href: "/games/basta",
     available: true,
-    playersLabel: "2 a 12 jugadores · Contrarreloj A–Z",
-    modeTags: ["1 Pantalla"],
+    playersLabel: "2 a 12 jugadores · 1 Pantalla u Online",
+    modeTags: ["1 Pantalla", "TV + Celulares", "Online"],
     minPlayers: 2,
     maxPlayers: 12,
     icon: Keyboard,
+  },
+  {
+    id: "veintiuno",
+    singleScreenGameId: "veintiuno",
+    title: "21 (Blackjack)",
+    description:
+      "Apuesta tus créditos con mazo de 4 barajas, pide carta o dobla tu mano para acercarte a 21 sin pasarte. Modo Contra la Banca o Pozo Común.",
+    href: "/games/veintiuno",
+    available: true,
+    playersLabel: "2 a 8 jugadores · Contra la Banca o Pozo",
+    modeTags: ["1 Pantalla"],
+    minPlayers: 2,
+    maxPlayers: 8,
+    icon: Spade,
   },
 ];
 

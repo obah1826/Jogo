@@ -11,9 +11,10 @@ export type PartyGameId =
   | "sincronia"
   | "tier_list"
   | "bomba"
+  | "basta"
   | "cifra";
 
-export type SingleScreenGameId = "torneos" | "ruleta_beber" | "basta";
+export type SingleScreenGameId = "torneos" | "ruleta_beber" | "veintiuno";
 
 export interface SingleScreenGameMeta {
   id: SingleScreenGameId;
@@ -42,12 +43,12 @@ export const SINGLE_SCREEN_PARTY_GAMES: SingleScreenGameMeta[] = [
     playersHint: "1 Pantalla · 2 a 12 jugadores",
   },
   {
-    id: "basta",
-    title: "Basta! (Tablero de Letras)",
-    route: "/games/basta",
+    id: "veintiuno",
+    title: "21 (Blackjack)",
+    route: "/games/veintiuno",
     minPlayers: 2,
-    maxPlayers: 12,
-    playersHint: "1 Pantalla · 2 a 12 jugadores",
+    maxPlayers: 8,
+    playersHint: "1 Pantalla · 2 a 8 jugadores",
   },
 ];
 
@@ -152,6 +153,13 @@ export const PARTY_GAMES: PartyGameMeta[] = [
     minPlayers: 2,
     maxPlayers: 10,
     playersHint: "2 a 10 jugadores · Contrareloj",
+  },
+  {
+    id: "basta",
+    title: "Basta! (Tablero de Letras)",
+    minPlayers: 2,
+    maxPlayers: 12,
+    playersHint: "2 a 12 jugadores · Contrarreloj A–Z",
   },
   {
     id: "cifra",

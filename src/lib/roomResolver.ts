@@ -1,4 +1,5 @@
 import { joinBRRoom } from "./blindRankingServer";
+import { joinBastaRoom } from "./bastaServer";
 import { joinBombaRoom } from "./bombaServer";
 import { joinCharadasRoom } from "./charadasServer";
 import { joinCifraRoom } from "./cifraServer";
@@ -51,6 +52,15 @@ const ROOM_DESCRIPTORS: RoomStoreDescriptor[] = [
     routeFor: (c) => `/games/cifra/${c}`,
     storageKeyFor: (c) => `jogo-cifra-player-${c}`,
     join: (c, name) => joinCifraRoom(c, name),
+  },
+  {
+    gameId: "basta",
+    gameTitle: "Basta! (Tablero de Letras)",
+    storeKey: "__jogoBastaRooms",
+    listenerKey: "__jogoBastaListeners",
+    routeFor: (c) => `/games/basta/${c}`,
+    storageKeyFor: (c) => `jogo-basta-player-${c}`,
+    join: (c, name) => joinBastaRoom(c, name),
   },
   {
     gameId: "bomba",
@@ -209,6 +219,7 @@ interface GenericRoomShape {
     isCreator?: boolean;
   }>;
   holderPlayerId?: string | null;
+  currentPlayerId?: string | null;
 }
 
 function notifyGenericRoomListeners(
@@ -307,6 +318,9 @@ export function removePlayerFromRoomByName(
     }
     if (room.holderPlayerId === removed.id) {
       room.holderPlayerId = room.players[0]?.id ?? null;
+    }
+    if (room.currentPlayerId === removed.id) {
+      room.currentPlayerId = room.players[0]?.id ?? null;
     }
   }
 

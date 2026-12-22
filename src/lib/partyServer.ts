@@ -26,6 +26,7 @@ import {
 import { createSubastaRoom, joinSubastaRoom } from "./subastaServer";
 import { createTierListRoom, joinTierListRoom } from "./tierListServer";
 import { createBombaRoom, joinBombaRoom } from "./bombaServer";
+import { createBastaRoom, joinBastaRoom } from "./bastaServer";
 import { createCifraRoom, joinCifraRoom } from "./cifraServer";
 import {
   JoinedRoomRedirect,
@@ -992,6 +993,30 @@ function createRoomWithPartyMembers(
         roomCode: created.code,
         route: `/games/bomba/${created.code}`,
         storageKey: `jogo-bomba-player-${created.code}`,
+        token: joined.playerToken,
+      });
+    }
+    return { roomCode: created.code, assignments };
+  }
+
+  if (gameId === "basta") {
+    const created = createBastaRoom(first.name);
+    assignments.set(first.id, {
+      gameId,
+      gameTitle: meta.title,
+      roomCode: created.code,
+      route: `/games/basta/${created.code}`,
+      storageKey: `jogo-basta-player-${created.code}`,
+      token: created.playerToken,
+    });
+    for (const member of rest) {
+      const joined = joinBastaRoom(created.code, member.name);
+      assignments.set(member.id, {
+        gameId,
+        gameTitle: meta.title,
+        roomCode: created.code,
+        route: `/games/basta/${created.code}`,
+        storageKey: `jogo-basta-player-${created.code}`,
         token: joined.playerToken,
       });
     }
