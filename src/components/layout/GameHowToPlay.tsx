@@ -192,10 +192,10 @@ const GAME_GUIDES: Record<GameGuideId, GameGuideEntry> = {
   veintiuno: {
     title: "21 (Blackjack)",
     summary:
-      "Suma lo más cerca posible de 21 sin pasarte usando un mazo de 4 barajas. Compite contra la Banca automática o por el pozo común.",
+      "Suma lo más cerca posible de 21 sin pasarte usando un mazo de 4 barajas en salas online o en solitario. Compite contra la Banca o por el Pozo Común con cartas ocultas.",
     steps: [
-      "Elige Contra la Banca (se planta en 17+) o Pozo Común, créditos iniciales y apuesta mínima.",
-      "En tu turno elige Pedir carta (H), Plantarte (S) o Doblar (D) con tus 2 primeras cartas.",
+      "Elige Contra la Banca (se planta en 17+) o Pozo Común (tus cartas son secretas para los rivales hasta liquidar).",
+      "En tu turno pide carta (H), plántate (S), dobla (D) y elige tú mismo si cada As (A) de tu mano vale 1 u 11.",
       "Victoria normal paga 1:1, Blackjack Natural paga 3:2 (redondeado a enteros) y quien llegue a 0 créditos queda eliminado.",
     ],
   },

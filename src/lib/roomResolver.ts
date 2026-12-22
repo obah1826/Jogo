@@ -11,6 +11,7 @@ import { joinSiluetaRoom } from "./siluetaServer";
 import { joinSincroniaRoom } from "./sincroniaServer";
 import { joinSubastaRoom } from "./subastaServer";
 import { joinTierListRoom } from "./tierListServer";
+import { joinVeintiunoRoom } from "./veintiunoServer";
 import { joinWavelengthRoom } from "./wavelengthServer";
 import { PartyGameId } from "./partyTypes";
 
@@ -44,6 +45,15 @@ interface RoomStoreDescriptor {
 }
 
 const ROOM_DESCRIPTORS: RoomStoreDescriptor[] = [
+  {
+    gameId: "veintiuno",
+    gameTitle: "21 (Blackjack)",
+    storeKey: "__jogoVeintiunoRooms",
+    listenerKey: "__jogoVeintiunoListeners",
+    routeFor: (c) => `/games/veintiuno/${c}`,
+    storageKeyFor: (c) => `jogo-veintiuno-player-${c}`,
+    join: (c, name) => joinVeintiunoRoom(c, name),
+  },
   {
     gameId: "cifra",
     gameTitle: "Adivina la Cifra",
@@ -220,6 +230,7 @@ interface GenericRoomShape {
   }>;
   holderPlayerId?: string | null;
   currentPlayerId?: string | null;
+  activeTurnPlayerId?: string | null;
 }
 
 function notifyGenericRoomListeners(
@@ -321,6 +332,9 @@ export function removePlayerFromRoomByName(
     }
     if (room.currentPlayerId === removed.id) {
       room.currentPlayerId = room.players[0]?.id ?? null;
+    }
+    if (room.activeTurnPlayerId === removed.id) {
+      room.activeTurnPlayerId = null;
     }
   }
 

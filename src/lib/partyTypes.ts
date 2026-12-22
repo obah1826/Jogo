@@ -12,9 +12,10 @@ export type PartyGameId =
   | "tier_list"
   | "bomba"
   | "basta"
-  | "cifra";
+  | "cifra"
+  | "veintiuno";
 
-export type SingleScreenGameId = "torneos" | "ruleta_beber" | "veintiuno";
+export type SingleScreenGameId = "torneos" | "ruleta_beber";
 
 export interface SingleScreenGameMeta {
   id: SingleScreenGameId;
@@ -41,14 +42,6 @@ export const SINGLE_SCREEN_PARTY_GAMES: SingleScreenGameMeta[] = [
     minPlayers: 2,
     maxPlayers: 12,
     playersHint: "1 Pantalla · 2 a 12 jugadores",
-  },
-  {
-    id: "veintiuno",
-    title: "21 (Blackjack)",
-    route: "/games/veintiuno",
-    minPlayers: 2,
-    maxPlayers: 8,
-    playersHint: "1 Pantalla · 2 a 8 jugadores",
   },
 ];
 
@@ -167,6 +160,13 @@ export const PARTY_GAMES: PartyGameMeta[] = [
     minPlayers: 2,
     maxPlayers: 10,
     playersHint: "2 a 10 jugadores · Apuestas con fichas",
+  },
+  {
+    id: "veintiuno",
+    title: "21 (Blackjack)",
+    minPlayers: 1,
+    maxPlayers: 8,
+    playersHint: "1 a 8 jugadores · Contra la Banca o Pozo",
   },
 ];
 

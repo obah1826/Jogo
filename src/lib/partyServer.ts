@@ -28,6 +28,7 @@ import { createTierListRoom, joinTierListRoom } from "./tierListServer";
 import { createBombaRoom, joinBombaRoom } from "./bombaServer";
 import { createBastaRoom, joinBastaRoom } from "./bastaServer";
 import { createCifraRoom, joinCifraRoom } from "./cifraServer";
+import { createVeintiunoRoom, joinVeintiunoRoom } from "./veintiunoServer";
 import {
   JoinedRoomRedirect,
   removePlayerFromRoomByName,
@@ -1017,6 +1018,30 @@ function createRoomWithPartyMembers(
         roomCode: created.code,
         route: `/games/basta/${created.code}`,
         storageKey: `jogo-basta-player-${created.code}`,
+        token: joined.playerToken,
+      });
+    }
+    return { roomCode: created.code, assignments };
+  }
+
+  if (gameId === "veintiuno") {
+    const created = createVeintiunoRoom(first.name);
+    assignments.set(first.id, {
+      gameId,
+      gameTitle: meta.title,
+      roomCode: created.code,
+      route: `/games/veintiuno/${created.code}`,
+      storageKey: `jogo-veintiuno-player-${created.code}`,
+      token: created.playerToken,
+    });
+    for (const member of rest) {
+      const joined = joinVeintiunoRoom(created.code, member.name);
+      assignments.set(member.id, {
+        gameId,
+        gameTitle: meta.title,
+        roomCode: created.code,
+        route: `/games/veintiuno/${created.code}`,
+        storageKey: `jogo-veintiuno-player-${created.code}`,
         token: joined.playerToken,
       });
     }

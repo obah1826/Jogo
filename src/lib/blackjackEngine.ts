@@ -21,6 +21,9 @@ export interface BlackjackCard {
   rank: CardRank;
 }
 
+/** Per-card explicit value chosen by the player for each Ace (`card.id -> 1 | 11`) */
+export type AceChoicesMap = Record<string, 1 | 11>;
+
 export type HandStatus = "playing" | "stood" | "blackjack" | "bust";
 
 export type BlackjackGameMode = "dealer" | "pot";
@@ -31,14 +34,27 @@ export type MaxRoundsOption = 5 | 10 | 15;
 
 export type RoundOutcomeKind = "blackjack" | "win" | "push" | "lose";
 
+export interface AceOptionInfo {
+  cardId: string;
+  suit: CardSuit;
+  chosenValue: 1 | 11;
+  canChoose11: boolean;
+  totalIf1: number;
+  totalIf11: number;
+}
+
 export interface HandEvaluation {
   minTotal: number;
   bestTotal: number;
+  /** Exact total using the player's active `AceChoicesMap` (always a single integer!) */
+  chosenTotal: number;
   isSoft: boolean;
   isNaturalBlackjack: boolean;
   isBust: boolean;
-  /** Formatted score string, e.g. "7 / 17", "16", "21" */
+  /** Single crisp score label (e.g. "19", "20", "16" — never "10 / 20") */
   displayLabel: string;
+  resolvedAceChoices: AceChoicesMap;
+  aceOptions: AceOptionInfo[];
 }
 
 export interface PlayerRoundSettlement {
@@ -90,7 +106,10 @@ export function isRedSuit(suit: CardSuit): boolean {
 }
 
 function randomIndex(maxExclusive: number): number {
-  if (typeof globalThis.crypto !== "undefined" && globalThis.crypto.getRandomValues) {
+  if (
+    typeof globalThis.crypto !== "undefined" &&
+    globalThis.crypto.getRandomValues
+  ) {
     const buf = new Uint32Array(1);
     const limit = Math.floor(0x100000000 / maxExclusive) * maxExclusive;
     let val = 0;
@@ -103,9 +122,6 @@ function randomIndex(maxExclusive: number): number {
   return Math.floor(Math.random() * maxExclusive);
 }
 
-/**
- * Fisher-Yates shuffle returning a new array.
- */
 export function shuffleCards<T>(items: readonly T[]): T[] {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
@@ -115,10 +131,6 @@ export function shuffleCards<T>(items: readonly T[]): T[] {
   return copy;
 }
 
-/**
- * Builds and shuffles a 4-deck shoe (208 standard cards).
- * `shoeGeneration` differentiates card IDs across reshuffles for clean animation keys.
- */
 export function createShuffledShoe(
   deckCount = SHOE_DECK_COUNT,
   shoeGeneration = 1
@@ -142,10 +154,6 @@ export function shouldReshuffleShoe(shoe: readonly BlackjackCard[]): boolean {
   return shoe.length < RESHUFFLE_MIN_REMAINING;
 }
 
-/**
- * Draws 1 card from the top of the shoe, automatically creating a fresh 208-card shoe
- * only if the shoe was unexpectedly completely empty.
- */
 export function drawFromShoe(
   shoe: readonly BlackjackCard[],
   shoeGeneration = 1
@@ -176,82 +184,216 @@ export function getCardBaseValue(rank: CardRank): number {
 }
 
 /**
- * Evaluates a Blackjack hand dynamically handling Aces (1 or 11).
- * E.g. A + 6 -> minTotal: 7, bestTotal: 17, isSoft: true, displayLabel: "7 / 17".
- * If a 9 is drawn next -> minTotal: 16, bestTotal: 16, isSoft: false, displayLabel: "16".
+ * Normalizes `aceChoices` when cards are dealt or hit:
+ * - Preserves explicit player choices (`1` or `11`) for existing Aces.
+ * - Assigns newly drawn Aces `11` if keeping <= 21, otherwise `1`.
+ * - If drawing a new card causes total > 21 while an existing Ace is set to `11`,
+ *   automatically downgrades that Ace from `11` to `1` so an Ace never causes a false bust.
  */
-export function evaluateHand(cards: readonly BlackjackCard[]): HandEvaluation {
+export function normalizeAceChoices(
+  cards: readonly BlackjackCard[],
+  existingChoices: AceChoicesMap = {}
+): AceChoicesMap {
+  const nonAceSum = cards.reduce(
+    (sum, c) => (c.rank === "A" ? sum : sum + getCardBaseValue(c.rank)),
+    0
+  );
+  const aces = cards.filter((c) => c.rank === "A");
+  if (aces.length === 0) return {};
+
+  const next: AceChoicesMap = {};
+  let runningTotal = nonAceSum;
+
+  // First pass: assign existing choices, and temporarily 1 for brand-new Aces
+  const newAceIds: string[] = [];
+  for (const ace of aces) {
+    const prev = existingChoices[ace.id];
+    if (prev === 1 || prev === 11) {
+      next[ace.id] = prev;
+      runningTotal += prev;
+    } else {
+      next[ace.id] = 1;
+      runningTotal += 1;
+      newAceIds.push(ace.id);
+    }
+  }
+
+  // Promote brand-new Aces to 11 if it fits within 21
+  for (const id of newAceIds) {
+    if (runningTotal + 10 <= 21) {
+      next[id] = 11;
+      runningTotal += 10;
+    }
+  }
+
+  // Safety downgrade: if total > 21 while any Ace is 11, flip 11 -> 1 until <= 21
+  if (runningTotal > 21) {
+    for (let i = aces.length - 1; i >= 0 && runningTotal > 21; i--) {
+      const id = aces[i]!.id;
+      if (next[id] === 11) {
+        next[id] = 1;
+        runningTotal -= 10;
+      }
+    }
+  }
+
+  return next;
+}
+
+/**
+ * Allows the player to explicitly set a specific Ace (`aceCardId`) to `1` or `11`.
+ * If setting an Ace to `11` when another Ace is already `11` (which would exceed 21),
+ * automatically sets the other Ace to `1` if that keeps the hand <= 21!
+ * Rejects `11` only if even with all other Aces at `1`, `11` would bust (> 21).
+ */
+export function applyPlayerAceChoice(
+  cards: readonly BlackjackCard[],
+  existingChoices: AceChoicesMap,
+  aceCardId: string,
+  desiredValue: 1 | 11
+): AceChoicesMap {
+  const normalized = normalizeAceChoices(cards, existingChoices);
+  const aces = cards.filter((c) => c.rank === "A");
+  if (!aces.some((a) => a.id === aceCardId)) {
+    return normalized;
+  }
+
+  if (desiredValue === 1) {
+    return { ...normalized, [aceCardId]: 1 };
+  }
+
+  // Desired = 11: check if possible without busting
+  const nonAceSum = cards.reduce(
+    (sum, c) => (c.rank === "A" ? sum : sum + getCardBaseValue(c.rank)),
+    0
+  );
+  const minOtherAces = aces.length - 1; // all other Aces = 1
+  if (nonAceSum + minOtherAces + 11 > 21) {
+    // Cannot choose 11 without busting
+    return normalized;
+  }
+
+  // Valid! Set all other Aces to 1 (since two 11s = 22 > 21) and this Ace to 11
+  const updated: AceChoicesMap = {};
+  for (const a of aces) {
+    updated[a.id] = a.id === aceCardId ? 11 : 1;
+  }
+  return updated;
+}
+
+/**
+ * Evaluates a Blackjack hand honoring the player's explicit `aceChoices` (or smart defaults).
+ * Always produces a single clear integer `chosenTotal` & `displayLabel` (never "10 / 20").
+ */
+export function evaluateHand(
+  cards: readonly BlackjackCard[],
+  aceChoices?: AceChoicesMap
+): HandEvaluation {
   if (cards.length === 0) {
     return {
       minTotal: 0,
       bestTotal: 0,
+      chosenTotal: 0,
       isSoft: false,
       isNaturalBlackjack: false,
       isBust: false,
       displayLabel: "0",
+      resolvedAceChoices: {},
+      aceOptions: [],
     };
   }
 
-  let minTotal = 0;
-  let aceCount = 0;
+  let nonAceSum = 0;
+  const aces: BlackjackCard[] = [];
 
   for (const card of cards) {
-    minTotal += getCardBaseValue(card.rank);
     if (card.rank === "A") {
-      aceCount += 1;
+      aces.push(card);
+    } else {
+      nonAceSum += getCardBaseValue(card.rank);
     }
   }
 
-  const canPromoteAce = aceCount > 0 && minTotal + 10 <= 21;
-  const bestTotal = canPromoteAce ? minTotal + 10 : minTotal;
-  const isSoft = canPromoteAce;
-  const isNaturalBlackjack = cards.length === 2 && bestTotal === 21;
-  const isBust = bestTotal > 21;
+  const minTotal = nonAceSum + aces.length;
+  const canPromoteAnyAce = aces.length > 0 && minTotal + 10 <= 21;
+  const bestTotal = canPromoteAnyAce ? minTotal + 10 : minTotal;
 
-  const displayLabel =
-    isSoft && bestTotal < 21 ? `${minTotal} / ${bestTotal}` : `${bestTotal}`;
+  const resolvedAceChoices = normalizeAceChoices(cards, aceChoices);
+  let chosenTotal = nonAceSum;
+  let hasElevenAce = false;
+  for (const a of aces) {
+    const val = resolvedAceChoices[a.id] ?? 1;
+    if (val === 11) hasElevenAce = true;
+    chosenTotal += val;
+  }
+
+  const minOtherAces = Math.max(0, aces.length - 1);
+  const totalWithOne11 = nonAceSum + minOtherAces + 11;
+  const canAnyAceBe11 = aces.length > 0 && totalWithOne11 <= 21;
+
+  const aceOptions: AceOptionInfo[] = aces.map((a) => {
+    const chosenValue = resolvedAceChoices[a.id] ?? 1;
+    return {
+      cardId: a.id,
+      suit: a.suit,
+      chosenValue,
+      canChoose11: canAnyAceBe11,
+      totalIf1: minTotal,
+      totalIf11: totalWithOne11,
+    };
+  });
+
+  const isNaturalBlackjack = cards.length === 2 && bestTotal === 21;
+  const finalChosenTotal = isNaturalBlackjack ? 21 : chosenTotal;
+  const isBust = finalChosenTotal > 21;
 
   return {
     minTotal,
     bestTotal,
-    isSoft,
+    chosenTotal: finalChosenTotal,
+    isSoft: hasElevenAce,
     isNaturalBlackjack,
     isBust,
-    displayLabel,
+    displayLabel: `${finalChosenTotal}`,
+    resolvedAceChoices,
+    aceOptions,
   };
 }
 
 export function deriveInitialHandStatus(
-  cards: readonly BlackjackCard[]
+  cards: readonly BlackjackCard[],
+  aceChoices?: AceChoicesMap
 ): HandStatus {
-  const ev = evaluateHand(cards);
+  const ev = evaluateHand(cards, aceChoices);
   if (ev.isNaturalBlackjack) return "blackjack";
   if (ev.isBust) return "bust";
-  if (ev.bestTotal === 21) return "stood";
   return "playing";
 }
 
 export function deriveHandStatusAfterHit(
   cards: readonly BlackjackCard[],
-  doubled = false
+  doubled = false,
+  aceChoices?: AceChoicesMap
 ): HandStatus {
-  const ev = evaluateHand(cards);
+  const ev = evaluateHand(cards, aceChoices);
   if (ev.isBust) return "bust";
-  if (doubled || ev.bestTotal === 21) return "stood";
+  if (doubled) return "stood";
+  // Only auto-stand on 21 if there are NO Aces (hard 21) or if player reached 21 without pending choice
+  //Wait: if chosenTotal === 21, 21 is the max non-bust score in Blackjack, unless player has an Ace and wants to toggle?
+  //Actually if chosenTotal === 21 and there is an Ace, let's ONLY auto-stand when hard 21 (`ev.aceOptions.length === 0 && ev.chosenTotal === 21`), so if they drew an Ace they still see their Ace = 1 / 11 choice and click Plantarse themselves!
+  if (ev.chosenTotal === 21 && ev.aceOptions.length === 0) return "stood";
   return "playing";
 }
 
 /**
- * Classic Dealer rule: hits mandatorily below 17, stands on 17 or more.
+ * Classic Dealer rule: CPU always uses optimal bestTotal, hits below 17, stands on 17+.
  */
-export function shouldDealerHit(dealerCards: readonly BlackjackCard[]): boolean {
+export function shouldDealerHit(
+  dealerCards: readonly BlackjackCard[]
+): boolean {
   return evaluateHand(dealerCards).bestTotal < 17;
 }
 
-/**
- * Computes valid minimum and maximum initial bet for a player given table minBet and balance.
- * If player has fewer credits than minBet, forces All-in (`effectiveMin = credits`).
- */
 export function getBetBounds(
   credits: number,
   tableMinBet: number
@@ -283,15 +425,14 @@ export function clampPlayerBet(
 
 export interface SettlePlayerInput {
   playerId: string;
-  /** Remaining credits AFTER `bet` (and any Double Down) was already placed on the table */
   remainingCreditsAfterBet: number;
-  /** Total bet currently on the table for this hand (includes Double Down if used) */
   currentBet: number;
   cards: BlackjackCard[];
+  aceChoices?: AceChoicesMap;
 }
 
 /**
- * Settles all active hands in "Contra la Banca" mode.
+ * Settles all active hands in "Contra la Banca" mode honoring each player's chosen Ace values.
  * All payouts (including 3:2 Natural Blackjack) are floored to integers via `Math.floor`.
  */
 export function settleRoundAgainstDealer(
@@ -301,7 +442,7 @@ export function settleRoundAgainstDealer(
   const dealerEval = evaluateHand(dealerCards);
 
   return players.map((p) => {
-    const pEval = evaluateHand(p.cards);
+    const pEval = evaluateHand(p.cards, p.aceChoices);
     const bet = Math.floor(p.currentBet);
 
     let outcome: RoundOutcomeKind = "lose";
@@ -325,10 +466,10 @@ export function settleRoundAgainstDealer(
     } else if (dealerEval.isBust) {
       outcome = "win";
       payoutReturned = bet * 2;
-    } else if (pEval.bestTotal > dealerEval.bestTotal) {
+    } else if (pEval.chosenTotal > dealerEval.bestTotal) {
       outcome = "win";
       payoutReturned = bet * 2;
-    } else if (pEval.bestTotal === dealerEval.bestTotal) {
+    } else if (pEval.chosenTotal === dealerEval.bestTotal) {
       outcome = "push";
       payoutReturned = bet;
     } else {
@@ -336,7 +477,10 @@ export function settleRoundAgainstDealer(
       payoutReturned = 0;
     }
 
-    const newCredits = Math.max(0, Math.floor(p.remainingCreditsAfterBet + payoutReturned));
+    const newCredits = Math.max(
+      0,
+      Math.floor(p.remainingCreditsAfterBet + payoutReturned)
+    );
     const netDelta = payoutReturned - bet;
 
     return {
@@ -351,29 +495,31 @@ export function settleRoundAgainstDealer(
 }
 
 /**
- * Settles all active hands in "Pozo / Todos contra Todos" mode.
- * Nearest to 21 without busting wins the entire pot (Natural Blackjack beats multi-card 21).
- * Ties split the pot equally using `Math.floor` (any odd remainder credit is distributed 1-by-1).
- * If every single player busts, bets are returned (`push`) so credits don't disappear with no house.
+ * Settles all active hands in "Pozo / Todos contra Todos" mode honoring each player's chosen Ace values.
  */
 export function settleRoundPotMode(
   players: readonly SettlePlayerInput[]
 ): PlayerRoundSettlement[] {
   if (players.length === 0) return [];
 
-  const totalPot = players.reduce((sum, p) => sum + Math.floor(p.currentBet), 0);
+  const totalPot = players.reduce(
+    (sum, p) => sum + Math.floor(p.currentBet),
+    0
+  );
   const evaluated = players.map((p) => ({
     input: p,
-    eval: evaluateHand(p.cards),
+    eval: evaluateHand(p.cards, p.aceChoices),
   }));
 
   const valid = evaluated.filter((e) => !e.eval.isBust);
 
-  // Everyone busted -> return each player's own bet cleanly
   if (valid.length === 0) {
     return players.map((p) => {
       const bet = Math.floor(p.currentBet);
-      const newCredits = Math.max(0, Math.floor(p.remainingCreditsAfterBet + bet));
+      const newCredits = Math.max(
+        0,
+        Math.floor(p.remainingCreditsAfterBet + bet)
+      );
       return {
         playerId: p.playerId,
         outcome: "push",
@@ -385,9 +531,8 @@ export function settleRoundPotMode(
     });
   }
 
-  // Natural Blackjack has rankScore 22, regular <= 21 has bestTotal
   const scoreOf = (ev: HandEvaluation) =>
-    ev.isNaturalBlackjack ? 22 : ev.bestTotal;
+    ev.isNaturalBlackjack ? 22 : ev.chosenTotal;
 
   const bestRankScore = Math.max(...valid.map((e) => scoreOf(e.eval)));
   const winners = valid.filter((e) => scoreOf(e.eval) === bestRankScore);
@@ -399,7 +544,10 @@ export function settleRoundPotMode(
   return evaluated.map(({ input, eval: pEval }) => {
     const bet = Math.floor(input.currentBet);
     if (!winnerIds.has(input.playerId)) {
-      const newCredits = Math.max(0, Math.floor(input.remainingCreditsAfterBet));
+      const newCredits = Math.max(
+        0,
+        Math.floor(input.remainingCreditsAfterBet)
+      );
       return {
         playerId: input.playerId,
         outcome: "lose" as RoundOutcomeKind,
